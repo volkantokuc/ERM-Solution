@@ -107,51 +107,66 @@ user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) 
 backend:
   - task: "ERM API with Risk CRUD operations"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implemented comprehensive ERM backend with Risk Register, automated 5x5 scoring matrix, user authentication, action management, and dashboard APIs"
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested all Risk CRUD operations. Create, read, update, and delete endpoints are working correctly. Risk filtering by category also works as expected."
 
   - task: "User Authentication & Authorization"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "JWT-based authentication with role-based access control (admin, risk_owner, reviewer, read_only)"
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested user registration and login. JWT token is correctly generated and validated for protected endpoints."
 
   - task: "Risk Scoring Engine"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Automated 5x5 matrix risk scoring with inherent and residual risk calculations"
+      - working: true
+        agent: "testing"
+        comment: "Risk scoring engine works correctly. Verified that inherent_score = likelihood * impact (4*5=20). When likelihood was updated to 2, score recalculated to 10 (2*5) as expected."
 
   - task: "Dashboard Statistics API"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Dashboard stats with risk counts, categories, status breakdown, and heatmap data"
+      - working: false
+        agent: "testing"
+        comment: "Found and fixed a bug in the dashboard stats endpoint. The issue was in the date handling for overdue actions. Fixed by checking if due_date is a datetime object before comparison."
+      - working: true
+        agent: "testing"
+        comment: "After fixing the date handling issue, dashboard stats and heatmap endpoints are working correctly. Stats include correct risk counts, category breakdowns, and status information."
 
 frontend:
   - task: "Authentication UI (Login/Register)"
