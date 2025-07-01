@@ -373,7 +373,7 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
     # Overdue actions
     current_time = datetime.utcnow()
     overdue_actions = sum(1 for a in actions if 
-                         datetime.fromisoformat(a["due_date"].replace("Z", "+00:00")) < current_time and 
+                         isinstance(a["due_date"], datetime) and a["due_date"] < current_time and 
                          a.get("status") != ActionStatus.COMPLETED.value)
     
     return DashboardStats(
