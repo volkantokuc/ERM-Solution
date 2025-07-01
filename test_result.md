@@ -227,3 +227,5 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: "Built comprehensive ERM system with core features: Risk Register with automated scoring, user auth, interactive dashboard with heat map. Ready for backend testing to verify all API endpoints work correctly."
+  - agent: "testing"
+    message: "Completed comprehensive backend testing of all ERM API endpoints. Fixed a bug in the dashboard stats endpoint related to date handling. All endpoints are now working correctly, including authentication, risk management with automated scoring, action management, and dashboard statistics/heatmap. The risk scoring engine correctly calculates inherent_score as likelihood * impact and updates scores when risk attributes change."
