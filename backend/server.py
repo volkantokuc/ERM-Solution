@@ -206,10 +206,14 @@ async def register_user(user_data: UserCreate):
     
     # Hash password and create user
     user_dict = user_data.dict()
-    user_dict["password"] = hash_password(user_data.password)
+    hashed_password = hash_password(user_data.password)
+    user_dict["password"] = hashed_password
     user_obj = User(**user_dict)
     
-    await db.users.insert_one(user_obj.dict())
+    # Store user with password in database
+    user_dict_with_password = user_obj.dict()
+    user_dict_with_password["password"] = hashed_password
+    await db.users.insert_one(user_dict_with_password)
     return user_obj
 
 @api_router.post("/auth/login")
