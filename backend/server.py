@@ -530,11 +530,11 @@ async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, 
     risk_dict = risk_data.dict()
     
     # Calculate inherent risk score
-    risk_dict["inherent_score"] = calculate_risk_score(risk_data.likelihood, risk_data.impact)
+    risk_dict["inherent_score"] = calculate_risk_score(risk_data.likelihood, risk_data.impact, risk_data.impact_unit)
     
     # Calculate residual risk score if provided
     if risk_data.residual_likelihood and risk_data.residual_impact:
-        risk_dict["residual_score"] = calculate_risk_score(risk_data.residual_likelihood, risk_data.residual_impact)
+        risk_dict["residual_score"] = calculate_risk_score(risk_data.residual_likelihood, risk_data.residual_impact, risk_data.impact_unit)
     
     risk_obj = Risk(**risk_dict)
     await db.risks.insert_one(risk_obj.dict())
