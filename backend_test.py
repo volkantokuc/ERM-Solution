@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Base URL from frontend/.env
-BASE_URL = "https://5a6fb7a9-091d-479e-ade4-cea472c6d1dd.preview.emergentagent.com/api"
+BASE_URL = "https://dfe68826-007c-4218-9ebe-4f50a554a856.preview.emergentagent.com/api"
 
 class ERMBackendTest(unittest.TestCase):
     @classmethod
