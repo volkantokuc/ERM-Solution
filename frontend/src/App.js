@@ -1621,11 +1621,11 @@ const RiskAppetite = () => {
                                     <p className="font-medium">{kri.current} {kri.unit}</p>
                                   </div>
                                   <div>
-                                    <span className="text-gray-500">Green Zone:</span>
+                                    <span className="text-gray-500">Target Zone:</span>
                                     <p className="font-medium text-green-600">≤ {kri.threshold_green} {kri.unit}</p>
                                   </div>
                                   <div>
-                                    <span className="text-gray-500">Red Zone:</span>
+                                    <span className="text-gray-500">Out of Tolerance:</span>
                                     <p className="font-medium text-red-600">> {kri.threshold_red} {kri.unit}</p>
                                   </div>
                                 </div>
