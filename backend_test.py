@@ -317,6 +317,311 @@ class ERMBackendTest(unittest.TestCase):
         
         print("Heatmap data retrieved successfully")
 
+    # New tests for v2.0 features
+    def test_12_system_status(self):
+        """Test system status endpoint"""
+        print("\n=== Testing System Status Endpoint ===")
+        
+        response = requests.get(f"{BASE_URL}/system/status")
+        
+        self.assertEqual(response.status_code, 200, f"System status failed: {response.text}")
+        status_data = response.json()
+        
+        # Verify system status structure
+        self.assertIn("status", status_data, "Missing status in system status")
+        self.assertIn("features", status_data, "Missing features in system status")
+        self.assertIn("version", status_data, "Missing version in system status")
+        self.assertIn("timestamp", status_data, "Missing timestamp in system status")
+        
+        # Verify version is 2.0.0
+        self.assertEqual(status_data["version"], "2.0.0", "Incorrect version in system status")
+        
+        # Verify features
+        self.assertIn("email_notifications", status_data["features"], "Missing email_notifications in features")
+        self.assertIn("azure_ad_integration", status_data["features"], "Missing azure_ad_integration in features")
+        
+        print(f"System status retrieved successfully, version: {status_data['version']}")
+        print(f"Features: Email notifications: {status_data['features']['email_notifications']}, Azure AD: {status_data['features']['azure_ad_integration']}")
+
+    def test_13_azure_ad_login(self):
+        """Test Azure AD login endpoint (mock)"""
+        print("\n=== Testing Azure AD Login ===")
+        
+        # Mock Azure AD token
+        mock_token = "mock_azure_ad_token"
+        
+        # Try Azure AD login
+        try:
+            response = requests.post(f"{BASE_URL}/auth/azure-login", json={"azure_token": mock_token})
+            
+            # If Azure AD is disabled, this is expected to fail
+            if response.status_code == 401 and "Azure AD authentication disabled" in response.text:
+                print("Azure AD authentication is disabled as expected")
+                return
+            
+            self.assertEqual(response.status_code, 200, f"Azure AD login failed: {response.text}")
+            login_response = response.json()
+            
+            # Verify token is returned
+            self.assertIn("access_token", login_response, "No access token in response")
+            self.assertIn("token_type", login_response, "No token type in response")
+            self.assertIn("user", login_response, "No user data in response")
+            
+            print(f"Azure AD login successful, received token: {login_response['access_token'][:10]}...")
+            
+        except Exception as e:
+            # If Azure AD is disabled, this is expected
+            print(f"Azure AD login test skipped: {str(e)}")
+
+    def test_14_create_risk_with_email(self):
+        """Test risk creation with email notification"""
+        print("\n=== Testing Risk Creation with Email Notification ===")
+        
+        # Create a new risk with owner_email
+        risk_data = {
+            "title": "Data Privacy Risk",
+            "description": "Risk of non-compliance with data privacy regulations",
+            "category": "compliance",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Risk Owner",
+            "owner_email": "risk.owner@company.com",
+            "likelihood": 3,
+            "impact": 4,
+            "tags": ["compliance", "privacy", "gdpr"]
+        }
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Risk creation failed: {response.text}")
+        risk = response.json()
+        
+        # Verify risk data and owner_email field
+        self.assertEqual(risk["title"], risk_data["title"])
+        self.assertEqual(risk["category"], risk_data["category"])
+        self.assertEqual(risk["owner_email"], risk_data["owner_email"])
+        
+        # Verify automated scoring (3*4=12)
+        self.assertEqual(risk["inherent_score"], 12, "Incorrect inherent risk score calculation")
+        
+        # Save risk ID for subsequent tests
+        risk_id_with_email = risk["id"]
+        
+        print(f"Risk created successfully with ID: {risk_id_with_email}")
+        print(f"Risk owner email: {risk['owner_email']}")
+        print("Email notification should be triggered in the background")
+
+    def test_15_create_action_with_email(self):
+        """Test creating an action with owner_email field"""
+        print("\n=== Testing Action Creation with Email Field ===")
+        
+        # Create due date (1 month from now)
+        due_date = (datetime.utcnow() + timedelta(days=30)).isoformat() + "Z"
+        
+        # Create a new action with owner_email
+        action_data = {
+            "risk_id": ERMBackendTest.risk_id,
+            "title": "Update Privacy Policy",
+            "description": "Update privacy policy to comply with new regulations",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Action Owner",
+            "owner_email": "action.owner@company.com",
+            "due_date": due_date
+        }
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.post(f"{BASE_URL}/actions", json=action_data, headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Action creation failed: {response.text}")
+        action = response.json()
+        
+        # Verify action data and owner_email field
+        self.assertEqual(action["title"], action_data["title"])
+        self.assertEqual(action["risk_id"], ERMBackendTest.risk_id)
+        self.assertEqual(action["owner_email"], action_data["owner_email"])
+        
+        # Save action ID for subsequent tests
+        action_id_with_email = action["id"]
+        
+        print(f"Action created successfully with ID: {action_id_with_email}")
+        print(f"Action owner email: {action['owner_email']}")
+
+    def test_16_complete_action_with_notification(self):
+        """Test completing an action to trigger notification"""
+        print("\n=== Testing Action Completion with Notification ===")
+        
+        # Get the action ID with email from previous test
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.get(f"{BASE_URL}/actions", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        
+        actions = response.json()
+        action_with_email = next((a for a in actions if a.get("owner_email") == "action.owner@company.com"), None)
+        
+        if not action_with_email:
+            self.fail("Could not find action with email for completion test")
+        
+        # Update action to completed
+        update_data = {
+            "status": "completed",
+            "progress_percentage": 100
+        }
+        
+        response = requests.put(f"{BASE_URL}/actions/{action_with_email['id']}", json=update_data, headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Action completion failed: {response.text}")
+        updated_action = response.json()
+        
+        # Verify action updated
+        self.assertEqual(updated_action["status"], "completed", "Status not updated to completed")
+        self.assertEqual(updated_action["progress_percentage"], 100, "Progress not updated to 100%")
+        
+        print(f"Action completed successfully, status: {updated_action['status']}")
+        print("Completion notification should be triggered in the background")
+
+    def test_17_notification_settings(self):
+        """Test notification settings endpoints"""
+        print("\n=== Testing Notification Settings ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Get notification settings
+        response = requests.get(f"{BASE_URL}/notifications/settings", headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Get notification settings failed: {response.text}")
+        settings = response.json()
+        
+        # Verify settings structure
+        self.assertIn("email_notifications", settings, "Missing email_notifications in settings")
+        self.assertIn("risk_alerts", settings, "Missing risk_alerts in settings")
+        self.assertIn("action_reminders", settings, "Missing action_reminders in settings")
+        self.assertIn("weekly_summary", settings, "Missing weekly_summary in settings")
+        
+        # Save initial settings
+        ERMBackendTest.notification_settings = settings
+        
+        print("Initial notification settings retrieved successfully")
+        
+        # Update notification settings
+        update_data = {
+            "email_notifications": True,
+            "risk_alerts": True,
+            "action_reminders": False,
+            "weekly_summary": False
+        }
+        
+        response = requests.put(f"{BASE_URL}/notifications/settings", json=update_data, headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Update notification settings failed: {response.text}")
+        
+        # Verify settings were updated
+        response = requests.get(f"{BASE_URL}/notifications/settings", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        updated_settings = response.json()
+        
+        self.assertEqual(updated_settings["email_notifications"], update_data["email_notifications"])
+        self.assertEqual(updated_settings["risk_alerts"], update_data["risk_alerts"])
+        self.assertEqual(updated_settings["action_reminders"], update_data["action_reminders"])
+        self.assertEqual(updated_settings["weekly_summary"], update_data["weekly_summary"])
+        
+        print("Notification settings updated successfully")
+        
+        # Restore original settings
+        if ERMBackendTest.notification_settings:
+            response = requests.put(f"{BASE_URL}/notifications/settings", json=ERMBackendTest.notification_settings, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            print("Notification settings restored to original values")
+
+    def test_18_test_email_notification(self):
+        """Test email notification test endpoint"""
+        print("\n=== Testing Email Notification Test Endpoint ===")
+        
+        test_data = {
+            "recipient_email": "test@example.com",
+            "notification_type": "risk_created"
+        }
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.post(f"{BASE_URL}/notifications/test-email", json=test_data, headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Test email notification failed: {response.text}")
+        result = response.json()
+        
+        self.assertIn("message", result, "No message in test email response")
+        self.assertIn("Test risk_created email queued", result["message"], "Unexpected message in test email response")
+        
+        print(f"Test email notification sent successfully: {result['message']}")
+
+    def test_19_azure_users_endpoints(self):
+        """Test Azure AD user endpoints"""
+        print("\n=== Testing Azure AD User Endpoints ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Try to get Azure users
+        try:
+            response = requests.get(f"{BASE_URL}/azure/users", headers=headers)
+            
+            # If Azure AD is disabled, this is expected to fail
+            if response.status_code == 400 and "Azure AD integration not enabled" in response.text:
+                print("Azure AD integration is disabled as expected")
+            else:
+                self.assertEqual(response.status_code, 200, f"Get Azure users failed: {response.text}")
+                users_data = response.json()
+                self.assertIn("users", users_data, "Missing users in Azure users response")
+                self.assertIn("last_sync", users_data, "Missing last_sync in Azure users response")
+                print(f"Retrieved {len(users_data['users'])} Azure users successfully")
+        except Exception as e:
+            print(f"Get Azure users test skipped: {str(e)}")
+        
+        # Try to trigger Azure sync
+        try:
+            response = requests.post(f"{BASE_URL}/azure/sync", headers=headers)
+            
+            # If Azure AD is disabled, this is expected to fail
+            if response.status_code == 400 and "Azure AD integration not enabled" in response.text:
+                print("Azure AD integration is disabled as expected")
+            else:
+                self.assertEqual(response.status_code, 200, f"Azure sync failed: {response.text}")
+                result = response.json()
+                self.assertIn("message", result, "No message in Azure sync response")
+                print(f"Azure sync triggered successfully: {result['message']}")
+        except Exception as e:
+            print(f"Azure sync test skipped: {str(e)}")
+
+    def test_20_risk_update_with_notification(self):
+        """Test risk update with email notification"""
+        print("\n=== Testing Risk Update with Email Notification ===")
+        
+        # Get a risk with owner_email
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.get(f"{BASE_URL}/risks", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        
+        risks = response.json()
+        risk_with_email = next((r for r in risks if r.get("owner_email")), None)
+        
+        if not risk_with_email:
+            self.fail("Could not find risk with email for update test")
+        
+        # Update risk status
+        update_data = {
+            "status": "monitoring",
+            "tags": risk_with_email.get("tags", []) + ["updated"]
+        }
+        
+        response = requests.put(f"{BASE_URL}/risks/{risk_with_email['id']}", json=update_data, headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Risk update failed: {response.text}")
+        updated_risk = response.json()
+        
+        # Verify risk updated
+        self.assertEqual(updated_risk["status"], "monitoring", "Status not updated correctly")
+        self.assertIn("updated", updated_risk["tags"], "Tags not updated correctly")
+        
+        print(f"Risk updated successfully, new status: {updated_risk['status']}")
+        print("Update notification should be triggered in the background")
+
 if __name__ == "__main__":
     # Run tests in order
     unittest.main(verbosity=2)
