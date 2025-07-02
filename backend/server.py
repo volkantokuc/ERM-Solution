@@ -326,9 +326,10 @@ class RiskUpdate(BaseModel):
     description: Optional[str] = None
     category: Optional[RiskCategory] = None
     likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage
-    impact: Optional[int] = Field(default=None, ge=1, le=5)
+    impact: Optional[float] = Field(default=None, ge=0.0)  # Business value
+    impact_unit: Optional[str] = None
     residual_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage
-    residual_impact: Optional[int] = Field(default=None, ge=1, le=5)
+    residual_impact: Optional[float] = Field(default=None, ge=0.0)
     status: Optional[RiskStatus] = None
     tags: Optional[List[str]] = None
 
