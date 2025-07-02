@@ -1084,12 +1084,12 @@ const RiskRegister = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                 >
                   <option value="">All Categories</option>
-                  <option value="strategic">Strategic</option>
-                  <option value="operational">Operational</option>
                   <option value="financial">Financial</option>
-                  <option value="compliance">Compliance</option>
-                  <option value="technology">Technology</option>
-                  <option value="reputation">Reputation</option>
+                  <option value="operational">Operational</option>
+                  <option value="market">Market</option>
+                  <option value="compliance_reputational">Compliance/Reputational</option>
+                  <option value="strategic">Strategic</option>
+                  <option value="external">External</option>
                 </select>
               </div>
               <div>
