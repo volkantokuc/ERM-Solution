@@ -682,12 +682,12 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
   });
 
   const categories = [
-    { value: 'strategic', label: 'Strategic' },
-    { value: 'operational', label: 'Operational' },
     { value: 'financial', label: 'Financial' },
-    { value: 'compliance', label: 'Compliance' },
-    { value: 'technology', label: 'Technology' },
-    { value: 'reputation', label: 'Reputation' }
+    { value: 'operational', label: 'Operational' },
+    { value: 'market', label: 'Market' },
+    { value: 'compliance_reputational', label: 'Compliance/Reputational' },
+    { value: 'strategic', label: 'Strategic' },
+    { value: 'external', label: 'External' }
   ];
 
   const statuses = [
