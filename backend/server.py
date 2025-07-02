@@ -296,10 +296,11 @@ class Risk(BaseModel):
     owner_name: str
     owner_email: str  # Added for notifications
     likelihood: float = Field(ge=0.1, le=100.0)  # Percentage (0.1% to 100%)
-    impact: int = Field(ge=1, le=5)      # 1-5 scale
-    inherent_score: float = Field(default=0.0)  # likelihood * impact
+    impact: float = Field(ge=0.0)  # Business value (customizable by category)
+    impact_unit: str = Field(default="score")  # Unit for impact measurement
+    inherent_score: float = Field(default=0.0)  # likelihood * impact_normalized
     residual_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage
-    residual_impact: Optional[int] = Field(default=None, ge=1, le=5)
+    residual_impact: Optional[float] = Field(default=None, ge=0.0)
     residual_score: Optional[float] = Field(default=None)
     status: RiskStatus = RiskStatus.ACTIVE
     tags: List[str] = []
