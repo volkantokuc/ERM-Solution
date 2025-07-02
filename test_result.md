@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management"
+user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management. Update risk register features to have customizable impact units matching KRI values for each risk category."
 
 backend:
   - task: "ERM API with Risk CRUD operations"
@@ -222,6 +222,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "KRI-Based Impact Units API"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Enhanced risk register to support KRI-integrated impact units. Updated API already has /categories/impact-units endpoint with comprehensive unit configurations for each risk category (%, amount, days, count, basis points, score, etc.)"
+
 frontend:
   - task: "Authentication UI (Login/Register)"
     implemented: true
@@ -259,27 +271,30 @@ frontend:
         agent: "main"
         comment: "Interactive 5x5 heat map showing risks by likelihood vs impact with color coding and tooltips"
 
+  - task: "Enhanced Risk Register with KRI Units"
+    implemented: true
+    working: "NA"
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated Risk Register form to use customizable impact units that match KRI values for each category. Impact and residual impact now use dynamic inputs with proper unit selection, examples, and business context. Form fetches KRI configurations from backend API and adapts inputs accordingly."
+
 metadata:
   created_by: "main_agent"
-  version: "1.0"
-  test_sequence: 0
+  version: "1.1"
+  test_sequence: 1
   run_ui: false
 
 test_plan:
   current_focus:
-    - "ERM API with Risk CRUD operations"
-    - "User Authentication & Authorization"
-    - "Risk Scoring Engine"
-    - "Dashboard Statistics API"
-    - "Authentication UI (Login/Register)"
-    - "Interactive Dashboard"
-    - "Risk Heat Map Visualization"
-    - "System Status Endpoint"
-    - "Email Notification Features"
-    - "Enhanced Action Management"
-    - "Azure AD Integration"
+    - "Enhanced Risk Register with KRI Units"
+    - "KRI-Based Impact Units API"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
@@ -289,3 +304,5 @@ agent_communication:
     message: "Completed comprehensive backend testing of all ERM API endpoints. Fixed a bug in the dashboard stats endpoint related to date handling. All endpoints are now working correctly, including authentication, risk management with automated scoring, action management, and dashboard statistics/heatmap. The risk scoring engine correctly calculates inherent_score as likelihood * impact and updates scores when risk attributes change."
   - agent: "testing"
     message: "Successfully tested all new features in the ERM backend v2.0. The system status endpoint correctly shows version 2.0.0 and enabled features. Email notification features work properly, with risk creation, updates, and action completion all triggering appropriate notifications. Enhanced risk and action management with owner_email fields works correctly. Azure AD integration endpoints are properly implemented but disabled by default as expected. All tests pass successfully."
+  - agent: "main"
+    message: "Updated Risk Register form to support KRI-integrated impact units. Enhanced frontend form to use dynamic impact inputs based on category selection, with proper unit selectors, examples, and business context. Impact and residual impact fields now adapt to show relevant units (%, $Amount, Days, Count, Basis Points, Score, etc.) matching the risk category's KRI configuration. Ready for backend testing of updated functionality."
