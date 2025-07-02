@@ -189,6 +189,7 @@ class ERMBackendTest(unittest.TestCase):
             "description": "Deploy MFA across all systems",
             "owner_id": ERMBackendTest.user_id,
             "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",  # Added owner_email field
             "due_date": due_date
         }
         
