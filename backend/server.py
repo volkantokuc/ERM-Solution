@@ -389,7 +389,8 @@ def calculate_risk_score(likelihood: float, impact: int) -> float:
     """Calculate risk score: likelihood (%) * impact (1-5) / 20 to normalize"""
     return (likelihood * impact) / 20
 
-def get_risk_level(score: int) -> str:
+def get_risk_level(score: float) -> str:
+    """Determine risk level based on normalized score (0-25 scale)"""
     if score >= 15:
         return "high"
     elif score >= 9:
