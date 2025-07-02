@@ -234,6 +234,21 @@ backend:
         agent: "main"
         comment: "Enhanced risk register to support KRI-integrated impact units. Updated API already has /categories/impact-units endpoint with comprehensive unit configurations for each risk category (%, amount, days, count, basis points, score, etc.)"
       - working: true
+  - task: "Enhanced Risk CRUD with Impact Units"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Enhanced Risk CRUD operations to support KRI-integrated impact units. Updated risk creation and update endpoints to handle impact_unit field and calculate scores based on the appropriate normalization for each unit type."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested Enhanced Risk CRUD operations with Impact Units. Created risks with different category impact units (financial with %, operational with days, market with amount, compliance with count) and verified that the impact_unit field is properly stored and retrieved. Tested risk scoring with different impact units and verified the correct normalization for each unit type. Also verified that updating risks with different impact units correctly recalculates the risk scores. Residual impact and likelihood values are also properly handled with the appropriate unit-based normalization."
+
         agent: "testing"
         comment: "Successfully tested the KRI-Based Impact Units API. The /api/categories/impact-units endpoint returns proper category configurations with all expected units (%, amount, days, count, basis points, score, etc.) for each risk category. Each unit has proper label, example, and description fields. Verified that financial category has %, amount, and basis points units; operational category has %, days, and count units; market category has %, amount, and days units; compliance/reputational category has count, per 1000, and score units; strategic category has %, % of revenue, and score units; and external category has days per year, score, and % units."
 
