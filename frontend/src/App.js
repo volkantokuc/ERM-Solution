@@ -665,7 +665,7 @@ const AzureADUsers = () => {
   );
 };
 
-// Enhanced Risk Form with Email Field
+// Enhanced Risk Form Component with KRI Integration
 const RiskForm = ({ risk, onSave, onCancel }) => {
   const { user } = useAuth();
   const [formData, setFormData] = useState({
@@ -673,13 +673,46 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     description: risk?.description || '',
     category: risk?.category || 'operational',
     likelihood: risk?.likelihood || 5.0,
-    impact: risk?.impact || 1,
+    impact: risk?.impact || 0,
+    impact_unit: risk?.impact_unit || '%',
     residual_likelihood: risk?.residual_likelihood || '',
     residual_impact: risk?.residual_impact || '',
     status: risk?.status || 'active',
     tags: risk?.tags?.join(', ') || '',
     owner_email: risk?.owner_email || user?.email || ''
   });
+
+  const [categoryUnits, setCategoryUnits] = useState({});
+  const [availableKRIs, setAvailableKRIs] = useState([]);
+
+  useEffect(() => {
+    fetchCategoryUnits();
+  }, []);
+
+  useEffect(() => {
+    // Update available KRIs when category changes
+    const categoryConfig = categoryUnits[formData.category];
+    if (categoryConfig) {
+      setAvailableKRIs(categoryConfig.primary_units || []);
+      // Set default unit for category if not already set
+      if (!risk && categoryConfig.default_unit !== formData.impact_unit) {
+        setFormData(prev => ({
+          ...prev,
+          impact_unit: categoryConfig.default_unit,
+          impact: 0
+        }));
+      }
+    }
+  }, [formData.category, categoryUnits]);
+
+  const fetchCategoryUnits = async () => {
+    try {
+      const response = await axios.get(`${API}/categories/impact-units`);
+      setCategoryUnits(response.data.category_impact_units);
+    } catch (error) {
+      console.error('Error fetching category units:', error);
+    }
+  };
 
   const categories = [
     { value: 'financial', label: 'Financial' },
@@ -704,18 +737,35 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       owner_id: user.id,
       owner_name: user.full_name,
       likelihood: parseFloat(formData.likelihood),
-      impact: parseInt(formData.impact),
+      impact: parseFloat(formData.impact),
       residual_likelihood: formData.residual_likelihood ? parseFloat(formData.residual_likelihood) : null,
-      residual_impact: formData.residual_impact ? parseInt(formData.residual_impact) : null,
+      residual_impact: formData.residual_impact ? parseFloat(formData.residual_impact) : null,
       tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : []
     };
 
     await onSave(riskData);
   };
 
-  const inherentScore = (formData.likelihood * formData.impact) / 20;
+  const normalizeImpact = (impact, unit) => {
+    const normalization = {
+      "%": (x) => Math.min(5, Math.max(1, x / 20)),
+      "amount": (x) => Math.min(5, Math.max(1, x / 1000000)),
+      "days": (x) => Math.min(5, Math.max(1, x / 10)),
+      "count": (x) => Math.min(5, Math.max(1, x / 10)),
+      "basis points": (x) => Math.min(5, Math.max(1, x / 200)),
+      "score": (x) => Math.min(5, Math.max(1, x)),
+      "per 1000": (x) => Math.min(5, Math.max(1, x / 2)),
+      "% of revenue": (x) => Math.min(5, Math.max(1, x / 10)),
+      "days per year": (x) => Math.min(5, Math.max(1, x / 10))
+    };
+    
+    const normalizer = normalization[unit] || ((x) => Math.min(5, Math.max(1, x)));
+    return normalizer(impact);
+  };
+
+  const inherentScore = (formData.likelihood * normalizeImpact(formData.impact, formData.impact_unit)) / 20;
   const residualScore = formData.residual_likelihood && formData.residual_impact 
-    ? (formData.residual_likelihood * formData.residual_impact) / 20
+    ? (formData.residual_likelihood * normalizeImpact(formData.residual_impact, formData.impact_unit)) / 20
     : null;
 
   const getRiskLevel = (score) => {
