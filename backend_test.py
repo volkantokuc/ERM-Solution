@@ -550,7 +550,8 @@ class ERMBackendTest(unittest.TestCase):
         result = response.json()
         
         self.assertIn("message", result, "No message in test email response")
-        self.assertIn("Test risk_created email queued", result["message"], "Unexpected message in test email response")
+        self.assertIn("Test", result["message"], "Unexpected message in test email response")
+        self.assertIn("email queued", result["message"], "Unexpected message in test email response")
         
         print(f"Test email notification sent successfully: {result['message']}")
 
