@@ -2336,16 +2336,27 @@ const DashboardContent = ({ stats, heatmapData }) => {
   };
 
   const HeatMap = () => {
-    // Create 5x5 grid for heat map
+    // Create 5x5 grid for heat map with percentage-based likelihood
     const grid = [];
     for (let impact = 5; impact >= 1; impact--) {
       for (let likelihood = 1; likelihood <= 5; likelihood++) {
-        const cellRisks = heatmapData.filter(r => r.likelihood === likelihood && r.impact === impact);
-        const score = likelihood * impact;
+        // Convert grid position to percentage ranges
+        const likelihoodMin = (likelihood - 1) * 20;
+        const likelihoodMax = likelihood * 20;
+        
+        const cellRisks = heatmapData.filter(r => {
+          const riskLikelihood = r.likelihood;
+          return r.impact === impact && 
+                 riskLikelihood > likelihoodMin && 
+                 riskLikelihood <= likelihoodMax;
+        });
+        
+        const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
         const level = score >= 15 ? 'high' : score >= 9 ? 'medium' : 'low';
         
         grid.push({
           likelihood,
+          likelihoodRange: `${likelihoodMin + 0.1}%-${likelihoodMax}%`,
           impact,
           score,
           level,
@@ -2371,7 +2382,7 @@ const DashboardContent = ({ stats, heatmapData }) => {
                   key={index}
                   className={`${getRiskLevelColor(cell.level)} ${cell.level === 'high' ? 'bg-opacity-80' : cell.level === 'medium' ? 'bg-opacity-60' : 'bg-opacity-40'} 
                             border border-gray-300 flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
-                  title={`L${cell.likelihood} x I${cell.impact} = ${cell.score} (${cell.count} risks)`}
+                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)`}
                 >
                   {cell.count > 0 && (
                     <span className="bg-black bg-opacity-50 rounded-full w-6 h-6 flex items-center justify-center text-xs">
@@ -2382,7 +2393,7 @@ const DashboardContent = ({ stats, heatmapData }) => {
                   {/* Tooltip */}
                   <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
                     <div className="whitespace-nowrap">
-                      L{cell.likelihood} × I{cell.impact} = {cell.score}
+                      {cell.likelihoodRange} × I{cell.impact}
                       <br />
                       {cell.count} risk{cell.count !== 1 ? 's' : ''}
                     </div>
@@ -2391,10 +2402,10 @@ const DashboardContent = ({ stats, heatmapData }) => {
               ))}
             </div>
             <div className="text-center mt-4 text-sm font-medium text-gray-700">
-              Likelihood →
+              Likelihood (%) →
             </div>
             <div className="flex justify-between text-xs text-gray-500 mt-1 w-80 mx-auto">
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              <span>0.1-20%</span><span>20.1-40%</span><span>40.1-60%</span><span>60.1-80%</span><span>80.1-100%</span>
             </div>
           </div>
         </div>
@@ -2403,11 +2414,11 @@ const DashboardContent = ({ stats, heatmapData }) => {
         <div className="flex justify-center items-center space-x-6 mt-4">
           <div className="flex items-center">
             <div className="w-4 h-4 bg-green-500 bg-opacity-40 mr-2"></div>
-            <span className="text-sm">Low (1-8)</span>
+            <span className="text-sm">Low (0-8.9)</span>
           </div>
           <div className="flex items-center">
             <div className="w-4 h-4 bg-yellow-500 bg-opacity-60 mr-2"></div>
-            <span className="text-sm">Medium (9-14)</span>
+            <span className="text-sm">Medium (9-14.9)</span>
           </div>
           <div className="flex items-center">
             <div className="w-4 h-4 bg-red-500 bg-opacity-80 mr-2"></div>
