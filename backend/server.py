@@ -842,10 +842,67 @@ async def get_system_status():
         "timestamp": datetime.utcnow()
     }
 
+# Risk Appetite and Category Configuration routes
+@api_router.get("/categories/impact-units")
+async def get_category_impact_units(current_user: dict = Depends(verify_token)):
+    """Get impact units and example values for each risk category"""
+    category_config = {
+        "financial": {
+            "primary_units": [
+                {"unit": "%", "label": "Percentage (%)", "example": "15.5", "description": "Return on Equity, Cost ratios"},
+                {"unit": "amount", "label": "Dollar Amount ($)", "example": "500000", "description": "Revenue loss, Cost impact"},
+                {"unit": "basis points", "label": "Basis Points", "example": "75", "description": "Cost of Risk, Margin impact"}
+            ],
+            "default_unit": "%"
+        },
+        "operational": {
+            "primary_units": [
+                {"unit": "%", "label": "Percentage (%)", "example": "99.5", "description": "System uptime, Process efficiency"},
+                {"unit": "days", "label": "Days", "example": "3.5", "description": "Downtime, Recovery time"},
+                {"unit": "count", "label": "Count", "example": "12", "description": "Error count, Incident count"}
+            ],
+            "default_unit": "%"
+        },
+        "market": {
+            "primary_units": [
+                {"unit": "%", "label": "Market Share (%)", "example": "22.5", "description": "Market position, Revenue volatility"},
+                {"unit": "amount", "label": "Revenue Impact ($)", "example": "750000", "description": "Market loss, Competitive impact"},
+                {"unit": "days", "label": "Time to Market (Days)", "example": "45", "description": "Delay impact, Response time"}
+            ],
+            "default_unit": "%"
+        },
+        "compliance_reputational": {
+            "primary_units": [
+                {"unit": "count", "label": "Violation Count", "example": "2", "description": "Regulatory violations, Compliance breaches"},
+                {"unit": "per 1000", "label": "Per 1000 Customers", "example": "4.5", "description": "Customer complaints, Incidents"},
+                {"unit": "score", "label": "Reputation Score", "example": "78", "description": "Brand score, Trust index"}
+            ],
+            "default_unit": "count"
+        },
+        "strategic": {
+            "primary_units": [
+                {"unit": "%", "label": "Success Rate (%)", "example": "75", "description": "Initiative success, Goal achievement"},
+                {"unit": "% of revenue", "label": "% of Revenue", "example": "12", "description": "Investment impact, Resource allocation"},
+                {"unit": "score", "label": "Strategic Score", "example": "4.2", "description": "Objective progress, KPI impact"}
+            ],
+            "default_unit": "%"
+        },
+        "external": {
+            "primary_units": [
+                {"unit": "days per year", "label": "Days per Year", "example": "4", "description": "Supply chain disruption, Environmental impact"},
+                {"unit": "score", "label": "ESG Score", "example": "78", "description": "Environmental score, Social impact"},
+                {"unit": "%", "label": "Percentage (%)", "example": "15.5", "description": "External dependency, Exposure level"}
+            ],
+            "default_unit": "days per year"
+        }
+    }
+    
+    return {"category_impact_units": category_config}
+
 # Test route
 @api_router.get("/")
 async def root():
-    return {"message": "Enterprise Risk Management API v2.0", "features": ["Email Notifications", "Azure AD Integration"]}
+    return {"message": "Enterprise Risk Management API v2.0", "features": ["Email Notifications", "Azure AD Integration", "KRI-Linked Impact Units"]}
 
 # Include the router in the main app
 app.include_router(api_router)
