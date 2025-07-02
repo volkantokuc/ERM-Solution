@@ -799,18 +799,19 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Likelihood (1-5) 
-                <span className="text-xs text-gray-500 ml-1">1=Very Low, 5=Very High</span>
+                Likelihood (%) 
+                <span className="text-xs text-gray-500 ml-1">0.1% to 100%</span>
               </label>
-              <select
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
                 value={formData.likelihood}
                 onChange={(e) => setFormData({...formData, likelihood: e.target.value})}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                {[1,2,3,4,5].map(num => (
-                  <option key={num} value={num}>{num}</option>
-                ))}
-              </select>
+                placeholder="e.g. 15.5"
+              />
             </div>
             
             <div>
