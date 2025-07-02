@@ -224,15 +224,18 @@ backend:
 
   - task: "KRI-Based Impact Units API"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Enhanced risk register to support KRI-integrated impact units. Updated API already has /categories/impact-units endpoint with comprehensive unit configurations for each risk category (%, amount, days, count, basis points, score, etc.)"
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the KRI-Based Impact Units API. The /api/categories/impact-units endpoint returns proper category configurations with all expected units (%, amount, days, count, basis points, score, etc.) for each risk category. Each unit has proper label, example, and description fields. Verified that financial category has %, amount, and basis points units; operational category has %, days, and count units; market category has %, amount, and days units; compliance/reputational category has count, per 1000, and score units; strategic category has %, % of revenue, and score units; and external category has days per year, score, and % units."
 
 frontend:
   - task: "Authentication UI (Login/Register)"
