@@ -1395,8 +1395,8 @@ const RiskAppetite = () => {
 
   const getKRIStatus = (current, thresholds) => {
     if (current <= thresholds.threshold_green) return { status: 'green', label: 'On Target' };
-    if (current <= thresholds.threshold_amber) return { status: 'amber', label: 'Monitor' };
-    return { status: 'red', label: 'Action Required' };
+    if (current <= thresholds.threshold_amber) return { status: 'amber', label: 'Within Tolerance' };
+    return { status: 'red', label: 'Out of Tolerance' };
   };
 
   const getStatusColor = (status) => {
