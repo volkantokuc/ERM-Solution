@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, BackgroundTasks
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -6,13 +6,15 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 import jwt
 from passlib.context import CryptContext
+import asyncio
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 
 ROOT_DIR = Path(__file__).parent
@@ -24,7 +26,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI(title="Enterprise Risk Management System", version="1.0.0")
+app = FastAPI(title="Enterprise Risk Management System", version="2.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -33,6 +35,19 @@ api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "your-secret-key-here-change-in-production")
+
+# Email Configuration
+ENABLE_EMAIL = os.environ.get("ENABLE_EMAIL_NOTIFICATIONS", "true").lower() == "true"
+SENDGRID_API_KEY = os.environ.get("SENDGRID_API_KEY")
+SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "noreply@yourcompany.com")
+
+# Azure AD Configuration
+ENABLE_AZURE_AD = os.environ.get("ENABLE_AZURE_AD", "false").lower() == "true"
+AZURE_TENANT_ID = os.environ.get("AZURE_TENANT_ID")
+AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID")
+
+# Initialize scheduler for email notifications
+scheduler = AsyncIOScheduler()
 
 # Enums
 class RiskCategory(str, Enum):
@@ -61,6 +76,197 @@ class ActionStatus(str, Enum):
     COMPLETED = "completed"
     OVERDUE = "overdue"
 
+class NotificationType(str, Enum):
+    RISK_CREATED = "risk_created"
+    RISK_UPDATED = "risk_updated"
+    ACTION_DUE = "action_due"
+    ACTION_OVERDUE = "action_overdue"
+    ACTION_COMPLETED = "action_completed"
+    WEEKLY_SUMMARY = "weekly_summary"
+
+# Email Service Class
+class EmailService:
+    def __init__(self):
+        self.enabled = ENABLE_EMAIL
+        self.sender_email = SENDER_EMAIL
+        
+    async def send_email(self, to_email: str, subject: str, html_content: str, text_content: str = None):
+        """Mock email sending - replace with real SendGrid implementation"""
+        if not self.enabled:
+            logging.info(f"Email notifications disabled. Would send: {subject} to {to_email}")
+            return True
+            
+        # Mock implementation - in production, use SendGrid
+        logging.info(f"📧 MOCK EMAIL SENT:")
+        logging.info(f"   To: {to_email}")
+        logging.info(f"   Subject: {subject}")
+        logging.info(f"   Content: {html_content[:100]}...")
+        
+        # Simulate email delivery delay
+        await asyncio.sleep(0.1)
+        return True
+    
+    async def send_risk_notification(self, risk: dict, notification_type: str, recipient_email: str):
+        """Send risk-related notification"""
+        templates = {
+            "risk_created": {
+                "subject": f"🚨 New Risk Created: {risk['title']}",
+                "html": f"""
+                <h2>New Risk Alert</h2>
+                <p>A new risk has been created and assigned to you:</p>
+                <ul>
+                    <li><strong>Title:</strong> {risk['title']}</li>
+                    <li><strong>Category:</strong> {risk['category'].title()}</li>
+                    <li><strong>Risk Score:</strong> {risk['inherent_score']} ({self.get_risk_level(risk['inherent_score'])})</li>
+                    <li><strong>Description:</strong> {risk['description']}</li>
+                </ul>
+                <p>Please review and take appropriate action.</p>
+                <hr>
+                <p><em>Enterprise Risk Management System</em></p>
+                """
+            },
+            "risk_updated": {
+                "subject": f"📝 Risk Updated: {risk['title']}",
+                "html": f"""
+                <h2>Risk Update Notification</h2>
+                <p>A risk assigned to you has been updated:</p>
+                <ul>
+                    <li><strong>Title:</strong> {risk['title']}</li>
+                    <li><strong>Category:</strong> {risk['category'].title()}</li>
+                    <li><strong>Risk Score:</strong> {risk['inherent_score']} ({self.get_risk_level(risk['inherent_score'])})</li>
+                    <li><strong>Status:</strong> {risk['status'].title()}</li>
+                </ul>
+                <p>Please review the changes and update your mitigation strategies accordingly.</p>
+                <hr>
+                <p><em>Enterprise Risk Management System</em></p>
+                """
+            }
+        }
+        
+        template = templates.get(notification_type)
+        if template:
+            await self.send_email(recipient_email, template["subject"], template["html"])
+    
+    async def send_action_notification(self, action: dict, risk: dict, notification_type: str, recipient_email: str):
+        """Send action-related notification"""
+        due_date = datetime.fromisoformat(action['due_date'].replace('Z', '+00:00')) if isinstance(action['due_date'], str) else action['due_date']
+        
+        templates = {
+            "action_due": {
+                "subject": f"⏰ Action Due Soon: {action['title']}",
+                "html": f"""
+                <h2>Action Due Reminder</h2>
+                <p>An action assigned to you is due soon:</p>
+                <ul>
+                    <li><strong>Action:</strong> {action['title']}</li>
+                    <li><strong>Related Risk:</strong> {risk['title']}</li>
+                    <li><strong>Due Date:</strong> {due_date.strftime('%Y-%m-%d')}</li>
+                    <li><strong>Progress:</strong> {action['progress_percentage']}%</li>
+                    <li><strong>Status:</strong> {action['status'].replace('_', ' ').title()}</li>
+                </ul>
+                <p>Please complete this action to mitigate the associated risk.</p>
+                <hr>
+                <p><em>Enterprise Risk Management System</em></p>
+                """
+            },
+            "action_overdue": {
+                "subject": f"🚨 Action Overdue: {action['title']}",
+                "html": f"""
+                <h2>Overdue Action Alert</h2>
+                <p style="color: red;"><strong>An action assigned to you is overdue:</strong></p>
+                <ul>
+                    <li><strong>Action:</strong> {action['title']}</li>
+                    <li><strong>Related Risk:</strong> {risk['title']}</li>
+                    <li><strong>Due Date:</strong> {due_date.strftime('%Y-%m-%d')} (OVERDUE)</li>
+                    <li><strong>Progress:</strong> {action['progress_percentage']}%</li>
+                </ul>
+                <p>Immediate attention required to complete this action.</p>
+                <hr>
+                <p><em>Enterprise Risk Management System</em></p>
+                """
+            },
+            "action_completed": {
+                "subject": f"✅ Action Completed: {action['title']}",
+                "html": f"""
+                <h2>Action Completion Notification</h2>
+                <p>An action for your risk has been completed:</p>
+                <ul>
+                    <li><strong>Action:</strong> {action['title']}</li>
+                    <li><strong>Related Risk:</strong> {risk['title']}</li>
+                    <li><strong>Completed By:</strong> {action['owner_name']}</li>
+                    <li><strong>Completion Date:</strong> {datetime.utcnow().strftime('%Y-%m-%d')}</li>
+                </ul>
+                <p>Please review the risk mitigation status and update residual risk scores if necessary.</p>
+                <hr>
+                <p><em>Enterprise Risk Management System</em></p>
+                """
+            }
+        }
+        
+        template = templates.get(notification_type)
+        if template:
+            await self.send_email(recipient_email, template["subject"], template["html"])
+    
+    def get_risk_level(self, score: int) -> str:
+        if score >= 15:
+            return "HIGH"
+        elif score >= 9:
+            return "MEDIUM"
+        else:
+            return "LOW"
+
+# Initialize email service
+email_service = EmailService()
+
+# Azure AD Service Class
+class AzureADService:
+    def __init__(self):
+        self.enabled = ENABLE_AZURE_AD
+        self.tenant_id = AZURE_TENANT_ID
+        self.client_id = AZURE_CLIENT_ID
+    
+    async def validate_azure_token(self, token: str) -> dict:
+        """Mock Azure AD token validation - replace with real MSAL implementation"""
+        if not self.enabled:
+            raise HTTPException(status_code=401, detail="Azure AD authentication disabled")
+        
+        # Mock user data - in production, validate with Microsoft Graph
+        mock_user = {
+            "sub": "azure-user-123",
+            "email": "john.doe@company.com",
+            "name": "John Doe",
+            "roles": ["risk_owner"],
+            "groups": ["Risk-Managers", "Engineering-Team"]
+        }
+        logging.info(f"🔐 MOCK AZURE AD: Validated user {mock_user['email']}")
+        return mock_user
+    
+    async def sync_users_from_azure(self):
+        """Mock user synchronization from Azure AD"""
+        if not self.enabled:
+            logging.info("Azure AD sync disabled")
+            return
+            
+        # Mock sync operation
+        logging.info("🔄 MOCK AZURE AD SYNC: Syncing users from Azure AD...")
+        mock_users = [
+            {"azure_id": "user1", "email": "admin@company.com", "name": "Admin User", "roles": ["admin"]},
+            {"azure_id": "user2", "email": "manager@company.com", "name": "Risk Manager", "roles": ["risk_owner"]},
+            {"azure_id": "user3", "email": "reviewer@company.com", "name": "Risk Reviewer", "roles": ["reviewer"]}
+        ]
+        
+        for user in mock_users:
+            await db.azure_users.update_one(
+                {"azure_id": user["azure_id"]},
+                {"$set": {**user, "last_sync": datetime.utcnow()}},
+                upsert=True
+            )
+        
+        logging.info(f"🔄 MOCK AZURE AD SYNC: Synced {len(mock_users)} users")
+
+# Initialize Azure AD service
+azure_service = AzureADService()
+
 # Models
 class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -68,6 +274,7 @@ class User(BaseModel):
     full_name: str
     role: UserRole
     is_active: bool = True
+    azure_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class UserCreate(BaseModel):
@@ -87,9 +294,10 @@ class Risk(BaseModel):
     category: RiskCategory
     owner_id: str
     owner_name: str
-    likelihood: int = Field(ge=1, le=5)  # 1-5 scale
-    impact: int = Field(ge=1, le=5)      # 1-5 scale
-    inherent_score: int = Field(default=0)  # likelihood * impact
+    owner_email: str  # Added for notifications
+    likelihood: int = Field(ge=1, le=5)
+    impact: int = Field(ge=1, le=5)
+    inherent_score: int = Field(default=0)
     residual_likelihood: Optional[int] = Field(default=None, ge=1, le=5)
     residual_impact: Optional[int] = Field(default=None, ge=1, le=5)
     residual_score: Optional[int] = Field(default=None)
@@ -104,6 +312,7 @@ class RiskCreate(BaseModel):
     category: RiskCategory
     owner_id: str
     owner_name: str
+    owner_email: str
     likelihood: int = Field(ge=1, le=5)
     impact: int = Field(ge=1, le=5)
     residual_likelihood: Optional[int] = Field(default=None, ge=1, le=5)
@@ -128,6 +337,7 @@ class Action(BaseModel):
     description: str
     owner_id: str
     owner_name: str
+    owner_email: str  # Added for notifications
     due_date: datetime
     status: ActionStatus = ActionStatus.NOT_STARTED
     progress_percentage: int = Field(default=0, ge=0, le=100)
@@ -141,6 +351,7 @@ class ActionCreate(BaseModel):
     description: str
     owner_id: str
     owner_name: str
+    owner_email: str
     due_date: datetime
 
 class ActionUpdate(BaseModel):
@@ -162,6 +373,16 @@ class DashboardStats(BaseModel):
     risks_by_status: dict
     overdue_actions: int
     total_actions: int
+
+class NotificationSettings(BaseModel):
+    email_notifications: bool = True
+    risk_alerts: bool = True
+    action_reminders: bool = True
+    weekly_summary: bool = True
+
+class EmailTestRequest(BaseModel):
+    recipient_email: EmailStr
+    notification_type: NotificationType = NotificationType.RISK_CREATED
 
 # Helper functions
 def calculate_risk_score(likelihood: int, impact: int) -> int:
@@ -196,9 +417,38 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+# Background task functions
+async def send_daily_reminders():
+    """Send daily reminders for actions due soon"""
+    logging.info("📅 Running daily reminder job...")
+    
+    # Find actions due in next 3 days
+    three_days_from_now = datetime.utcnow() + timedelta(days=3)
+    actions = await db.actions.find({
+        "due_date": {"$lte": three_days_from_now},
+        "status": {"$ne": ActionStatus.COMPLETED.value}
+    }).to_list(100)
+    
+    for action in actions:
+        # Get related risk and risk owner
+        risk = await db.risks.find_one({"id": action["risk_id"]})
+        if risk and action.get("owner_email"):
+            due_date = action["due_date"] if isinstance(action["due_date"], datetime) else datetime.fromisoformat(action["due_date"].replace('Z', '+00:00'))
+            
+            if due_date < datetime.utcnow():
+                # Overdue
+                await email_service.send_action_notification(action, risk, "action_overdue", action["owner_email"])
+            else:
+                # Due soon
+                await email_service.send_action_notification(action, risk, "action_due", action["owner_email"])
+
+async def sync_azure_users():
+    """Sync users from Azure AD"""
+    await azure_service.sync_users_from_azure()
+
 # Authentication routes
 @api_router.post("/auth/register", response_model=User)
-async def register_user(user_data: UserCreate):
+async def register_user(user_data: UserCreate, background_tasks: BackgroundTasks):
     # Check if user already exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:
@@ -214,6 +464,7 @@ async def register_user(user_data: UserCreate):
     user_dict_with_password = user_obj.dict()
     user_dict_with_password["password"] = hashed_password
     await db.users.insert_one(user_dict_with_password)
+    
     return user_obj
 
 @api_router.post("/auth/login")
@@ -225,9 +476,36 @@ async def login_user(login_data: UserLogin):
     access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"]})
     return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
 
+@api_router.post("/auth/azure-login")
+async def azure_login(azure_token: str):
+    """Login with Azure AD token"""
+    try:
+        azure_user = await azure_service.validate_azure_token(azure_token)
+        
+        # Find or create user from Azure data
+        user = await db.users.find_one({"email": azure_user["email"]})
+        if not user:
+            user_data = {
+                "id": str(uuid.uuid4()),
+                "email": azure_user["email"],
+                "full_name": azure_user["name"],
+                "role": azure_user["roles"][0] if azure_user["roles"] else "read_only",
+                "azure_id": azure_user["sub"],
+                "is_active": True,
+                "created_at": datetime.utcnow()
+            }
+            await db.users.insert_one(user_data)
+            user = user_data
+        
+        access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"]})
+        return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
+    
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=f"Azure AD authentication failed: {str(e)}")
+
 # Risk management routes
 @api_router.post("/risks", response_model=Risk)
-async def create_risk(risk_data: RiskCreate, current_user: dict = Depends(verify_token)):
+async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
     risk_dict = risk_data.dict()
     
     # Calculate inherent risk score
@@ -239,6 +517,16 @@ async def create_risk(risk_data: RiskCreate, current_user: dict = Depends(verify
     
     risk_obj = Risk(**risk_dict)
     await db.risks.insert_one(risk_obj.dict())
+    
+    # Send notification to risk owner
+    if risk_data.owner_email:
+        background_tasks.add_task(
+            email_service.send_risk_notification,
+            risk_obj.dict(),
+            "risk_created",
+            risk_data.owner_email
+        )
+    
     return risk_obj
 
 @api_router.get("/risks", response_model=List[Risk])
@@ -267,7 +555,7 @@ async def get_risk(risk_id: str, current_user: dict = Depends(verify_token)):
     return Risk(**risk)
 
 @api_router.put("/risks/{risk_id}", response_model=Risk)
-async def update_risk(risk_id: str, risk_update: RiskUpdate, current_user: dict = Depends(verify_token)):
+async def update_risk(risk_id: str, risk_update: RiskUpdate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
     risk = await db.risks.find_one({"id": risk_id})
     if not risk:
         raise HTTPException(status_code=404, detail="Risk not found")
@@ -289,6 +577,16 @@ async def update_risk(risk_id: str, risk_update: RiskUpdate, current_user: dict 
     
     await db.risks.update_one({"id": risk_id}, {"$set": update_data})
     updated_risk = await db.risks.find_one({"id": risk_id})
+    
+    # Send notification to risk owner
+    if updated_risk.get("owner_email"):
+        background_tasks.add_task(
+            email_service.send_risk_notification,
+            updated_risk,
+            "risk_updated",
+            updated_risk["owner_email"]
+        )
+    
     return Risk(**updated_risk)
 
 @api_router.delete("/risks/{risk_id}")
@@ -323,13 +621,26 @@ async def get_actions(risk_id: Optional[str] = None, current_user: dict = Depend
     return [Action(**action) for action in actions]
 
 @api_router.put("/actions/{action_id}", response_model=Action)
-async def update_action(action_id: str, action_update: ActionUpdate, current_user: dict = Depends(verify_token)):
+async def update_action(action_id: str, action_update: ActionUpdate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
     action = await db.actions.find_one({"id": action_id})
     if not action:
         raise HTTPException(status_code=404, detail="Action not found")
     
     update_data = {k: v for k, v in action_update.dict().items() if v is not None}
     update_data["updated_at"] = datetime.utcnow()
+    
+    # Check if action was completed
+    if update_data.get("status") == ActionStatus.COMPLETED.value and action["status"] != ActionStatus.COMPLETED.value:
+        # Get related risk and send completion notification
+        risk = await db.risks.find_one({"id": action["risk_id"]})
+        if risk and risk.get("owner_email"):
+            background_tasks.add_task(
+                email_service.send_action_notification,
+                {**action, **update_data},
+                risk,
+                "action_completed",
+                risk["owner_email"]
+            )
     
     await db.actions.update_one({"id": action_id}, {"$set": update_data})
     updated_action = await db.actions.find_one({"id": action_id})
@@ -347,6 +658,95 @@ async def add_comment(action_id: str, comment_data: CommentAdd, current_user: di
         {"$push": {"comments": comment}, "$set": {"updated_at": datetime.utcnow()}}
     )
     return {"message": "Comment added successfully"}
+
+# Notification routes
+@api_router.post("/notifications/test-email")
+async def test_email_notification(request: EmailTestRequest, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
+    """Test email notification functionality"""
+    
+    # Create mock data based on notification type
+    if request.notification_type == NotificationType.RISK_CREATED:
+        mock_risk = {
+            "title": "Test Risk - Data Security Breach",
+            "category": "technology",
+            "inherent_score": 20,
+            "description": "This is a test risk for email notification functionality."
+        }
+        background_tasks.add_task(
+            email_service.send_risk_notification,
+            mock_risk,
+            "risk_created",
+            request.recipient_email
+        )
+    elif request.notification_type == NotificationType.ACTION_DUE:
+        mock_action = {
+            "title": "Test Action - Implement Security Controls",
+            "due_date": datetime.utcnow() + timedelta(days=2),
+            "progress_percentage": 25,
+            "status": "in_progress"
+        }
+        mock_risk = {
+            "title": "Test Risk - Data Security Breach"
+        }
+        background_tasks.add_task(
+            email_service.send_action_notification,
+            mock_action,
+            mock_risk,
+            "action_due",
+            request.recipient_email
+        )
+    
+    return {"message": f"Test {request.notification_type} email queued for {request.recipient_email}"}
+
+@api_router.get("/notifications/settings")
+async def get_notification_settings(current_user: dict = Depends(verify_token)):
+    """Get user notification settings"""
+    user_id = current_user["user_id"]
+    settings = await db.notification_settings.find_one({"user_id": user_id})
+    
+    if not settings:
+        default_settings = NotificationSettings()
+        settings_dict = default_settings.dict()
+        settings_dict["user_id"] = user_id
+        await db.notification_settings.insert_one(settings_dict)
+        return default_settings
+    
+    return NotificationSettings(**settings)
+
+@api_router.put("/notifications/settings")
+async def update_notification_settings(settings: NotificationSettings, current_user: dict = Depends(verify_token)):
+    """Update user notification settings"""
+    user_id = current_user["user_id"]
+    settings_dict = settings.dict()
+    settings_dict["user_id"] = user_id
+    settings_dict["updated_at"] = datetime.utcnow()
+    
+    await db.notification_settings.update_one(
+        {"user_id": user_id},
+        {"$set": settings_dict},
+        upsert=True
+    )
+    
+    return {"message": "Notification settings updated successfully"}
+
+# Azure AD routes
+@api_router.get("/azure/users")
+async def get_azure_users(current_user: dict = Depends(verify_token)):
+    """Get synchronized Azure AD users"""
+    if not ENABLE_AZURE_AD:
+        raise HTTPException(status_code=400, detail="Azure AD integration not enabled")
+    
+    users = await db.azure_users.find().to_list(100)
+    return {"users": users, "last_sync": datetime.utcnow()}
+
+@api_router.post("/azure/sync")
+async def trigger_azure_sync(background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
+    """Manually trigger Azure AD user sync"""
+    if not ENABLE_AZURE_AD:
+        raise HTTPException(status_code=400, detail="Azure AD integration not enabled")
+    
+    background_tasks.add_task(sync_azure_users)
+    return {"message": "Azure AD sync triggered"}
 
 # Dashboard routes
 @api_router.get("/dashboard/stats", response_model=DashboardStats)
@@ -405,10 +805,24 @@ async def get_heatmap_data(current_user: dict = Depends(verify_token)):
     
     return {"risks": heatmap_data}
 
+# System status route
+@api_router.get("/system/status")
+async def get_system_status():
+    """Get system status and configuration"""
+    return {
+        "status": "operational",
+        "features": {
+            "email_notifications": ENABLE_EMAIL,
+            "azure_ad_integration": ENABLE_AZURE_AD
+        },
+        "version": "2.0.0",
+        "timestamp": datetime.utcnow()
+    }
+
 # Test route
 @api_router.get("/")
 async def root():
-    return {"message": "Enterprise Risk Management API"}
+    return {"message": "Enterprise Risk Management API v2.0", "features": ["Email Notifications", "Azure AD Integration"]}
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -428,6 +842,22 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Startup and shutdown events
+@app.on_event("startup")
+async def startup_event():
+    logger.info("🚀 Starting ERM System v2.0")
+    logger.info(f"📧 Email notifications: {'✅ Enabled' if ENABLE_EMAIL else '❌ Disabled'}")
+    logger.info(f"🔐 Azure AD integration: {'✅ Enabled' if ENABLE_AZURE_AD else '❌ Disabled'}")
+    
+    # Start scheduler for background tasks
+    scheduler.add_job(send_daily_reminders, "cron", hour=9, minute=0)  # Daily at 9 AM
+    scheduler.add_job(sync_azure_users, "cron", hour=2, minute=0)      # Daily at 2 AM
+    scheduler.start()
+    
+    logger.info("📅 Background tasks scheduled")
+
 @app.on_event("shutdown")
-async def shutdown_db_client():
+async def shutdown_event():
+    scheduler.shutdown()
     client.close()
+    logger.info("🛑 ERM System shutdown complete")
