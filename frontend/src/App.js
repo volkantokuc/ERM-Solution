@@ -672,7 +672,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     title: risk?.title || '',
     description: risk?.description || '',
     category: risk?.category || 'operational',
-    likelihood: risk?.likelihood || 1,
+    likelihood: risk?.likelihood || 5.0,
     impact: risk?.impact || 1,
     residual_likelihood: risk?.residual_likelihood || '',
     residual_impact: risk?.residual_impact || '',
