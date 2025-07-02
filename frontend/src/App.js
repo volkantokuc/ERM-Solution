@@ -1259,12 +1259,12 @@ const RiskAppetite = () => {
   const [editing, setEditing] = useState(null);
 
   const categories = [
-    { key: 'strategic', name: 'Strategic', description: 'Risks affecting long-term strategy and objectives' },
+    { key: 'financial', name: 'Financial', description: 'Financial and budget-related risks' },
     { key: 'operational', name: 'Operational', description: 'Day-to-day operational risks and processes' },
-    { key: 'financial', name: 'Financial', description: 'Financial and market-related risks' },
-    { key: 'compliance', name: 'Compliance', description: 'Regulatory and compliance risks' },
-    { key: 'technology', name: 'Technology', description: 'IT systems and technology risks' },
-    { key: 'reputation', name: 'Reputation', description: 'Brand and reputation risks' }
+    { key: 'market', name: 'Market', description: 'Market conditions and competitive risks' },
+    { key: 'compliance_reputational', name: 'Compliance/Reputational', description: 'Regulatory compliance and reputation risks' },
+    { key: 'strategic', name: 'Strategic', description: 'Risks affecting long-term strategy and objectives' },
+    { key: 'external', name: 'External', description: 'External environmental and systemic risks' }
   ];
 
   const handleSave = (category) => {
