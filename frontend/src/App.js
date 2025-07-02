@@ -864,20 +864,49 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
               />
             </div>
             
-            <div>
+            {/* Dynamic Impact Input with KRI Units */}
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Impact (1-5)
-                <span className="text-xs text-gray-500 ml-1">1=Very Low, 5=Very High</span>
+                Impact Value 
+                <span className="text-xs text-gray-500 ml-1">
+                  ({availableKRIs.find(kri => kri.unit === formData.impact_unit)?.label || 'Custom Value'})
+                </span>
               </label>
-              <select
-                value={formData.impact}
-                onChange={(e) => setFormData({...formData, impact: e.target.value})}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                {[1,2,3,4,5].map(num => (
-                  <option key={num} value={num}>{num}</option>
-                ))}
-              </select>
+              
+              {/* Impact Unit Selector */}
+              <div className="flex space-x-2 mb-2">
+                <select
+                  value={formData.impact_unit}
+                  onChange={(e) => setFormData({...formData, impact_unit: e.target.value, impact: 0})}
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  {availableKRIs.map(kri => (
+                    <option key={kri.unit} value={kri.unit}>{kri.label}</option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* Dynamic Impact Input */}
+              <div className="space-y-2">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.impact}
+                  onChange={(e) => setFormData({...formData, impact: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder={availableKRIs.find(kri => kri.unit === formData.impact_unit)?.example || "0"}
+                />
+                
+                {/* KRI Context Information */}
+                {availableKRIs.find(kri => kri.unit === formData.impact_unit) && (
+                  <div className="text-xs text-gray-500 bg-blue-50 p-2 rounded">
+                    <strong>Example:</strong> {availableKRIs.find(kri => kri.unit === formData.impact_unit)?.example} {formData.impact_unit}
+                    <br />
+                    <strong>Use for:</strong> {availableKRIs.find(kri => kri.unit === formData.impact_unit)?.description}
+                  </div>
+                )}
+              </div>
             </div>
             
             <div>
