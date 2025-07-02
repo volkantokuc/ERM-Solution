@@ -388,9 +388,25 @@ class EmailTestRequest(BaseModel):
     notification_type: NotificationType = NotificationType.RISK_CREATED
 
 # Helper functions
-def calculate_risk_score(likelihood: float, impact: int) -> float:
-    """Calculate risk score: likelihood (%) * impact (1-5) / 20 to normalize"""
-    return (likelihood * impact) / 20
+def calculate_risk_score(likelihood: float, impact: float, impact_unit: str = "score") -> float:
+    """Calculate risk score with normalized impact based on business values"""
+    # Normalize impact to 1-5 scale based on unit type and typical business ranges
+    impact_normalization = {
+        "%": lambda x: min(5, max(1, x / 20)),  # 0-100% maps to 1-5
+        "amount": lambda x: min(5, max(1, x / 1000000)),  # $0-5M maps to 1-5
+        "days": lambda x: min(5, max(1, x / 10)),  # 0-50 days maps to 1-5
+        "count": lambda x: min(5, max(1, x / 10)),  # 0-50 count maps to 1-5
+        "basis points": lambda x: min(5, max(1, x / 200)),  # 0-1000 bp maps to 1-5
+        "score": lambda x: min(5, max(1, x)),  # Direct 1-5 mapping
+        "per 1000": lambda x: min(5, max(1, x / 2)),  # 0-10 per 1000 maps to 1-5
+        "% of revenue": lambda x: min(5, max(1, x / 10)),  # 0-50% revenue maps to 1-5
+        "days per year": lambda x: min(5, max(1, x / 10))  # 0-50 days/year maps to 1-5
+    }
+    
+    normalizer = impact_normalization.get(impact_unit, lambda x: min(5, max(1, x)))
+    normalized_impact = normalizer(impact)
+    
+    return (likelihood * normalized_impact) / 20
 
 def get_risk_level(score: float) -> str:
     """Determine risk level based on normalized score (0-25 scale)"""
