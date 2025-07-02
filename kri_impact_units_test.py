@@ -24,11 +24,24 @@ class KRIImpactUnitsTest(unittest.TestCase):
         cls.user_id = None
         cls.risk_ids = {}  # Store risk IDs by category for later tests
     
-    def test_01_login_user(self):
-        """Test user login to get authentication token"""
-        print("\n=== Testing User Login ===")
+    def test_01_register_and_login(self):
+        """Test user registration and login to get authentication token"""
+        print("\n=== Testing User Registration and Login ===")
         
-        # Login with admin credentials
+        # First try to register the user
+        print("Attempting to register user...")
+        response = requests.post(f"{BASE_URL}/auth/register", json=self.admin_user)
+        
+        # If user already exists, this is fine for our test
+        if response.status_code == 400 and "Email already registered" in response.text:
+            print("User already exists, proceeding with login")
+        elif response.status_code == 200:
+            print("User registered successfully")
+        else:
+            print(f"Unexpected response during registration: {response.status_code} - {response.text}")
+        
+        # Now login with the credentials
+        print("Attempting to login...")
         login_data = {
             "email": self.admin_user["email"],
             "password": self.admin_user["password"]
