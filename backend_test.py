@@ -417,6 +417,10 @@ class ERMBackendTest(unittest.TestCase):
         """Test creating an action with owner_email field"""
         print("\n=== Testing Action Creation with Email Field ===")
         
+        # Make sure we have a risk ID
+        if not ERMBackendTest.risk_id:
+            self.skipTest("No risk available for action creation test")
+        
         # Create due date (1 month from now)
         due_date = (datetime.utcnow() + timedelta(days=30)).isoformat() + "Z"
         
@@ -442,10 +446,7 @@ class ERMBackendTest(unittest.TestCase):
         self.assertEqual(action["risk_id"], ERMBackendTest.risk_id)
         self.assertEqual(action["owner_email"], action_data["owner_email"])
         
-        # Save action ID for subsequent tests
-        action_id_with_email = action["id"]
-        
-        print(f"Action created successfully with ID: {action_id_with_email}")
+        print(f"Action created successfully with ID: {action['id']}")
         print(f"Action owner email: {action['owner_email']}")
 
     def test_16_complete_action_with_notification(self):
