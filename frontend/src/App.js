@@ -1249,14 +1249,58 @@ const RiskRegister = () => {
 // Risk Appetite Page
 const RiskAppetite = () => {
   const [appetites, setAppetites] = useState({
-    financial: { low: 9, medium: 15, high: 25 },
-    operational: { low: 6, medium: 10, high: 16 },
-    market: { low: 8, medium: 14, high: 22 },
-    compliance_reputational: { low: 4, medium: 8, high: 12 },
-    strategic: { low: 8, medium: 12, high: 20 },
-    external: { low: 10, medium: 16, high: 25 }
+    financial: { 
+      low: 9, medium: 15, high: 25,
+      statement: "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
+      kris: [
+        { id: 1, name: "Return on Equity (ROE)", target: 15, current: 12.5, unit: "%", threshold_green: 15, threshold_amber: 10, threshold_red: 5 },
+        { id: 2, name: "Cost of Risk", target: 50, current: 65, unit: "basis points", threshold_green: 50, threshold_amber: 75, threshold_red: 100 }
+      ]
+    },
+    operational: { 
+      low: 6, medium: 10, high: 16,
+      statement: "We maintain a low appetite for operational risks that could impact service delivery, data security, or regulatory compliance.",
+      kris: [
+        { id: 1, name: "System Uptime", target: 99.9, current: 99.5, unit: "%", threshold_green: 99.5, threshold_amber: 99.0, threshold_red: 98.0 },
+        { id: 2, name: "Process Error Rate", target: 0.1, current: 0.15, unit: "%", threshold_green: 0.1, threshold_amber: 0.2, threshold_red: 0.5 }
+      ]
+    },
+    market: { 
+      low: 8, medium: 14, high: 22,
+      statement: "We accept moderate market risk exposure in line with our diversification strategy and market position.",
+      kris: [
+        { id: 1, name: "Market Share", target: 25, current: 22, unit: "%", threshold_green: 25, threshold_amber: 20, threshold_red: 15 },
+        { id: 2, name: "Revenue Volatility", target: 10, current: 12, unit: "%", threshold_green: 10, threshold_amber: 15, threshold_red: 20 }
+      ]
+    },
+    compliance_reputational: { 
+      low: 4, medium: 8, high: 12,
+      statement: "We have zero tolerance for compliance breaches and maintain strict controls to protect our reputation and regulatory standing.",
+      kris: [
+        { id: 1, name: "Regulatory Violations", target: 0, current: 0, unit: "count", threshold_green: 0, threshold_amber: 1, threshold_red: 2 },
+        { id: 2, name: "Customer Complaints", target: 2, current: 3.5, unit: "per 1000", threshold_green: 2, threshold_amber: 5, threshold_red: 10 }
+      ]
+    },
+    strategic: { 
+      low: 8, medium: 12, high: 20,
+      statement: "We accept strategic risks that align with our long-term objectives and provide sustainable competitive advantage.",
+      kris: [
+        { id: 1, name: "Strategic Initiative Success Rate", target: 80, current: 75, unit: "%", threshold_green: 80, threshold_amber: 70, threshold_red: 60 },
+        { id: 2, name: "Innovation Investment", target: 15, current: 12, unit: "% of revenue", threshold_green: 15, threshold_amber: 10, threshold_red: 5 }
+      ]
+    },
+    external: { 
+      low: 10, medium: 16, high: 25,
+      statement: "We monitor and prepare for external risks while accepting that some environmental and systemic risks are beyond our direct control.",
+      kris: [
+        { id: 1, name: "Supply Chain Disruption", target: 2, current: 4, unit: "days per year", threshold_green: 2, threshold_amber: 5, threshold_red: 10 },
+        { id: 2, name: "ESG Score", target: 85, current: 78, unit: "score", threshold_green: 85, threshold_amber: 75, threshold_red: 65 }
+      ]
+    }
   });
   const [editing, setEditing] = useState(null);
+  const [editingStatement, setEditingStatement] = useState(null);
+  const [editingKRI, setEditingKRI] = useState(null);
 
   const categories = [
     { key: 'financial', name: 'Financial', description: 'Financial and budget-related risks' },
@@ -1273,6 +1317,18 @@ const RiskAppetite = () => {
     console.log('Saved appetite for', category, appetites[category]);
   };
 
+  const handleStatementSave = (category) => {
+    setEditingStatement(null);
+    // In a real app, this would save to backend
+    console.log('Saved statement for', category);
+  };
+
+  const handleKRISave = (category) => {
+    setEditingKRI(null);
+    // In a real app, this would save to backend
+    console.log('Saved KRIs for', category);
+  };
+
   const handleChange = (category, level, value) => {
     setAppetites(prev => ({
       ...prev,
@@ -1283,39 +1339,152 @@ const RiskAppetite = () => {
     }));
   };
 
+  const handleStatementChange = (category, value) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        statement: value
+      }
+    }));
+  };
+
+  const handleKRIChange = (category, kriIndex, field, value) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        kris: prev[category].kris.map((kri, index) => 
+          index === kriIndex ? { ...kri, [field]: value } : kri
+        )
+      }
+    }));
+  };
+
+  const addNewKRI = (category) => {
+    const newKRI = {
+      id: Date.now(),
+      name: "New KRI",
+      target: 0,
+      current: 0,
+      unit: "%",
+      threshold_green: 0,
+      threshold_amber: 0,
+      threshold_red: 0
+    };
+    
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        kris: [...prev[category].kris, newKRI]
+      }
+    }));
+  };
+
+  const removeKRI = (category, kriIndex) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        kris: prev[category].kris.filter((_, index) => index !== kriIndex)
+      }
+    }));
+  };
+
+  const getKRIStatus = (current, thresholds) => {
+    if (current <= thresholds.threshold_green) return { status: 'green', label: 'On Target' };
+    if (current <= thresholds.threshold_amber) return { status: 'amber', label: 'Monitor' };
+    return { status: 'red', label: 'Action Required' };
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'green': return 'bg-green-100 text-green-800 border-green-200';
+      case 'amber': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'red': return 'bg-red-100 text-red-800 border-red-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Risk Appetite</h1>
-          <p className="text-gray-600 mt-1">Define acceptable risk levels for each category</p>
+          <h1 className="text-3xl font-bold text-gray-900">Risk Appetite Framework</h1>
+          <p className="text-gray-600 mt-1">Define risk appetite statements, thresholds, and key risk indicators for each category</p>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 className="text-lg font-semibold text-gray-900">Risk Appetite Thresholds</h2>
-            <p className="text-sm text-gray-600 mt-1">
-              Set maximum acceptable risk scores for each risk category and level
-            </p>
-          </div>
-
-          <div className="p-6">
-            <div className="space-y-6">
-              {categories.map((category) => (
-                <div key={category.key} className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h3 className="text-lg font-medium text-gray-900">{category.name}</h3>
-                      <p className="text-sm text-gray-600">{category.description}</p>
-                    </div>
+        <div className="space-y-8">
+          {categories.map((category) => (
+            <div key={category.key} className="bg-white rounded-lg shadow-sm overflow-hidden">
+              {/* Category Header */}
+              <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-xl font-semibold text-gray-900">{category.name} Risk</h2>
+                    <p className="text-sm text-gray-600 mt-1">{category.description}</p>
+                  </div>
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={() => setEditingStatement(editingStatement === category.key ? null : category.key)}
+                      className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                    >
+                      {editingStatement === category.key ? 'Cancel' : 'Edit Statement'}
+                    </button>
                     <button
                       onClick={() => setEditing(editing === category.key ? null : category.key)}
-                      className="px-3 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm"
+                      className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
                     >
-                      {editing === category.key ? 'Cancel' : 'Edit'}
+                      {editing === category.key ? 'Cancel' : 'Edit Thresholds'}
                     </button>
                   </div>
+                </div>
+              </div>
 
+              <div className="p-6 space-y-6">
+                {/* Risk Appetite Statement */}
+                <div>
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-lg font-medium text-gray-900">Risk Appetite Statement</h3>
+                  </div>
+                  
+                  {editingStatement === category.key ? (
+                    <div>
+                      <textarea
+                        value={appetites[category.key].statement}
+                        onChange={(e) => handleStatementChange(category.key, e.target.value)}
+                        rows="4"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter risk appetite statement..."
+                      />
+                      <div className="flex justify-end mt-3 space-x-2">
+                        <button
+                          onClick={() => setEditingStatement(null)}
+                          className="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded text-sm"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleStatementSave(category.key)}
+                          className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                        >
+                          Save Statement
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <p className="text-blue-900 leading-relaxed">
+                        {appetites[category.key].statement}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Risk Thresholds */}
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-4">Risk Score Thresholds</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="text-center">
                       <div className="bg-green-50 border border-green-200 rounded-lg p-4">
@@ -1334,7 +1503,7 @@ const RiskAppetite = () => {
                             ≤ {appetites[category.key].low}
                           </div>
                         )}
-                        <div className="text-xs text-gray-500 mt-1">Maximum acceptable</div>
+                        <div className="text-xs text-gray-500 mt-1">Acceptable</div>
                       </div>
                     </div>
 
@@ -1355,7 +1524,7 @@ const RiskAppetite = () => {
                             ≤ {appetites[category.key].medium}
                           </div>
                         )}
-                        <div className="text-xs text-gray-500 mt-1">Requires attention</div>
+                        <div className="text-xs text-gray-500 mt-1">Monitor closely</div>
                       </div>
                     </div>
 
@@ -1393,23 +1562,223 @@ const RiskAppetite = () => {
                         onClick={() => handleSave(category.key)}
                         className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
                       >
-                        Save Changes
+                        Save Thresholds
                       </button>
                     </div>
                   )}
                 </div>
-              ))}
+
+                {/* Key Risk Indicators */}
+                <div>
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-medium text-gray-900">Key Risk Indicators (KRIs)</h3>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => addNewKRI(category.key)}
+                        className="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700"
+                      >
+                        + Add KRI
+                      </button>
+                      <button
+                        onClick={() => setEditingKRI(editingKRI === category.key ? null : category.key)}
+                        className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        {editingKRI === category.key ? 'Finish Editing' : 'Edit KRIs'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {appetites[category.key].kris.map((kri, kriIndex) => {
+                      const status = getKRIStatus(kri.current, kri);
+                      
+                      return (
+                        <div key={kri.id} className="border border-gray-200 rounded-lg p-4">
+                          {editingKRI === category.key ? (
+                            <div className="space-y-4">
+                              <div className="flex justify-between items-start">
+                                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">KRI Name</label>
+                                    <input
+                                      type="text"
+                                      value={kri.name}
+                                      onChange={(e) => handleKRIChange(category.key, kriIndex, 'name', e.target.value)}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Unit</label>
+                                    <select
+                                      value={kri.unit}
+                                      onChange={(e) => handleKRIChange(category.key, kriIndex, 'unit', e.target.value)}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                    >
+                                      <option value="%">Percentage (%)</option>
+                                      <option value="amount">Amount</option>
+                                      <option value="count">Count</option>
+                                      <option value="days">Days</option>
+                                      <option value="basis points">Basis Points</option>
+                                      <option value="score">Score</option>
+                                      <option value="per 1000">Per 1000</option>
+                                      <option value="% of revenue">% of Revenue</option>
+                                      <option value="days per year">Days per Year</option>
+                                    </select>
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => removeKRI(category.key, kriIndex)}
+                                  className="ml-4 px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                              
+                              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">Target</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.target}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'target', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">Current</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.current}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'current', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-green-700 mb-1">Green ≤</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.threshold_green}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'threshold_green', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-yellow-700 mb-1">Amber ≤</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.threshold_amber}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'threshold_amber', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-yellow-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-red-700 mb-1">Red ></label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.threshold_red}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'threshold_red', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between items-center">
+                              <div className="flex-1">
+                                <div className="flex items-center space-x-4 mb-2">
+                                  <h4 className="font-medium text-gray-900">{kri.name}</h4>
+                                  <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(status.status)}`}>
+                                    {status.label}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                  <div>
+                                    <span className="text-gray-500">Target:</span>
+                                    <p className="font-medium">{kri.target} {kri.unit}</p>
+                                  </div>
+                                  <div>
+                                    <span className="text-gray-500">Current:</span>
+                                    <p className="font-medium">{kri.current} {kri.unit}</p>
+                                  </div>
+                                  <div>
+                                    <span className="text-gray-500">Green Zone:</span>
+                                    <p className="font-medium text-green-600">≤ {kri.threshold_green} {kri.unit}</p>
+                                  </div>
+                                  <div>
+                                    <span className="text-gray-500">Red Zone:</span>
+                                    <p className="font-medium text-red-600">> {kri.threshold_red} {kri.unit}</p>
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              {/* Performance Bar */}
+                              <div className="ml-6 w-32">
+                                <div className="text-xs text-gray-500 mb-1">Performance</div>
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                  <div 
+                                    className={`h-2 rounded-full transition-all duration-300 ${
+                                      status.status === 'green' ? 'bg-green-500' :
+                                      status.status === 'amber' ? 'bg-yellow-500' : 'bg-red-500'
+                                    }`}
+                                    style={{ 
+                                      width: `${Math.min(100, Math.max(10, (kri.current / kri.target) * 100))}%` 
+                                    }}
+                                  ></div>
+                                </div>
+                                <div className="text-xs text-gray-500 mt-1 text-center">
+                                  {kri.target > 0 ? Math.round((kri.current / kri.target) * 100) : 0}%
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {editingKRI === category.key && (
+                    <div className="flex justify-end mt-4 space-x-2">
+                      <button
+                        onClick={() => setEditingKRI(null)}
+                        className="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded text-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => handleKRISave(category.key)}
+                        className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                      >
+                        Save KRIs
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
 
         {/* Risk Appetite Summary */}
         <div className="mt-8 bg-white rounded-lg shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Risk Appetite Summary</h3>
-          <div className="text-sm text-gray-600 space-y-2">
-            <p>• <strong>Low Risk:</strong> Acceptable risk levels that require routine monitoring</p>
-            <p>• <strong>Medium Risk:</strong> Risk levels that require enhanced attention and regular review</p>
-            <p>• <strong>High Risk:</strong> Risk levels that require immediate action and senior management oversight</p>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Risk Appetite Framework Summary</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-gray-600">
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Risk Appetite Statements</h4>
+              <p>Qualitative expressions of the level and type of risk an organization is willing to accept in pursuit of its objectives.</p>
+            </div>
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Risk Thresholds</h4>
+              <p>Quantitative measures that define acceptable risk levels and trigger management action when exceeded.</p>
+            </div>
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Key Risk Indicators</h4>
+              <p>Metrics that provide early warning signals about emerging risks and monitor risk performance against targets.</p>
+            </div>
           </div>
         </div>
       </div>
