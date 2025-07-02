@@ -51,12 +51,12 @@ scheduler = AsyncIOScheduler()
 
 # Enums
 class RiskCategory(str, Enum):
-    STRATEGIC = "strategic"
-    OPERATIONAL = "operational"
     FINANCIAL = "financial"
-    COMPLIANCE = "compliance"
-    TECHNOLOGY = "technology"
-    REPUTATION = "reputation"
+    OPERATIONAL = "operational"
+    MARKET = "market"
+    COMPLIANCE_REPUTATIONAL = "compliance_reputational"
+    STRATEGIC = "strategic"
+    EXTERNAL = "external"
 
 class RiskStatus(str, Enum):
     ACTIVE = "active"
