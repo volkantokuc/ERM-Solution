@@ -313,9 +313,9 @@ class RiskCreate(BaseModel):
     owner_id: str
     owner_name: str
     owner_email: str
-    likelihood: int = Field(ge=1, le=5)
-    impact: int = Field(ge=1, le=5)
-    residual_likelihood: Optional[int] = Field(default=None, ge=1, le=5)
+    likelihood: float = Field(ge=0.1, le=100.0)  # Percentage (0.1% to 100%)
+    impact: int = Field(ge=1, le=5)      # 1-5 scale
+    residual_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage
     residual_impact: Optional[int] = Field(default=None, ge=1, le=5)
     tags: List[str] = []
 
