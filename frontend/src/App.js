@@ -1571,7 +1571,7 @@ const RiskAppetite = () => {
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-green-700 mb-1">Green ≤</label>
+                                  <label className="block text-sm font-medium text-green-700 mb-1">Target ≤</label>
                                   <input
                                     type="number"
                                     step="0.1"
@@ -1581,7 +1581,7 @@ const RiskAppetite = () => {
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-yellow-700 mb-1">Amber ≤</label>
+                                  <label className="block text-sm font-medium text-yellow-700 mb-1">Risk Tolerance ≤</label>
                                   <input
                                     type="number"
                                     step="0.1"
@@ -1591,7 +1591,7 @@ const RiskAppetite = () => {
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-red-700 mb-1">Red ></label>
+                                  <label className="block text-sm font-medium text-red-700 mb-1">Out of Tolerance ></label>
                                   <input
                                     type="number"
                                     step="0.1"
