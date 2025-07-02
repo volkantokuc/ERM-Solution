@@ -1249,12 +1249,12 @@ const RiskRegister = () => {
 // Risk Appetite Page
 const RiskAppetite = () => {
   const [appetites, setAppetites] = useState({
-    strategic: { low: 8, medium: 12, high: 20 },
-    operational: { low: 6, medium: 10, high: 16 },
     financial: { low: 9, medium: 15, high: 25 },
-    compliance: { low: 4, medium: 8, high: 12 },
-    technology: { low: 6, medium: 12, high: 20 },
-    reputation: { low: 10, medium: 16, high: 25 }
+    operational: { low: 6, medium: 10, high: 16 },
+    market: { low: 8, medium: 14, high: 22 },
+    compliance_reputational: { low: 4, medium: 8, high: 12 },
+    strategic: { low: 8, medium: 12, high: 20 },
+    external: { low: 10, medium: 16, high: 25 }
   });
   const [editing, setEditing] = useState(null);
 
