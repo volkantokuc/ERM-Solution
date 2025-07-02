@@ -889,7 +889,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                   </span>
                 </div>
                 <div className="text-xs text-gray-500">
-                  {formData.likelihood} × {formData.impact} = {inherentScore}
+                  {formData.likelihood}% × {formData.impact} ÷ 20 = {inherentScore.toFixed(2)}
                 </div>
               </div>
               
