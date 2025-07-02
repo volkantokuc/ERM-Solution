@@ -295,12 +295,12 @@ class Risk(BaseModel):
     owner_id: str
     owner_name: str
     owner_email: str  # Added for notifications
-    likelihood: int = Field(ge=1, le=5)
-    impact: int = Field(ge=1, le=5)
-    inherent_score: int = Field(default=0)
-    residual_likelihood: Optional[int] = Field(default=None, ge=1, le=5)
+    likelihood: float = Field(ge=0.1, le=100.0)  # Percentage (0.1% to 100%)
+    impact: int = Field(ge=1, le=5)      # 1-5 scale
+    inherent_score: float = Field(default=0.0)  # likelihood * impact
+    residual_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage
     residual_impact: Optional[int] = Field(default=None, ge=1, le=5)
-    residual_score: Optional[int] = Field(default=None)
+    residual_score: Optional[float] = Field(default=None)
     status: RiskStatus = RiskStatus.ACTIVE
     tags: List[str] = []
     created_at: datetime = Field(default_factory=datetime.utcnow)
