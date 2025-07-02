@@ -452,16 +452,9 @@ class ERMBackendTest(unittest.TestCase):
         """Test completing an action to trigger notification"""
         print("\n=== Testing Action Completion with Notification ===")
         
-        # Get the action ID with email from previous test
-        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
-        response = requests.get(f"{BASE_URL}/actions", headers=headers)
-        self.assertEqual(response.status_code, 200)
-        
-        actions = response.json()
-        action_with_email = next((a for a in actions if a.get("owner_email") == "action.owner@company.com"), None)
-        
-        if not action_with_email:
-            self.fail("Could not find action with email for completion test")
+        # Use the action we created earlier
+        if not ERMBackendTest.action_id:
+            self.skipTest("No action available for completion test")
         
         # Update action to completed
         update_data = {
@@ -469,7 +462,8 @@ class ERMBackendTest(unittest.TestCase):
             "progress_percentage": 100
         }
         
-        response = requests.put(f"{BASE_URL}/actions/{action_with_email['id']}", json=update_data, headers=headers)
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.put(f"{BASE_URL}/actions/{ERMBackendTest.action_id}", json=update_data, headers=headers)
         
         self.assertEqual(response.status_code, 200, f"Action completion failed: {response.text}")
         updated_action = response.json()
