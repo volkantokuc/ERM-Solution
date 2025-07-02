@@ -89,6 +89,7 @@ class ERMBackendTest(unittest.TestCase):
             "category": "technology",
             "owner_id": ERMBackendTest.user_id,
             "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",  # Added owner_email field
             "likelihood": 4,
             "impact": 5,
             "tags": ["security", "data"]
