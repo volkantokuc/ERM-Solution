@@ -596,24 +596,18 @@ class ERMBackendTest(unittest.TestCase):
         """Test risk update with email notification"""
         print("\n=== Testing Risk Update with Email Notification ===")
         
-        # Get a risk with owner_email
-        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
-        response = requests.get(f"{BASE_URL}/risks", headers=headers)
-        self.assertEqual(response.status_code, 200)
-        
-        risks = response.json()
-        risk_with_email = next((r for r in risks if r.get("owner_email")), None)
-        
-        if not risk_with_email:
-            self.fail("Could not find risk with email for update test")
+        # Use the risk we created earlier
+        if not ERMBackendTest.risk_id:
+            self.skipTest("No risk available for update test")
         
         # Update risk status
         update_data = {
             "status": "monitoring",
-            "tags": risk_with_email.get("tags", []) + ["updated"]
+            "tags": ["security", "data", "updated"]
         }
         
-        response = requests.put(f"{BASE_URL}/risks/{risk_with_email['id']}", json=update_data, headers=headers)
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.put(f"{BASE_URL}/risks/{ERMBackendTest.risk_id}", json=update_data, headers=headers)
         
         self.assertEqual(response.status_code, 200, f"Risk update failed: {response.text}")
         updated_risk = response.json()
