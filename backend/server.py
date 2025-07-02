@@ -134,7 +134,7 @@ class EmailService:
                     <li><strong>Title:</strong> {risk['title']}</li>
                     <li><strong>Category:</strong> {risk['category'].title()}</li>
                     <li><strong>Risk Score:</strong> {risk['inherent_score']} ({self.get_risk_level(risk['inherent_score'])})</li>
-                    <li><strong>Status:</strong> {risk['status'].title()}</li>
+                    <li><strong>Status:</strong> {risk.get('status', 'active').title()}</li>
                 </ul>
                 <p>Please review the changes and update your mitigation strategies accordingly.</p>
                 <hr>
