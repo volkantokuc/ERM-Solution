@@ -1433,12 +1433,6 @@ const RiskAppetite = () => {
                     >
                       {editingStatement === category.key ? 'Cancel' : 'Edit Statement'}
                     </button>
-                    <button
-                      onClick={() => setEditing(editing === category.key ? null : category.key)}
-                      className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
-                    >
-                      {editing === category.key ? 'Cancel' : 'Edit Thresholds'}
-                    </button>
                   </div>
                 </div>
               </div>
