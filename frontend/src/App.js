@@ -703,9 +703,9 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       ...formData,
       owner_id: user.id,
       owner_name: user.full_name,
-      likelihood: parseInt(formData.likelihood),
+      likelihood: parseFloat(formData.likelihood),
       impact: parseInt(formData.impact),
-      residual_likelihood: formData.residual_likelihood ? parseInt(formData.residual_likelihood) : null,
+      residual_likelihood: formData.residual_likelihood ? parseFloat(formData.residual_likelihood) : null,
       residual_impact: formData.residual_impact ? parseInt(formData.residual_impact) : null,
       tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : []
     };
