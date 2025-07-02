@@ -41,6 +41,21 @@ const AuthProvider = ({ children }) => {
     }
   };
 
+  const azureLogin = async (azureToken) => {
+    try {
+      const response = await axios.post(`${API}/auth/azure-login`, { azure_token: azureToken });
+      const { access_token, user: userData } = response.data;
+      setToken(access_token);
+      setUser(userData);
+      localStorage.setItem('token', access_token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      return true;
+    } catch (error) {
+      console.error('Azure login failed:', error);
+      return false;
+    }
+  };
+
   const register = async (email, password, full_name, role = 'read_only') => {
     try {
       await axios.post(`${API}/auth/register`, { email, password, full_name, role });
@@ -59,7 +74,7 @@ const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, login, azureLogin, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -70,7 +85,21 @@ const Login = ({ onToggle }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [systemStatus, setSystemStatus] = useState(null);
+  const { login, azureLogin } = useAuth();
+
+  useEffect(() => {
+    // Get system status to show available features
+    const fetchSystemStatus = async () => {
+      try {
+        const response = await axios.get(`${API}/system/status`);
+        setSystemStatus(response.data);
+      } catch (error) {
+        console.error('Failed to fetch system status:', error);
+      }
+    };
+    fetchSystemStatus();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -82,12 +111,34 @@ const Login = ({ onToggle }) => {
     setLoading(false);
   };
 
+  const handleAzureLogin = async () => {
+    setLoading(true);
+    // Mock Azure AD login - in production, use MSAL
+    const mockAzureToken = "mock-azure-token-replace-with-real-msal-token";
+    const success = await azureLogin(mockAzureToken);
+    if (!success) {
+      alert('Azure login failed. Please try again.');
+    }
+    setLoading(false);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
       <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">ERM System</h1>
           <p className="text-gray-600">Enterprise Risk Management</p>
+          {systemStatus && (
+            <div className="mt-3 text-xs">
+              <span className="text-green-600">v{systemStatus.version}</span>
+              {systemStatus.features.email_notifications && (
+                <span className="ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded">📧 Email</span>
+              )}
+              {systemStatus.features.azure_ad_integration && (
+                <span className="ml-1 bg-purple-100 text-purple-800 px-2 py-1 rounded">🔐 Azure AD</span>
+              )}
+            </div>
+          )}
         </div>
         
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -121,6 +172,29 @@ const Login = ({ onToggle }) => {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        {/* Azure AD Login Option */}
+        {systemStatus?.features.azure_ad_integration && (
+          <div className="mt-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">Or</span>
+              </div>
+            </div>
+            
+            <button
+              onClick={handleAzureLogin}
+              disabled={loading}
+              className="mt-4 w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center"
+            >
+              <span className="mr-2">🔐</span>
+              {loading ? 'Connecting...' : 'Sign in with Azure AD'}
+            </button>
+          </div>
+        )}
         
         <div className="mt-6 text-center">
           <button
@@ -240,7 +314,9 @@ const Navigation = ({ currentPage, setCurrentPage }) => {
     { id: 'dashboard', name: 'Dashboard', icon: '📊' },
     { id: 'risks', name: 'Risk Register', icon: '⚠️' },
     { id: 'appetite', name: 'Risk Appetite', icon: '🎯' },
-    { id: 'actions', name: 'Actions', icon: '✅' }
+    { id: 'actions', name: 'Actions', icon: '✅' },
+    { id: 'notifications', name: 'Notifications', icon: '🔔' },
+    { id: 'settings', name: 'Settings', icon: '⚙️' }
   ];
 
   return (
@@ -271,6 +347,11 @@ const Navigation = ({ currentPage, setCurrentPage }) => {
             <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
               {user?.role?.replace('_', ' ')}
             </span>
+            {user?.azure_id && (
+              <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">
+                Azure AD
+              </span>
+            )}
             <button
               onClick={logout}
               className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm"
@@ -284,7 +365,307 @@ const Navigation = ({ currentPage, setCurrentPage }) => {
   );
 };
 
-// Risk Form Component
+// Email Notification Test Component
+const NotificationTest = () => {
+  const [email, setEmail] = useState('');
+  const [notificationType, setNotificationType] = useState('risk_created');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const handleSendTest = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+
+    try {
+      const response = await axios.post(`${API}/notifications/test-email`, {
+        recipient_email: email,
+        notification_type: notificationType
+      });
+      
+      setMessage({
+        type: 'success',
+        text: response.data.message
+      });
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.detail || 'Failed to send test email'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <h3 className="text-lg font-semibold mb-4">📧 Test Email Notifications</h3>
+      
+      <form onSubmit={handleSendTest} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Recipient Email
+          </label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            placeholder="test@example.com"
+            required
+          />
+        </div>
+        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Notification Type
+          </label>
+          <select
+            value={notificationType}
+            onChange={(e) => setNotificationType(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="risk_created">🚨 Risk Created</option>
+            <option value="action_due">⏰ Action Due Soon</option>
+            <option value="action_overdue">🚨 Action Overdue</option>
+            <option value="action_completed">✅ Action Completed</option>
+          </select>
+        </div>
+        
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+        >
+          {loading ? 'Sending...' : 'Send Test Email'}
+        </button>
+      </form>
+      
+      {message && (
+        <div className={`mt-4 p-3 rounded-lg ${
+          message.type === 'success' 
+            ? 'bg-green-100 text-green-800 border border-green-200' 
+            : 'bg-red-100 text-red-800 border border-red-200'
+        }`}>
+          {message.text}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Notification Settings Component
+const NotificationSettings = () => {
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/notifications/settings`);
+      setSettings(response.data);
+    } catch (error) {
+      console.error('Error fetching notification settings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await axios.put(`${API}/notifications/settings`, settings);
+      alert('Settings saved successfully!');
+    } catch (error) {
+      alert('Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        <div className="animate-pulse">
+          <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="space-y-2">
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <h3 className="text-lg font-semibold mb-4">🔔 Notification Preferences</h3>
+      
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Email Notifications</h4>
+            <p className="text-sm text-gray-600">Receive notifications via email</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.email_notifications || false}
+              onChange={(e) => setSettings({...settings, email_notifications: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Risk Alerts</h4>
+            <p className="text-sm text-gray-600">Get notified when risks are created or updated</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.risk_alerts || false}
+              onChange={(e) => setSettings({...settings, risk_alerts: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Action Reminders</h4>
+            <p className="text-sm text-gray-600">Reminders for due and overdue actions</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.action_reminders || false}
+              onChange={(e) => setSettings({...settings, action_reminders: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Weekly Summary</h4>
+            <p className="text-sm text-gray-600">Weekly risk management summary emails</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.weekly_summary || false}
+              onChange={(e) => setSettings({...settings, weekly_summary: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+      </div>
+      
+      <div className="mt-6 pt-4 border-t border-gray-200">
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Save Settings'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Azure AD Users Component
+const AzureADUsers = () => {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    fetchAzureUsers();
+  }, []);
+
+  const fetchAzureUsers = async () => {
+    try {
+      const response = await axios.get(`${API}/azure/users`);
+      setUsers(response.data.users || []);
+    } catch (error) {
+      console.error('Error fetching Azure users:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await axios.post(`${API}/azure/sync`);
+      alert('Azure AD sync triggered successfully!');
+      setTimeout(fetchAzureUsers, 2000); // Refresh after 2 seconds
+    } catch (error) {
+      alert('Failed to trigger Azure AD sync');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-semibold">🔐 Azure AD Users</h3>
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50"
+        >
+          {syncing ? 'Syncing...' : 'Sync Users'}
+        </button>
+      </div>
+      
+      {loading ? (
+        <div className="text-center py-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600">Loading Azure AD users...</p>
+        </div>
+      ) : users.length === 0 ? (
+        <div className="text-center py-8">
+          <div className="text-gray-400 text-4xl mb-4">👥</div>
+          <p className="text-gray-600">No Azure AD users found</p>
+          <p className="text-sm text-gray-500 mt-1">Click "Sync Users" to synchronize from Azure AD</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {users.map((user, index) => (
+            <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <div>
+                <h4 className="font-medium">{user.display_name || user.name}</h4>
+                <p className="text-sm text-gray-600">{user.email}</p>
+              </div>
+              <div className="flex space-x-2">
+                {user.roles?.map((role, roleIndex) => (
+                  <span key={roleIndex} className="px-2 py-1 bg-purple-100 text-purple-800 rounded text-xs">
+                    {role}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Enhanced Risk Form with Email Field
 const RiskForm = ({ risk, onSave, onCancel }) => {
   const { user } = useAuth();
   const [formData, setFormData] = useState({
@@ -296,7 +677,8 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     residual_likelihood: risk?.residual_likelihood || '',
     residual_impact: risk?.residual_impact || '',
     status: risk?.status || 'active',
-    tags: risk?.tags?.join(', ') || ''
+    tags: risk?.tags?.join(', ') || '',
+    owner_email: risk?.owner_email || user?.email || ''
   });
 
   const categories = [
@@ -399,6 +781,20 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                   <option key={status.value} value={status.value}>{status.label}</option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Risk Owner Email 📧
+                <span className="text-xs text-gray-500 ml-1">(for notifications)</span>
+              </label>
+              <input
+                type="email"
+                value={formData.owner_email}
+                onChange={(e) => setFormData({...formData, owner_email: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
             </div>
             
             <div>
@@ -510,6 +906,20 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+          
+          {/* Email Notification Info */}
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+            <div className="flex items-center">
+              <span className="text-blue-600 mr-2">📧</span>
+              <div>
+                <h4 className="text-sm font-medium text-blue-900">Email Notification</h4>
+                <p className="text-sm text-blue-700">
+                  {risk ? 'Risk update notification' : 'Risk creation notification'} will be sent to: 
+                  <span className="font-medium ml-1">{formData.owner_email}</span>
+                </p>
+              </div>
             </div>
           </div>
           
@@ -642,7 +1052,7 @@ const RiskRegister = () => {
           <div className="flex justify-between items-center mb-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Risk Register</h1>
-              <p className="text-gray-600 mt-1">Manage and track organizational risks</p>
+              <p className="text-gray-600 mt-1">Manage and track organizational risks with email notifications</p>
             </div>
             <button
               onClick={() => setShowForm(true)}
@@ -746,6 +1156,11 @@ const RiskRegister = () => {
                         <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium capitalize">
                           {risk.status.replace('_', ' ')}
                         </span>
+                        {risk.owner_email && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                            📧 Notifications
+                          </span>
+                        )}
                       </div>
                       
                       <p className="text-gray-600 mb-3">{risk.description}</p>
@@ -758,6 +1173,9 @@ const RiskRegister = () => {
                         <div>
                           <span className="text-gray-500">Owner:</span>
                           <p className="font-medium">{risk.owner_name}</p>
+                          {risk.owner_email && (
+                            <p className="text-xs text-gray-500">{risk.owner_email}</p>
+                          )}
                         </div>
                         <div>
                           <span className="text-gray-500">Inherent Score:</span>
@@ -999,7 +1417,7 @@ const RiskAppetite = () => {
   );
 };
 
-// Action Management Page
+// Action Management Page (Enhanced with email notifications)
 const ActionManagement = () => {
   const [actions, setActions] = useState([]);
   const [risks, setRisks] = useState([]);
@@ -1091,7 +1509,7 @@ const ActionManagement = () => {
           <div className="flex justify-between items-center mb-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Action Management</h1>
-              <p className="text-gray-600 mt-1">Track risk mitigation actions and their progress</p>
+              <p className="text-gray-600 mt-1">Track risk mitigation actions with email notifications</p>
             </div>
             <button
               onClick={() => setShowForm(true)}
@@ -1161,6 +1579,11 @@ const ActionManagement = () => {
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(overdue ? 'overdue' : action.status)}`}>
                           {overdue ? 'Overdue' : action.status.replace('_', ' ')}
                         </span>
+                        {action.owner_email && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                            📧 Notifications
+                          </span>
+                        )}
                       </div>
                       
                       <p className="text-gray-600 mb-3">{action.description}</p>
@@ -1176,6 +1599,9 @@ const ActionManagement = () => {
                         <div>
                           <span className="text-gray-500">Owner:</span>
                           <p className="font-medium">{action.owner_name}</p>
+                          {action.owner_email && (
+                            <p className="text-xs text-gray-500">{action.owner_email}</p>
+                          )}
                         </div>
                         <div>
                           <span className="text-gray-500">Due Date:</span>
@@ -1268,7 +1694,7 @@ const ActionManagement = () => {
   );
 };
 
-// Action Form Component
+// Enhanced Action Form Component with Email
 const ActionForm = ({ action, risks, onSave, onCancel }) => {
   const { user } = useAuth();
   const [formData, setFormData] = useState({
@@ -1277,7 +1703,8 @@ const ActionForm = ({ action, risks, onSave, onCancel }) => {
     description: action?.description || '',
     due_date: action?.due_date ? new Date(action.due_date).toISOString().split('T')[0] : '',
     status: action?.status || 'not_started',
-    progress_percentage: action?.progress_percentage || 0
+    progress_percentage: action?.progress_percentage || 0,
+    owner_email: action?.owner_email || user?.email || ''
   });
 
   const statuses = [
@@ -1345,6 +1772,20 @@ const ActionForm = ({ action, risks, onSave, onCancel }) => {
               required
             />
           </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Action Owner Email 📧
+              <span className="text-xs text-gray-500 ml-1">(for notifications)</span>
+            </label>
+            <input
+              type="email"
+              value={formData.owner_email}
+              onChange={(e) => setFormData({...formData, owner_email: e.target.value})}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -1389,6 +1830,20 @@ const ActionForm = ({ action, risks, onSave, onCancel }) => {
               <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
             </div>
           </div>
+
+          {/* Email Notification Info */}
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+            <div className="flex items-center">
+              <span className="text-blue-600 mr-2">📧</span>
+              <div>
+                <h4 className="text-sm font-medium text-blue-900">Email Notifications</h4>
+                <p className="text-sm text-blue-700">
+                  Notifications will be sent to <span className="font-medium">{formData.owner_email}</span> for:
+                  <br />• Due date reminders • Overdue alerts • Action updates
+                </p>
+              </div>
+            </div>
+          </div>
           
           <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
             <button
@@ -1406,6 +1861,44 @@ const ActionForm = ({ action, risks, onSave, onCancel }) => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+};
+
+// Notifications Page
+const NotificationsPage = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Notifications & Testing</h1>
+          <p className="text-gray-600 mt-1">Configure and test email notification system</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <NotificationSettings />
+          <NotificationTest />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Settings Page
+const SettingsPage = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">System Settings</h1>
+          <p className="text-gray-600 mt-1">Configure system preferences and integrations</p>
+        </div>
+
+        <div className="space-y-8">
+          <NotificationSettings />
+          <AzureADUsers />
+        </div>
       </div>
     </div>
   );
@@ -1444,6 +1937,10 @@ const Dashboard = () => {
         return <RiskAppetite />;
       case 'actions':
         return <ActionManagement />;
+      case 'notifications':
+        return <NotificationsPage />;
+      case 'settings':
+        return <SettingsPage />;
       default:
         return <DashboardContent stats={stats} heatmapData={heatmapData} />;
     }
@@ -1618,6 +2115,30 @@ const DashboardContent = ({ stats, heatmapData }) => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Overdue Actions</p>
               <p className="text-2xl font-bold text-gray-900">{stats.overdue_actions}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Enhanced Features Banner */}
+      <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-6 mb-8 text-white">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Enhanced ERM System v2.0</h2>
+            <p className="text-blue-100">Now with Email Notifications & Azure AD Integration</p>
+          </div>
+          <div className="flex space-x-4">
+            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
+              <div className="text-2xl mb-1">📧</div>
+              <div className="text-sm">Email Alerts</div>
+            </div>
+            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
+              <div className="text-2xl mb-1">🔐</div>
+              <div className="text-sm">Azure AD</div>
+            </div>
+            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
+              <div className="text-2xl mb-1">📊</div>
+              <div className="text-sm">Real-time</div>
             </div>
           </div>
         </div>
