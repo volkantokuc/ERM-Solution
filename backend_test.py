@@ -3,6 +3,11 @@ import json
 import time
 from datetime import datetime, timedelta
 import unittest
+import logging
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
 # Base URL from frontend/.env
 BASE_URL = "https://5a6fb7a9-091d-479e-ade4-cea472c6d1dd.preview.emergentagent.com/api"
@@ -16,10 +21,17 @@ class ERMBackendTest(unittest.TestCase):
             "full_name": "Test Admin",
             "role": "admin"
         }
+        cls.risk_owner_user = {
+            "email": "risk.owner@company.com",
+            "password": "secure123",
+            "full_name": "Risk Owner",
+            "role": "risk_owner"
+        }
         cls.auth_token = None
         cls.user_id = None
         cls.risk_id = None
         cls.action_id = None
+        cls.notification_settings = None
     
     def test_01_register_user(self):
         """Test user registration endpoint"""
