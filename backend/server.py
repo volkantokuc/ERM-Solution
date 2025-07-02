@@ -385,8 +385,9 @@ class EmailTestRequest(BaseModel):
     notification_type: NotificationType = NotificationType.RISK_CREATED
 
 # Helper functions
-def calculate_risk_score(likelihood: int, impact: int) -> int:
-    return likelihood * impact
+def calculate_risk_score(likelihood: float, impact: int) -> float:
+    """Calculate risk score: likelihood (%) * impact (1-5) / 20 to normalize"""
+    return (likelihood * impact) / 20
 
 def get_risk_level(score: int) -> str:
     if score >= 15:
