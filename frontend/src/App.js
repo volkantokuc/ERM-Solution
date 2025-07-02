@@ -832,18 +832,18 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Residual Likelihood (Optional)
+                Residual Likelihood (%) (Optional)
               </label>
-              <select
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
                 value={formData.residual_likelihood}
                 onChange={(e) => setFormData({...formData, residual_likelihood: e.target.value})}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">Not Set</option>
-                {[1,2,3,4,5].map(num => (
-                  <option key={num} value={num}>{num}</option>
-                ))}
-              </select>
+                placeholder="e.g. 8.5"
+              />
             </div>
             
             <div>
