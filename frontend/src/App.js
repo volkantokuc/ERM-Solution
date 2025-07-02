@@ -928,17 +928,19 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Residual Impact (Optional)
+                <span className="text-xs text-gray-500 ml-1">
+                  Same unit as impact: {formData.impact_unit}
+                </span>
               </label>
-              <select
+              <input
+                type="number"
+                step="0.01"
+                min="0"
                 value={formData.residual_impact}
                 onChange={(e) => setFormData({...formData, residual_impact: e.target.value})}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">Not Set</option>
-                {[1,2,3,4,5].map(num => (
-                  <option key={num} value={num}>{num}</option>
-                ))}
-              </select>
+                placeholder={availableKRIs.find(kri => kri.unit === formData.impact_unit)?.example || "0"}
+              />
             </div>
             
             <div className="md:col-span-2">
