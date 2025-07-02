@@ -569,13 +569,13 @@ async def update_risk(risk_id: str, risk_update: RiskUpdate, background_tasks: B
     if "likelihood" in update_data or "impact" in update_data:
         likelihood = update_data.get("likelihood", risk["likelihood"])
         impact = update_data.get("impact", risk["impact"])
-        update_data["inherent_score"] = calculate_risk_score(likelihood, impact)
+        update_data["inherent_score"] = calculate_risk_score(float(likelihood), int(impact))
     
     if "residual_likelihood" in update_data or "residual_impact" in update_data:
         residual_likelihood = update_data.get("residual_likelihood", risk.get("residual_likelihood"))
         residual_impact = update_data.get("residual_impact", risk.get("residual_impact"))
         if residual_likelihood and residual_impact:
-            update_data["residual_score"] = calculate_risk_score(residual_likelihood, residual_impact)
+            update_data["residual_score"] = calculate_risk_score(float(residual_likelihood), int(residual_impact))
     
     await db.risks.update_one({"id": risk_id}, {"$set": update_data})
     updated_risk = await db.risks.find_one({"id": risk_id})
