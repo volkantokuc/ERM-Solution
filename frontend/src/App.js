@@ -1188,7 +1188,7 @@ const RiskRegister = () => {
                           <div>
                             <span className="text-gray-500">Residual Score:</span>
                             <p className="font-medium">
-                              {risk.residual_score} (L{risk.residual_likelihood} × I{risk.residual_impact})
+                              {risk.residual_score?.toFixed(2) || 'N/A'} (L{risk.residual_likelihood}% × I{risk.residual_impact})
                             </p>
                           </div>
                         )}
