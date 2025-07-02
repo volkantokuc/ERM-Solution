@@ -119,6 +119,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "Successfully tested all Risk CRUD operations. Create, read, update, and delete endpoints are working correctly. Risk filtering by category also works as expected."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested enhanced Risk CRUD operations with email fields. Risk creation with owner_email field works correctly and triggers email notifications."
 
   - task: "User Authentication & Authorization"
     implemented: true
@@ -134,6 +137,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "Successfully tested user registration and login. JWT token is correctly generated and validated for protected endpoints."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested enhanced authentication with Azure AD integration (mock). The Azure AD login endpoint is properly implemented but disabled by default as expected."
 
   - task: "Risk Scoring Engine"
     implemented: true
@@ -167,6 +173,54 @@ backend:
       - working: true
         agent: "testing"
         comment: "After fixing the date handling issue, dashboard stats and heatmap endpoints are working correctly. Stats include correct risk counts, category breakdowns, and status information."
+
+  - task: "System Status Endpoint"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Tested the system status endpoint. It correctly returns the system status, enabled features, and version 2.0.0 as expected."
+
+  - task: "Email Notification Features"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Successfully tested all email notification features. Risk creation, risk updates, and action completion all trigger appropriate email notifications. The notification settings endpoints work correctly, allowing users to customize their notification preferences. The test email endpoint also works as expected."
+
+  - task: "Enhanced Action Management"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Successfully tested enhanced action management with owner_email field. Action creation, updates, and completion all work correctly. Action completion triggers email notifications to the risk owner as expected."
+
+  - task: "Azure AD Integration"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
 frontend:
   - task: "Authentication UI (Login/Register)"
@@ -220,6 +274,10 @@ test_plan:
     - "Authentication UI (Login/Register)"
     - "Interactive Dashboard"
     - "Risk Heat Map Visualization"
+    - "System Status Endpoint"
+    - "Email Notification Features"
+    - "Enhanced Action Management"
+    - "Azure AD Integration"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
@@ -229,3 +287,5 @@ agent_communication:
     message: "Built comprehensive ERM system with core features: Risk Register with automated scoring, user auth, interactive dashboard with heat map. Ready for backend testing to verify all API endpoints work correctly."
   - agent: "testing"
     message: "Completed comprehensive backend testing of all ERM API endpoints. Fixed a bug in the dashboard stats endpoint related to date handling. All endpoints are now working correctly, including authentication, risk management with automated scoring, action management, and dashboard statistics/heatmap. The risk scoring engine correctly calculates inherent_score as likelihood * impact and updates scores when risk attributes change."
+  - agent: "testing"
+    message: "Successfully tested all new features in the ERM backend v2.0. The system status endpoint correctly shows version 2.0.0 and enabled features. Email notification features work properly, with risk creation, updates, and action completion all triggering appropriate notifications. Enhanced risk and action management with owner_email fields works correctly. Azure AD integration endpoints are properly implemented but disabled by default as expected. All tests pass successfully."
