@@ -1043,6 +1043,351 @@ class ERMBackendTest(unittest.TestCase):
         
         print("Test cleanup completed")
 
+    def test_31_risk_appetite_kri_thresholds(self):
+        """Test the risk appetite KRI thresholds endpoint"""
+        print("\n=== Testing Risk Appetite KRI Thresholds ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
+        
+        self.assertEqual(response.status_code, 200, f"Risk appetite KRI thresholds failed: {response.text}")
+        thresholds_data = response.json()
+        
+        # Verify structure
+        self.assertIn("kri_thresholds", thresholds_data, "Missing kri_thresholds in response")
+        kri_thresholds = thresholds_data["kri_thresholds"]
+        
+        # Verify all categories are present
+        expected_categories = ["financial", "operational", "market", "compliance_reputational", "strategic", "external"]
+        for category in expected_categories:
+            self.assertIn(category, kri_thresholds, f"Missing {category} category in KRI thresholds")
+            
+            # Verify each category has required fields
+            category_data = kri_thresholds[category]
+            self.assertIn("statement", category_data, f"Missing statement for {category}")
+            self.assertIn("score_thresholds", category_data, f"Missing score_thresholds for {category}")
+            self.assertIn("kris", category_data, f"Missing kris for {category}")
+            
+            # Verify score thresholds structure
+            score_thresholds = category_data["score_thresholds"]
+            self.assertIn("low", score_thresholds, f"Missing low threshold for {category}")
+            self.assertIn("medium", score_thresholds, f"Missing medium threshold for {category}")
+            self.assertIn("high", score_thresholds, f"Missing high threshold for {category}")
+            
+            # Verify KRIs structure
+            for kri in category_data["kris"]:
+                self.assertIn("id", kri, "Missing KRI id")
+                self.assertIn("name", kri, "Missing KRI name")
+                self.assertIn("target", kri, "Missing KRI target")
+                self.assertIn("unit", kri, "Missing KRI unit")
+                self.assertIn("threshold_green", kri, "Missing KRI threshold_green")
+                self.assertIn("threshold_amber", kri, "Missing KRI threshold_amber")
+                self.assertIn("threshold_red", kri, "Missing KRI threshold_red")
+        
+        print("Risk appetite KRI thresholds endpoint verified successfully")
+        print(f"Verified {len(expected_categories)} risk categories with thresholds and KRIs")
+
+    def test_32_risks_with_appetite_status(self):
+        """Test the risks with appetite status endpoint"""
+        print("\n=== Testing Risks with Appetite Status ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Create test risks with different scores to verify appetite status calculation
+        # 1. Low score risk (should be "on_target" - green)
+        # 2. Medium score risk (should be "within_tolerance" - amber)
+        # 3. High score risk (should be "out_of_tolerance" - red)
+        # 4. Very high score risk (should be "critical" - red)
+        
+        # Financial risk with score 5 (should be "on_target" since < 9)
+        financial_risk = {
+            "title": "Low Financial Risk",
+            "description": "Financial risk with low score",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 5,
+            "impact": 100,
+            "impact_unit": "amount",
+            "tags": ["test", "appetite"]
+        }
+        
+        # Operational risk with score 8 (should be "within_tolerance" since 6 < score <= 10)
+        operational_risk = {
+            "title": "Medium Operational Risk",
+            "description": "Operational risk with medium score",
+            "category": "operational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 8,
+            "impact": 100,
+            "impact_unit": "days",
+            "tags": ["test", "appetite"]
+        }
+        
+        # Market risk with score 16 (should be "out_of_tolerance" since 14 < score <= 22)
+        market_risk = {
+            "title": "High Market Risk",
+            "description": "Market risk with high score",
+            "category": "market",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 16,
+            "impact": 100,
+            "impact_unit": "%",
+            "tags": ["test", "appetite"]
+        }
+        
+        # Compliance risk with score 6 (should be "within_tolerance" since 5 < score <= 8)
+        compliance_risk = {
+            "title": "Medium Compliance Risk",
+            "description": "Compliance risk with medium score",
+            "category": "compliance_reputational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 6,
+            "impact": 100,
+            "impact_unit": "count",
+            "residual_likelihood": 3,
+            "residual_impact": 100,
+            "tags": ["test", "appetite"]
+        }
+        
+        # Create the test risks
+        print("Creating test risks for appetite status testing...")
+        risk_ids = []
+        
+        response1 = requests.post(f"{BASE_URL}/risks", json=financial_risk, headers=headers)
+        self.assertEqual(response1.status_code, 200, f"Financial risk creation failed: {response1.text}")
+        risk_ids.append(response1.json()["id"])
+        
+        response2 = requests.post(f"{BASE_URL}/risks", json=operational_risk, headers=headers)
+        self.assertEqual(response2.status_code, 200, f"Operational risk creation failed: {response2.text}")
+        risk_ids.append(response2.json()["id"])
+        
+        response3 = requests.post(f"{BASE_URL}/risks", json=market_risk, headers=headers)
+        self.assertEqual(response3.status_code, 200, f"Market risk creation failed: {response3.text}")
+        risk_ids.append(response3.json()["id"])
+        
+        response4 = requests.post(f"{BASE_URL}/risks", json=compliance_risk, headers=headers)
+        self.assertEqual(response4.status_code, 200, f"Compliance risk creation failed: {response4.text}")
+        risk_ids.append(response4.json()["id"])
+        
+        # Test the risks with appetite status endpoint
+        response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risks with appetite status failed: {response.text}")
+        risks_data = response.json()
+        
+        # Verify structure
+        self.assertIn("risks", risks_data, "Missing risks in response")
+        risks = risks_data["risks"]
+        
+        # Find our test risks
+        financial_risk_result = next((r for r in risks if r["title"] == financial_risk["title"]), None)
+        operational_risk_result = next((r for r in risks if r["title"] == operational_risk["title"]), None)
+        market_risk_result = next((r for r in risks if r["title"] == market_risk["title"]), None)
+        compliance_risk_result = next((r for r in risks if r["title"] == compliance_risk["title"]), None)
+        
+        # Verify all test risks are found
+        self.assertIsNotNone(financial_risk_result, "Financial risk not found in results")
+        self.assertIsNotNone(operational_risk_result, "Operational risk not found in results")
+        self.assertIsNotNone(market_risk_result, "Market risk not found in results")
+        self.assertIsNotNone(compliance_risk_result, "Compliance risk not found in results")
+        
+        # Verify appetite status structure for each risk
+        for risk in [financial_risk_result, operational_risk_result, market_risk_result, compliance_risk_result]:
+            self.assertIn("inherent_appetite_status", risk, "Missing inherent_appetite_status")
+            
+            # Verify appetite status fields
+            appetite_status = risk["inherent_appetite_status"]
+            self.assertIn("status", appetite_status, "Missing status in appetite_status")
+            self.assertIn("label", appetite_status, "Missing label in appetite_status")
+            self.assertIn("color", appetite_status, "Missing color in appetite_status")
+            self.assertIn("description", appetite_status, "Missing description in appetite_status")
+            
+            # Verify status values are valid
+            self.assertIn(appetite_status["status"], ["on_target", "within_tolerance", "out_of_tolerance", "critical"], 
+                         f"Invalid status value: {appetite_status['status']}")
+            
+            # Verify color values are valid
+            self.assertIn(appetite_status["color"], ["green", "amber", "red"], 
+                         f"Invalid color value: {appetite_status['color']}")
+        
+        # Verify residual appetite status for compliance risk (which has residual values)
+        self.assertIn("residual_appetite_status", compliance_risk_result, "Missing residual_appetite_status for compliance risk")
+        self.assertIsNotNone(compliance_risk_result["residual_appetite_status"], "Residual appetite status should not be null")
+        
+        # Verify specific appetite status values
+        # Financial risk (score 5) should be "on_target" (green)
+        self.assertEqual(financial_risk_result["inherent_appetite_status"]["status"], "on_target", 
+                        f"Financial risk should have on_target status, got {financial_risk_result['inherent_appetite_status']['status']}")
+        self.assertEqual(financial_risk_result["inherent_appetite_status"]["color"], "green", 
+                        f"Financial risk should have green color, got {financial_risk_result['inherent_appetite_status']['color']}")
+        
+        # Operational risk (score 8) should be "within_tolerance" (amber)
+        self.assertEqual(operational_risk_result["inherent_appetite_status"]["status"], "within_tolerance", 
+                        f"Operational risk should have within_tolerance status, got {operational_risk_result['inherent_appetite_status']['status']}")
+        self.assertEqual(operational_risk_result["inherent_appetite_status"]["color"], "amber", 
+                        f"Operational risk should have amber color, got {operational_risk_result['inherent_appetite_status']['color']}")
+        
+        # Market risk (score 16) should be "out_of_tolerance" (red)
+        self.assertEqual(market_risk_result["inherent_appetite_status"]["status"], "out_of_tolerance", 
+                        f"Market risk should have out_of_tolerance status, got {market_risk_result['inherent_appetite_status']['status']}")
+        self.assertEqual(market_risk_result["inherent_appetite_status"]["color"], "red", 
+                        f"Market risk should have red color, got {market_risk_result['inherent_appetite_status']['color']}")
+        
+        # Compliance risk (score 6) should be "within_tolerance" (amber)
+        self.assertEqual(compliance_risk_result["inherent_appetite_status"]["status"], "within_tolerance", 
+                        f"Compliance risk should have within_tolerance status, got {compliance_risk_result['inherent_appetite_status']['status']}")
+        self.assertEqual(compliance_risk_result["inherent_appetite_status"]["color"], "amber", 
+                        f"Compliance risk should have amber color, got {compliance_risk_result['inherent_appetite_status']['color']}")
+        
+        # Clean up test risks
+        print("Cleaning up test risks...")
+        for risk_id in risk_ids:
+            requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+        
+        print("Risks with appetite status endpoint verified successfully")
+        print("Verified appetite status calculation for different risk categories and score ranges")
+
+    def test_33_boundary_appetite_status(self):
+        """Test appetite status calculation at boundary values"""
+        print("\n=== Testing Appetite Status at Boundary Values ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Create test risks at boundary values
+        # Financial category thresholds: low=9, medium=15, high=25
+        
+        # Test at exact low threshold (9)
+        financial_risk_low = {
+            "title": "Financial Risk at Low Boundary",
+            "description": "Financial risk with score exactly at low threshold",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 9,
+            "impact": 100,
+            "impact_unit": "amount",
+            "tags": ["test", "boundary"]
+        }
+        
+        # Test at exact medium threshold (15)
+        financial_risk_medium = {
+            "title": "Financial Risk at Medium Boundary",
+            "description": "Financial risk with score exactly at medium threshold",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 15,
+            "impact": 100,
+            "impact_unit": "amount",
+            "tags": ["test", "boundary"]
+        }
+        
+        # Test at exact high threshold (25)
+        financial_risk_high = {
+            "title": "Financial Risk at High Boundary",
+            "description": "Financial risk with score exactly at high threshold",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 25,
+            "impact": 100,
+            "impact_unit": "amount",
+            "tags": ["test", "boundary"]
+        }
+        
+        # Test above high threshold (26)
+        financial_risk_critical = {
+            "title": "Financial Risk above High Boundary",
+            "description": "Financial risk with score above high threshold",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 26,
+            "impact": 100,
+            "impact_unit": "amount",
+            "tags": ["test", "boundary"]
+        }
+        
+        # Create the test risks
+        print("Creating test risks at boundary values...")
+        risk_ids = []
+        
+        response1 = requests.post(f"{BASE_URL}/risks", json=financial_risk_low, headers=headers)
+        self.assertEqual(response1.status_code, 200, f"Financial risk low creation failed: {response1.text}")
+        risk_ids.append(response1.json()["id"])
+        
+        response2 = requests.post(f"{BASE_URL}/risks", json=financial_risk_medium, headers=headers)
+        self.assertEqual(response2.status_code, 200, f"Financial risk medium creation failed: {response2.text}")
+        risk_ids.append(response2.json()["id"])
+        
+        response3 = requests.post(f"{BASE_URL}/risks", json=financial_risk_high, headers=headers)
+        self.assertEqual(response3.status_code, 200, f"Financial risk high creation failed: {response3.text}")
+        risk_ids.append(response3.json()["id"])
+        
+        response4 = requests.post(f"{BASE_URL}/risks", json=financial_risk_critical, headers=headers)
+        self.assertEqual(response4.status_code, 200, f"Financial risk critical creation failed: {response4.text}")
+        risk_ids.append(response4.json()["id"])
+        
+        # Test the risks with appetite status endpoint
+        response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risks with appetite status failed: {response.text}")
+        risks_data = response.json()
+        
+        # Find our test risks
+        risk_low = next((r for r in risks_data["risks"] if r["title"] == financial_risk_low["title"]), None)
+        risk_medium = next((r for r in risks_data["risks"] if r["title"] == financial_risk_medium["title"]), None)
+        risk_high = next((r for r in risks_data["risks"] if r["title"] == financial_risk_high["title"]), None)
+        risk_critical = next((r for r in risks_data["risks"] if r["title"] == financial_risk_critical["title"]), None)
+        
+        # Verify all test risks are found
+        self.assertIsNotNone(risk_low, "Low boundary risk not found in results")
+        self.assertIsNotNone(risk_medium, "Medium boundary risk not found in results")
+        self.assertIsNotNone(risk_high, "High boundary risk not found in results")
+        self.assertIsNotNone(risk_critical, "Critical risk not found in results")
+        
+        # Verify appetite status at boundary values
+        # At low threshold (9) should be "on_target" (green)
+        self.assertEqual(risk_low["inherent_appetite_status"]["status"], "on_target", 
+                        f"Risk at low boundary should have on_target status, got {risk_low['inherent_appetite_status']['status']}")
+        self.assertEqual(risk_low["inherent_appetite_status"]["color"], "green", 
+                        f"Risk at low boundary should have green color, got {risk_low['inherent_appetite_status']['color']}")
+        
+        # At medium threshold (15) should be "within_tolerance" (amber)
+        self.assertEqual(risk_medium["inherent_appetite_status"]["status"], "within_tolerance", 
+                        f"Risk at medium boundary should have within_tolerance status, got {risk_medium['inherent_appetite_status']['status']}")
+        self.assertEqual(risk_medium["inherent_appetite_status"]["color"], "amber", 
+                        f"Risk at medium boundary should have amber color, got {risk_medium['inherent_appetite_status']['color']}")
+        
+        # At high threshold (25) should be "out_of_tolerance" (red)
+        self.assertEqual(risk_high["inherent_appetite_status"]["status"], "out_of_tolerance", 
+                        f"Risk at high boundary should have out_of_tolerance status, got {risk_high['inherent_appetite_status']['status']}")
+        self.assertEqual(risk_high["inherent_appetite_status"]["color"], "red", 
+                        f"Risk at high boundary should have red color, got {risk_high['inherent_appetite_status']['color']}")
+        
+        # Above high threshold (26) should be "critical" (red)
+        self.assertEqual(risk_critical["inherent_appetite_status"]["status"], "critical", 
+                        f"Risk above high boundary should have critical status, got {risk_critical['inherent_appetite_status']['status']}")
+        self.assertEqual(risk_critical["inherent_appetite_status"]["color"], "red", 
+                        f"Risk above high boundary should have red color, got {risk_critical['inherent_appetite_status']['color']}")
+        
+        # Clean up test risks
+        print("Cleaning up test risks...")
+        for risk_id in risk_ids:
+            requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+        
+        print("Appetite status calculation at boundary values verified successfully")
+
 if __name__ == "__main__":
     # Run tests in order
     unittest.main(verbosity=2)
