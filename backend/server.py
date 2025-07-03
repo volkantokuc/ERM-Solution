@@ -943,7 +943,10 @@ async def get_category_impact_units(current_user: dict = Depends(verify_token)):
         "financial": {
             "primary_units": [
                 {"unit": "%", "label": "Percentage (%)", "example": "15.5", "description": "Return on Equity, Cost ratios"},
-                {"unit": "amount", "label": "Dollar Amount ($)", "example": "500000", "description": "Revenue loss, Cost impact"},
+                {"unit": "amount_usd", "label": "US Dollar ($)", "example": "500000", "description": "Revenue loss, Cost impact (USD)"},
+                {"unit": "amount_eur", "label": "Euro (€)", "example": "450000", "description": "Revenue loss, Cost impact (EUR)"},
+                {"unit": "amount_tl", "label": "Turkish Lira (₺)", "example": "15000000", "description": "Revenue loss, Cost impact (TL)"},
+                {"unit": "amount_rub", "label": "Russian Ruble (₽)", "example": "45000000", "description": "Revenue loss, Cost impact (RUB)"},
                 {"unit": "basis points", "label": "Basis Points", "example": "75", "description": "Cost of Risk, Margin impact"}
             ],
             "default_unit": "%"
