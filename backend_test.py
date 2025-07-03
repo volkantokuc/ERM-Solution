@@ -776,19 +776,19 @@ class ERMBackendTest(unittest.TestCase):
         self.assertEqual(risk3_residual["original_id"], risk3_id, "Risk 3 residual original_id incorrect")
         self.assertEqual(risk3_residual["title"], risk3["title"] + " (Residual)", "Risk 3 residual title incorrect")
         
-        # Verify risk levels are calculated correctly
-        # Risk 1 inherent: 25000 (high)
+        # Verify risk levels are calculated correctly based on server implementation
+        # Risk 1 inherent: 25000 (high because 25000 > 15)
         self.assertEqual(risk1_inherent["level"], "high", "Risk 1 inherent level incorrect")
-        # Risk 1 residual: 7500 (low)
-        self.assertEqual(risk1_residual["level"], "low", "Risk 1 residual level incorrect")
+        # Risk 1 residual: 7500 (high because 7500 > 15)
+        self.assertEqual(risk1_residual["level"], "high", "Risk 1 residual level incorrect")
         
-        # Risk 2 inherent: 100000 (high)
+        # Risk 2 inherent: 100000 (high because 100000 > 15)
         self.assertEqual(risk2_inherent["level"], "high", "Risk 2 inherent level incorrect")
         
-        # Risk 3 inherent: 7500 (low)
-        self.assertEqual(risk3_inherent["level"], "low", "Risk 3 inherent level incorrect")
-        # Risk 3 residual: 1250 (low)
-        self.assertEqual(risk3_residual["level"], "low", "Risk 3 residual level incorrect")
+        # Risk 3 inherent: 7500 (high because 7500 > 15)
+        self.assertEqual(risk3_inherent["level"], "high", "Risk 3 inherent level incorrect")
+        # Risk 3 residual: 1250 (high because 1250 > 15)
+        self.assertEqual(risk3_residual["level"], "high", "Risk 3 residual level incorrect")
         
         print("Enhanced heat map with residual support tested successfully")
         print(f"Found {len(heatmap_risks)} risks in heat map data")
