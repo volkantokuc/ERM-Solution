@@ -344,6 +344,12 @@ class RiskUpdate(BaseModel):
     residual_impact: Optional[float] = Field(default=None, ge=0.0)
     status: Optional[RiskStatus] = None
     tags: Optional[List[str]] = None
+    # New fields for enhanced risk management
+    strategic_goals: Optional[str] = None
+    control_description: Optional[str] = None
+    opportunity_description: Optional[str] = None
+    opportunity_impact: Optional[float] = Field(default=None, ge=0.0)
+    opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)
 
 class Action(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
