@@ -685,12 +685,6 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     control_description: risk?.control_description || '',
     opportunity_description: risk?.opportunity_description || '',
     opportunity_impact: risk?.opportunity_impact || '',
-    opportunity_likelihood: risk?.opportunity_likelihood || '',
-    // New enhanced fields
-    strategic_goals: risk?.strategic_goals || '',
-    control_description: risk?.control_description || '',
-    opportunity_description: risk?.opportunity_description || '',
-    opportunity_impact: risk?.opportunity_impact || '',
     opportunity_likelihood: risk?.opportunity_likelihood || ''
   });
 
