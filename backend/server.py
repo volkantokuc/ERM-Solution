@@ -389,8 +389,8 @@ class EmailTestRequest(BaseModel):
 
 # Helper functions
 def calculate_risk_score(likelihood: float, impact: float, impact_unit: str = "score") -> float:
-    """Calculate risk score as impact * likelihood"""
-    return impact * likelihood
+    """Calculate risk score as impact * (likelihood/100) - likelihood as percentage converted to decimal"""
+    return impact * (likelihood / 100)
 
 def get_risk_level(score: float) -> str:
     """Determine risk level based on normalized score (0-25 scale)"""
