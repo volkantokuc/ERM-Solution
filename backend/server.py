@@ -919,6 +919,106 @@ async def get_category_impact_units(current_user: dict = Depends(verify_token)):
     
     return {"category_impact_units": category_config}
 
+@api_router.get("/risk-appetite/kri-thresholds")
+async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
+    """Get KRI thresholds for risk appetite assessment"""
+    # This would typically come from a database, but for now we'll use the same structure as frontend
+    kri_thresholds = {
+        "financial": {
+            "statement": "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
+            "score_thresholds": {"low": 9, "medium": 15, "high": 25},
+            "kris": [
+                {"id": 1, "name": "Return on Equity (ROE)", "target": 15, "unit": "%", "threshold_green": 15, "threshold_amber": 10, "threshold_red": 5},
+                {"id": 2, "name": "Cost of Risk", "target": 50, "unit": "basis points", "threshold_green": 50, "threshold_amber": 75, "threshold_red": 100}
+            ]
+        },
+        "operational": {
+            "statement": "We maintain a low appetite for operational risks that could impact service delivery, data security, or regulatory compliance.",
+            "score_thresholds": {"low": 6, "medium": 10, "high": 16},
+            "kris": [
+                {"id": 1, "name": "System Uptime", "target": 99.9, "unit": "%", "threshold_green": 99.5, "threshold_amber": 99.0, "threshold_red": 98.0},
+                {"id": 2, "name": "Process Error Rate", "target": 0.1, "unit": "%", "threshold_green": 0.1, "threshold_amber": 0.2, "threshold_red": 0.5}
+            ]
+        },
+        "market": {
+            "statement": "We accept moderate market risk exposure in line with our diversification strategy and market position.",
+            "score_thresholds": {"low": 8, "medium": 14, "high": 22},
+            "kris": [
+                {"id": 1, "name": "Market Share", "target": 25, "unit": "%", "threshold_green": 25, "threshold_amber": 20, "threshold_red": 15},
+                {"id": 2, "name": "Revenue Volatility", "target": 10, "unit": "%", "threshold_green": 10, "threshold_amber": 15, "threshold_red": 20}
+            ]
+        },
+        "compliance_reputational": {
+            "statement": "We have zero tolerance for compliance violations and maintain strict controls to protect our reputation and regulatory standing.",
+            "score_thresholds": {"low": 5, "medium": 8, "high": 12},
+            "kris": [
+                {"id": 1, "name": "Compliance Violations", "target": 0, "unit": "count", "threshold_green": 0, "threshold_amber": 1, "threshold_red": 3},
+                {"id": 2, "name": "Customer Complaints", "target": 2, "unit": "per 1000", "threshold_green": 2, "threshold_amber": 5, "threshold_red": 10}
+            ]
+        },
+        "strategic": {
+            "statement": "We accept measured strategic risks that align with our long-term objectives and enhance competitive positioning.",
+            "score_thresholds": {"low": 7, "medium": 12, "high": 18},
+            "kris": [
+                {"id": 1, "name": "Strategic Initiative Success Rate", "target": 80, "unit": "%", "threshold_green": 80, "threshold_amber": 65, "threshold_red": 50},
+                {"id": 2, "name": "Innovation Investment", "target": 15, "unit": "% of revenue", "threshold_green": 15, "threshold_amber": 10, "threshold_red": 5}
+            ]
+        },
+        "external": {
+            "statement": "We monitor and manage external risks while maintaining resilience against factors beyond our direct control.",
+            "score_thresholds": {"low": 6, "medium": 11, "high": 17},
+            "kris": [
+                {"id": 1, "name": "Supply Chain Disruption", "target": 2, "unit": "days per year", "threshold_green": 2, "threshold_amber": 5, "threshold_red": 10},
+                {"id": 2, "name": "ESG Rating", "target": 85, "unit": "score", "threshold_green": 85, "threshold_amber": 70, "threshold_red": 50}
+            ]
+        }
+    }
+    
+    return {"kri_thresholds": kri_thresholds}
+
+def calculate_risk_appetite_status(risk_score: float, risk_category: str) -> dict:
+    """Calculate risk appetite status based on risk score and category thresholds"""
+    # Define score thresholds for each category
+    thresholds = {
+        "financial": {"low": 9, "medium": 15, "high": 25},
+        "operational": {"low": 6, "medium": 10, "high": 16},
+        "market": {"low": 8, "medium": 14, "high": 22},
+        "compliance_reputational": {"low": 5, "medium": 8, "high": 12},
+        "strategic": {"low": 7, "medium": 12, "high": 18},
+        "external": {"low": 6, "medium": 11, "high": 17}
+    }
+    
+    category_thresholds = thresholds.get(risk_category, {"low": 8, "medium": 15, "high": 25})
+    
+    if risk_score <= category_thresholds["low"]:
+        return {
+            "status": "on_target",
+            "label": "On Target",
+            "color": "green",
+            "description": "Risk level is within acceptable target range"
+        }
+    elif risk_score <= category_thresholds["medium"]:
+        return {
+            "status": "within_tolerance", 
+            "label": "Within Tolerance",
+            "color": "amber",
+            "description": "Risk level is within tolerance but requires monitoring"
+        }
+    elif risk_score <= category_thresholds["high"]:
+        return {
+            "status": "out_of_tolerance",
+            "label": "Out of Tolerance", 
+            "color": "red",
+            "description": "Risk level exceeds tolerance and requires immediate action"
+        }
+    else:
+        return {
+            "status": "critical",
+            "label": "Critical",
+            "color": "red",
+            "description": "Risk level is critically high and requires urgent intervention"
+        }
+
 # Test route
 @api_router.get("/")
 async def root():
