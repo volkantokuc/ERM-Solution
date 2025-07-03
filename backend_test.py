@@ -1513,6 +1513,141 @@ class ERMBackendTest(unittest.TestCase):
         
         # Clean up test risk
         requests.delete(f"{BASE_URL}/risks/{test_risk_id}", headers=headers)
+        
+    def test_36_related_department_field(self):
+        """Test the enhanced risk register with related department field"""
+        print("\n=== Testing Enhanced Risk Register with Related Department Field ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Step 1: Create a risk with related_department field
+        risk_data = {
+            "title": "Test Risk with Department",
+            "description": "Risk created to test related department field",
+            "category": "operational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 25.5,
+            "impact": 50000,
+            "impact_unit": "amount",
+            "related_department": "Information Technology",
+            "tags": ["test", "department"]
+        }
+        
+        print("Creating test risk with related department...")
+        response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk creation failed: {response.text}")
+        risk = response.json()
+        test_risk_id = risk["id"]
+        
+        # Step 2: Verify the related_department field is properly stored
+        self.assertEqual(risk["related_department"], "Information Technology", 
+                        "Related department field not stored correctly")
+        
+        print(f"Created test risk with ID: {test_risk_id}")
+        print(f"Related department: {risk['related_department']}")
+        
+        # Step 3: Retrieve the risk and check the field is returned correctly
+        print("Retrieving risk to verify related department field...")
+        response = requests.get(f"{BASE_URL}/risks/{test_risk_id}", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk retrieval failed: {response.text}")
+        retrieved_risk = response.json()
+        
+        self.assertEqual(retrieved_risk["related_department"], "Information Technology", 
+                        "Related department field not retrieved correctly")
+        
+        print("Risk retrieved successfully with correct related department field")
+        
+        # Step 4: Update the related_department field
+        print("Updating related department field...")
+        update_data = {
+            "related_department": "Finance Department"
+        }
+        
+        response = requests.put(f"{BASE_URL}/risks/{test_risk_id}", json=update_data, headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk update failed: {response.text}")
+        updated_risk = response.json()
+        
+        self.assertEqual(updated_risk["related_department"], "Finance Department", 
+                        "Related department field not updated correctly")
+        
+        print(f"Related department updated successfully to: {updated_risk['related_department']}")
+        
+        # Step 5: Check the field appears in the risk list API
+        print("Checking related department field in risk list API...")
+        response = requests.get(f"{BASE_URL}/risks", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Get risks failed: {response.text}")
+        risks = response.json()
+        
+        # Find our risk in the list
+        our_risk = next((r for r in risks if r["id"] == test_risk_id), None)
+        self.assertIsNotNone(our_risk, "Created risk not found in risks list")
+        self.assertEqual(our_risk["related_department"], "Finance Department", 
+                        "Related department field not included in risk list response")
+        
+        print("Related department field correctly included in risk list API")
+        
+        # Step 6: Check the field appears in the risks-with-appetite-status API
+        print("Checking related department field in risks-with-appetite-status API...")
+        response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Get risks with appetite status failed: {response.text}")
+        risks_data = response.json()
+        
+        # Find our risk in the list
+        our_risk = next((r for r in risks_data["risks"] if r["id"] == test_risk_id), None)
+        self.assertIsNotNone(our_risk, "Created risk not found in risks with appetite status")
+        self.assertEqual(our_risk["related_department"], "Finance Department", 
+                        "Related department field not included in risks with appetite status response")
+        
+        print("Related department field correctly included in risks-with-appetite-status API")
+        
+        # Step 7: Verify the field is included in Excel reports
+        print("Checking related department field in Excel report...")
+        response = requests.get(f"{BASE_URL}/reports/excel", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Excel report generation failed: {response.status_code} - {response.text}")
+        
+        # We can't easily parse the Excel content to verify the field is included,
+        # but we can check that the report is generated successfully
+        expected_content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        self.assertEqual(response.headers.get('Content-Type'), expected_content_type, "Incorrect Content-Type for Excel")
+        self.assertGreater(len(response.content), 0, "Excel report content is empty")
+        
+        print("Excel report generated successfully, should include Related Department column")
+        
+        # Step 8: Test creating a risk without related_department field (backward compatibility)
+        print("Testing backward compatibility (risk without related department)...")
+        risk_data_no_dept = {
+            "title": "Test Risk without Department",
+            "description": "Risk created to test backward compatibility",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 15.0,
+            "impact": 10000,
+            "impact_unit": "amount",
+            "tags": ["test", "no-department"]
+        }
+        
+        response = requests.post(f"{BASE_URL}/risks", json=risk_data_no_dept, headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk creation without department failed: {response.text}")
+        risk_no_dept = response.json()
+        test_risk_no_dept_id = risk_no_dept["id"]
+        
+        # Verify related_department is None
+        self.assertIsNone(risk_no_dept.get("related_department"), 
+                         "Related department should be None for risk created without it")
+        
+        print(f"Created test risk without department, ID: {test_risk_no_dept_id}")
+        print("Backward compatibility verified - risks can be created without related department field")
+        
+        # Clean up test risks
+        print("Cleaning up test risks...")
+        requests.delete(f"{BASE_URL}/risks/{test_risk_id}", headers=headers)
+        requests.delete(f"{BASE_URL}/risks/{test_risk_no_dept_id}", headers=headers)
+        
+        print("Enhanced Risk Register with Related Department Field tested successfully")
         print(f"Cleaned up test risk with ID: {test_risk_id}")
 
 if __name__ == "__main__":
