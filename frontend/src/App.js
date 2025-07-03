@@ -1267,6 +1267,7 @@ const RiskRegister = () => {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingRisk, setEditingRisk] = useState(null);
+  const [exporting, setExporting] = useState(null); // 'pdf', 'excel', or null
   const [filters, setFilters] = useState({
     category: '',
     status: '',
