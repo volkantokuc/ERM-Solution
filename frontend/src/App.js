@@ -763,9 +763,9 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     return normalizer(impact);
   };
 
-  const inherentScore = (formData.likelihood * normalizeImpact(formData.impact, formData.impact_unit)) / 20;
+  const inherentScore = formData.likelihood * formData.impact;
   const residualScore = formData.residual_likelihood && formData.residual_impact 
-    ? (formData.residual_likelihood * normalizeImpact(formData.residual_impact, formData.impact_unit)) / 20
+    ? formData.residual_likelihood * formData.residual_impact
     : null;
 
   const getRiskLevel = (score) => {
