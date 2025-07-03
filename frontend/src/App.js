@@ -1283,8 +1283,8 @@ const RiskRegister = () => {
 
   const fetchRisks = async () => {
     try {
-      const response = await axios.get(`${API}/risks`);
-      setRisks(response.data);
+      const response = await axios.get(`${API}/risks-with-appetite-status`);
+      setRisks(response.data.risks);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching risks:', error);
