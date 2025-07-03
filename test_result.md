@@ -222,6 +222,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "Updated Risk Calculation Formula"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated risk calculation formula from (likelihood × normalized_impact) ÷ 20 to simple impact × likelihood. Updated both backend calculate_risk_score function and frontend score calculation displays."
+
   - task: "KRI-Based Impact Units API"
     implemented: true
     working: true
