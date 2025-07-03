@@ -1481,6 +1481,18 @@ const RiskRegister = () => {
                             📊 {risk.inherent_appetite_status.label}
                           </span>
                         )}
+                        {/* Risk Appetite Status */}
+                        {risk.inherent_appetite_status && (
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            risk.inherent_appetite_status.color === 'green' 
+                              ? 'bg-green-100 text-green-800' 
+                              : risk.inherent_appetite_status.color === 'amber'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            📊 {risk.inherent_appetite_status.label}
+                          </span>
+                        )}
                         <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium capitalize">
                           {risk.status.replace('_', ' ')}
                         </span>
