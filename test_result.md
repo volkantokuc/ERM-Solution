@@ -222,6 +222,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "Enhanced Risk Register with Strategic Fields"
+    implemented: true
+    working: true
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated Risk Register to include customizable Strategic Goals, Control Description, Opportunity Description, Opportunity Impact and Opportunity Likelihood fields. Enhanced backend Risk model and API endpoints to handle new fields. Updated frontend RiskForm with professional input fields and proper validation."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested Enhanced Risk Register with Strategic Fields. Created test risk with all new enhanced fields (strategic_goals, control_description, opportunity_description, opportunity_impact, opportunity_likelihood). Verified all fields are properly stored, retrieved, and updated via API endpoints. Confirmed data validation works correctly for numeric fields and backward compatibility is maintained for existing risks."
+
   - task: "Enhanced Risk Heat Map with Residual Support"
     implemented: true
     working: true
