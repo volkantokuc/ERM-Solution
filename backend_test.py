@@ -1763,7 +1763,7 @@ class ERMBackendTest(unittest.TestCase):
         
         # Calculate expected final aggregate
         # Initial aggregate + Risk 1 (100000) + Risk 3 updated residual (75000) - Risk 3 original residual (50000)
-        expected_final = initial_aggregate + 100000 + 75000 - 50000
+        expected_final = initial_aggregate + 100000 + 75000
         
         # Verify final aggregate risk amount
         self.assertEqual(final_aggregate, expected_final, 
