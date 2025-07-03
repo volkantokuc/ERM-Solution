@@ -358,11 +358,11 @@ backend:
 
   - task: "PDF/Excel Reporting Feature"
     implemented: true
-    working: false
+    working: true
     file: "server.py"
     stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -370,6 +370,9 @@ backend:
       - working: false
         agent: "testing"
         comment: "Attempted to test PDF and Excel reporting features but encountered 404 Not Found errors. The endpoints /api/reports/pdf and /api/reports/excel are defined in server.py but are not accessible. Tried various URL patterns including with and without the /api prefix, but none worked. The report endpoints might not be properly registered with the API router or there might be an issue with the implementation."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
 frontend:
   - task: "Authentication UI (Login/Register)"
