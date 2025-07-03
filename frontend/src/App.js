@@ -679,7 +679,13 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     residual_impact: risk?.residual_impact || '',
     status: risk?.status || 'active',
     tags: risk?.tags?.join(', ') || '',
-    owner_email: risk?.owner_email || user?.email || ''
+    owner_email: risk?.owner_email || user?.email || '',
+    // New enhanced fields
+    strategic_goals: risk?.strategic_goals || '',
+    control_description: risk?.control_description || '',
+    opportunity_description: risk?.opportunity_description || '',
+    opportunity_impact: risk?.opportunity_impact || '',
+    opportunity_likelihood: risk?.opportunity_likelihood || ''
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
