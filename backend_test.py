@@ -284,11 +284,16 @@ class ERMBackendTest(unittest.TestCase):
         self.assertIn("low_risks", stats, "Missing low_risks in dashboard stats")
         self.assertIn("risks_by_category", stats, "Missing risks_by_category in dashboard stats")
         self.assertIn("risks_by_status", stats, "Missing risks_by_status in dashboard stats")
+        self.assertIn("aggregate_risk_amount", stats, "Missing aggregate_risk_amount in dashboard stats")
         
         # Verify at least one risk exists
         self.assertGreaterEqual(stats["total_risks"], 1, "Dashboard shows no risks")
         
+        # Verify aggregate_risk_amount is a float
+        self.assertIsInstance(stats["aggregate_risk_amount"], float, "Aggregate risk amount should be a float")
+        
         print("Dashboard statistics retrieved successfully")
+        print(f"Aggregate risk amount: {stats['aggregate_risk_amount']}")
     
     def test_11_heatmap_data(self):
         """Test heatmap data endpoint"""
