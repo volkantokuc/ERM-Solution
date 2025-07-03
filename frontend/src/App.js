@@ -1644,6 +1644,12 @@ const RiskRegister = () => {
                             <p className="text-xs text-gray-500">{risk.owner_email}</p>
                           )}
                         </div>
+                        {risk.related_department && (
+                          <div>
+                            <span className="text-gray-500">Department:</span>
+                            <p className="font-medium">{risk.related_department}</p>
+                          </div>
+                        )}
                         <div>
                           <span className="text-gray-500">Inherent Score:</span>
                           <p className="font-medium">
