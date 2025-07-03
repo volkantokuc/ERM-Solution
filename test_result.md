@@ -224,15 +224,18 @@ backend:
 
   - task: "Enhanced Risk Heat Map with Residual Support"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py, App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Updated risk heat map to support residual risk visualization. Backend now provides both inherent and residual risk data. Frontend enhanced with toggle to switch between Inherent, Residual, and Both view modes. Added enhanced tooltips showing risk types and improved legend with risk type indicators."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Enhanced Risk Heat Map with Residual Support. Verified that the /api/dashboard/heatmap endpoint correctly returns both inherent and residual risk data. Created test risks with different configurations: Risk 1 with both inherent and residual values, Risk 2 with inherent only, and Risk 3 with both inherent and residual values. Confirmed that each inherent risk has type: 'inherent' and each residual risk has type: 'residual' with an original_id reference. Verified that residual risks are only included when residual_likelihood, residual_impact, and residual_score exist. Also confirmed that residual risk titles have ' (Residual)' suffix and IDs have '_residual' suffix. Risk scores are calculated correctly using the formula: impact × (likelihood ÷ 100)."
 
   - task: "Corrected Risk Calculation Formula"
     implemented: true
