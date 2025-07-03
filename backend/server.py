@@ -363,6 +363,7 @@ class RiskUpdate(BaseModel):
     opportunity_description: Optional[str] = None
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)
+    related_department: Optional[str] = None
 
 class Action(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
