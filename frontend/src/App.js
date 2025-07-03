@@ -1098,6 +1098,85 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
               />
             </div>
             
+            {/* Strategic Goals */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Strategic Goals
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.strategic_goals}
+                onChange={(e) => setFormData({...formData, strategic_goals: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe how this risk relates to strategic organizational goals..."
+              />
+            </div>
+            
+            {/* Control Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Control Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.control_description}
+                onChange={(e) => setFormData({...formData, control_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe existing controls and mitigation measures in place..."
+              />
+            </div>
+            
+            {/* Opportunity Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.opportunity_description}
+                onChange={(e) => setFormData({...formData, opportunity_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe potential opportunities that may arise from this risk scenario..."
+              />
+            </div>
+            
+            {/* Opportunity Impact and Likelihood */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Impact
+                <span className="text-xs text-gray-500 ml-1">(Optional - if opportunity exists)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.opportunity_impact}
+                onChange={(e) => setFormData({...formData, opportunity_impact: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Positive impact value"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Likelihood (%)
+                <span className="text-xs text-gray-500 ml-1">(Optional - 0.1% to 100%)</span>
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.opportunity_likelihood}
+                onChange={(e) => setFormData({...formData, opportunity_likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 25.5"
+              />
+            </div>
+            
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Tags (comma-separated)
