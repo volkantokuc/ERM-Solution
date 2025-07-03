@@ -1275,7 +1275,7 @@ async def generate_excel_report(
             'Risk ID', 'Title', 'Description', 'Category', 'Owner Name', 'Owner Email',
             'Likelihood (%)', 'Impact', 'Impact Unit', 'Inherent Score', 'Inherent Risk Level',
             'Residual Likelihood (%)', 'Residual Impact', 'Residual Score', 'Residual Risk Level',
-            'Appetite Status', 'Risk Status', 'Strategic Goals', 'Control Description',
+            'Appetite Status', 'Risk Status', 'Related Department', 'Strategic Goals', 'Control Description',
             'Opportunity Description', 'Opportunity Impact', 'Opportunity Likelihood (%)',
             'Tags', 'Created At', 'Updated At'
         ]
