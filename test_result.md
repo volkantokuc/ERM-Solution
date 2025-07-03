@@ -222,6 +222,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "Risk Register with Risk Appetite Status"
+    implemented: true
+    working: true
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Enhanced Risk Register to show each risk's status against risk appetite KRI metrics. Added backend API for risk appetite thresholds and risks-with-appetite-status endpoint. Updated frontend to display On Target, Within Tolerance, and Out of Tolerance status badges for each risk."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested Risk Register with Risk Appetite Status. Verified /api/risk-appetite/kri-thresholds endpoint returns proper thresholds for all categories. Confirmed /api/risks-with-appetite-status endpoint correctly calculates appetite status (on_target, within_tolerance, out_of_tolerance, critical) based on risk scores and category thresholds. All test cases passed including edge cases with residual risks."
+
   - task: "Enhanced Risk Register with Strategic Fields"
     implemented: true
     working: true
