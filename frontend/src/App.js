@@ -2310,6 +2310,15 @@ const DashboardContent = ({ stats, heatmapData }) => {
   };
 
   const HeatMap = () => {
+    const [viewMode, setViewMode] = useState('inherent'); // 'inherent', 'residual', 'both'
+    
+    // Filter heat map data based on view mode
+    const filteredHeatmapData = heatmapData.filter(risk => {
+      if (viewMode === 'inherent') return risk.type === 'inherent';
+      if (viewMode === 'residual') return risk.type === 'residual';
+      return true; // 'both' shows all
+    });
+    
     // Create 5x5 grid for heat map with percentage-based likelihood
     const grid = [];
     for (let impact = 5; impact >= 1; impact--) {
@@ -2318,7 +2327,7 @@ const DashboardContent = ({ stats, heatmapData }) => {
         const likelihoodMin = (likelihood - 1) * 20;
         const likelihoodMax = likelihood * 20;
         
-        const cellRisks = heatmapData.filter(r => {
+        const cellRisks = filteredHeatmapData.filter(r => {
           const riskLikelihood = r.likelihood;
           return r.impact === impact && 
                  riskLikelihood > likelihoodMin && 
@@ -2340,9 +2349,68 @@ const DashboardContent = ({ stats, heatmapData }) => {
       }
     }
 
+    const getViewModeLabel = () => {
+      switch (viewMode) {
+        case 'inherent': return 'Inherent Risk Heat Map';
+        case 'residual': return 'Residual Risk Heat Map';
+        case 'both': return 'Combined Risk Heat Map (Inherent + Residual)';
+        default: return 'Risk Heat Map';
+      }
+    };
+
+    const getViewModeDescription = () => {
+      switch (viewMode) {
+        case 'inherent': return 'Showing risks before mitigation controls';
+        case 'residual': return 'Showing risks after mitigation controls';
+        case 'both': return 'Showing both inherent and residual risks';
+        default: return '';
+      }
+    };
+
     return (
       <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">Risk Heat Map</h3>
+        {/* Header with Toggle */}
+        <div className="flex justify-between items-center mb-4">
+          <div>
+            <h3 className="text-lg font-semibold">{getViewModeLabel()}</h3>
+            <p className="text-sm text-gray-600">{getViewModeDescription()}</p>
+          </div>
+          
+          {/* View Mode Toggle */}
+          <div className="flex bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setViewMode('inherent')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'inherent' 
+                  ? 'bg-blue-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Inherent
+            </button>
+            <button
+              onClick={() => setViewMode('residual')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'residual' 
+                  ? 'bg-green-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Residual
+            </button>
+            <button
+              onClick={() => setViewMode('both')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'both' 
+                  ? 'bg-purple-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Both
+            </button>
+          </div>
+        </div>
+        
         <div className="flex items-center mb-4">
           <div className="mr-8">
             <div className="text-sm font-medium text-gray-700 mb-2 transform -rotate-90 origin-center absolute -ml-6 mt-12">
@@ -2364,12 +2432,29 @@ const DashboardContent = ({ stats, heatmapData }) => {
                     </span>
                   )}
                   
-                  {/* Tooltip */}
-                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                  {/* Enhanced Tooltip with Risk Type Info */}
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
                     <div className="whitespace-nowrap">
-                      {cell.likelihoodRange} × I{cell.impact}
+                      <strong>{cell.likelihoodRange} × I{cell.impact}</strong>
                       <br />
                       {cell.count} risk{cell.count !== 1 ? 's' : ''}
+                      {viewMode === 'both' && cell.risks.length > 0 && (
+                        <div className="mt-1 text-gray-300">
+                          {cell.risks.filter(r => r.type === 'inherent').length} inherent, {cell.risks.filter(r => r.type === 'residual').length} residual
+                        </div>
+                      )}
+                      {cell.risks.length > 0 && (
+                        <div className="mt-1 border-t border-gray-600 pt-1">
+                          {cell.risks.slice(0, 3).map(risk => (
+                            <div key={risk.id} className="truncate max-w-48">
+                              {risk.type === 'residual' ? '🔄 ' : '⚠️ '}{risk.title}
+                            </div>
+                          ))}
+                          {cell.risks.length > 3 && (
+                            <div className="text-gray-400">... and {cell.risks.length - 3} more</div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2384,10 +2469,11 @@ const DashboardContent = ({ stats, heatmapData }) => {
           </div>
         </div>
         
-        {/* Legend */}
-        <div className="flex justify-center items-center space-x-6 mt-4">
-          <div className="flex items-center">
-            <div className="w-4 h-4 bg-green-500 bg-opacity-40 mr-2"></div>
+        {/* Enhanced Legend with View Mode Info */}
+        <div className="flex justify-between items-center mt-4">
+          <div className="flex justify-center items-center space-x-6">
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-green-500 bg-opacity-40 mr-2"></div>
             <span className="text-sm">Low (0-8.9)</span>
           </div>
           <div className="flex items-center">
