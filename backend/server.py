@@ -570,6 +570,52 @@ async def get_risks(
     risks = await db.risks.find(query).sort("created_at", -1).to_list(1000)
     return [Risk(**risk) for risk in risks]
 
+@api_router.get("/risks-with-appetite-status")
+async def get_risks_with_appetite_status(
+    category: Optional[RiskCategory] = None,
+    status: Optional[RiskStatus] = None,
+    owner_id: Optional[str] = None,
+    current_user: dict = Depends(verify_token)
+):
+    """Get all risks with their risk appetite status"""
+    query = {}
+    if category:
+        query["category"] = category
+    if status:
+        query["status"] = status
+    if owner_id:
+        query["owner_id"] = owner_id
+    
+    risks = await db.risks.find(query).sort("created_at", -1).to_list(1000)
+    
+    # Add appetite status to each risk
+    risks_with_status = []
+    for risk in risks:
+        risk_obj = Risk(**risk)
+        
+        # Calculate inherent appetite status
+        inherent_appetite_status = calculate_risk_appetite_status(
+            risk_obj.inherent_score, 
+            risk_obj.category
+        )
+        
+        # Calculate residual appetite status if residual score exists
+        residual_appetite_status = None
+        if risk_obj.residual_score:
+            residual_appetite_status = calculate_risk_appetite_status(
+                risk_obj.residual_score,
+                risk_obj.category
+            )
+        
+        # Prepare response with appetite status
+        risk_data = risk_obj.dict()
+        risk_data["inherent_appetite_status"] = inherent_appetite_status
+        risk_data["residual_appetite_status"] = residual_appetite_status
+        
+        risks_with_status.append(risk_data)
+    
+    return {"risks": risks_with_status}
+
 @api_router.get("/risks/{risk_id}", response_model=Risk)
 async def get_risk(risk_id: str, current_user: dict = Depends(verify_token)):
     risk = await db.risks.find_one({"id": risk_id})
