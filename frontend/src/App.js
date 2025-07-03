@@ -1370,13 +1370,52 @@ const RiskRegister = () => {
               <h1 className="text-3xl font-bold text-gray-900">Risk Register</h1>
               <p className="text-gray-600 mt-1">Manage and track organizational risks with email notifications</p>
             </div>
-            <button
-              onClick={() => setShowForm(true)}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
-            >
-              <span className="mr-2">+</span>
-              Add New Risk
-            </button>
+            <div className="flex space-x-3">
+              {/* Export Buttons */}
+              <div className="flex space-x-2">
+                <button
+                  onClick={handleExportPDF}
+                  disabled={exporting === 'pdf'}
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {exporting === 'pdf' ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <span className="mr-2">📄</span>
+                      Export PDF
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={handleExportExcel}
+                  disabled={exporting === 'excel'}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {exporting === 'excel' ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <span className="mr-2">📊</span>
+                      Export Excel
+                    </>
+                  )}
+                </button>
+              </div>
+              <button
+                onClick={() => setShowForm(true)}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+              >
+                <span className="mr-2">+</span>
+                Add New Risk
+              </button>
+            </div>
           </div>
 
           {/* Filters */}
