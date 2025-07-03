@@ -344,6 +344,7 @@ class RiskCreate(BaseModel):
     opportunity_description: Optional[str] = Field(default=None)
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)
+    related_department: Optional[str] = Field(default=None)
 
 class RiskUpdate(BaseModel):
     title: Optional[str] = None
