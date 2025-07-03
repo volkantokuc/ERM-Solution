@@ -1344,6 +1344,67 @@ const RiskRegister = () => {
     }
   };
 
+  // Export handlers
+  const handleExportPDF = async () => {
+    setExporting('pdf');
+    try {
+      // Build query parameters based on current filters
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.status) params.append('status', filters.status);
+      
+      const response = await axios.get(`${API}/reports/pdf?${params}`, {
+        responseType: 'blob',
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'risk_register_report.pdf');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      console.error('Error generating PDF report:', error);
+      alert('Error generating PDF report. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExporting('excel');
+    try {
+      // Build query parameters based on current filters
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.status) params.append('status', filters.status);
+      
+      const response = await axios.get(`${API}/reports/excel?${params}`, {
+        responseType: 'blob',
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'risk_register_report.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      console.error('Error generating Excel report:', error);
+      alert('Error generating Excel report. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const getRiskLevel = (score) => {
     if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100', bgColor: 'bg-red-500' };
     if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100', bgColor: 'bg-yellow-500' };
