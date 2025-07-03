@@ -222,6 +222,27 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "Corrected Risk Calculation Formula"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated risk calculation formula from (likelihood × normalized_impact) ÷ 20 to simple impact × likelihood. Updated both backend calculate_risk_score function and frontend score calculation displays."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested updated risk calculation. Verified formula works correctly with test cases."
+      - working: "NA"
+        agent: "main"
+        comment: "Corrected risk calculation to properly handle percentage: impact × (likelihood ÷ 100). Updated backend and frontend to convert percentage to decimal before multiplication."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested corrected percentage risk calculation. User's example verified: 25% likelihood × 100,000 impact = 25,000 score. All test cases passed including likelihood updates and residual risk calculations."
+
   - task: "Updated Risk Calculation Formula"
     implemented: true
     working: true
