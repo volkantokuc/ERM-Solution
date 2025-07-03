@@ -624,6 +624,184 @@ class ERMBackendTest(unittest.TestCase):
         print(f"Risk updated successfully, new status: {updated_risk['status']}")
         print("Update notification should be triggered in the background")
 
+    def test_21_enhanced_heatmap_with_residual_support(self):
+        """Test enhanced heat map with residual risk support"""
+        print("\n=== Testing Enhanced Heat Map with Residual Support ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Step 1: Create test risks with residual values
+        # Risk 1: inherent (25% likelihood, 100,000 impact) + residual (15% likelihood, 50,000 impact)
+        risk1_data = {
+            "title": "Test Risk 1 - With Residual",
+            "description": "Risk with both inherent and residual values",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 25,
+            "impact": 100000,
+            "impact_unit": "amount",
+            "residual_likelihood": 15,
+            "residual_impact": 50000,
+            "tags": ["test", "residual"]
+        }
+        
+        # Risk 2: inherent only (50% likelihood, 200,000 impact) - no residual values
+        risk2_data = {
+            "title": "Test Risk 2 - Inherent Only",
+            "description": "Risk with only inherent values",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 50,
+            "impact": 200000,
+            "impact_unit": "amount",
+            "tags": ["test", "inherent-only"]
+        }
+        
+        # Risk 3: inherent (10% likelihood, 75,000 impact) + residual (5% likelihood, 25,000 impact)
+        risk3_data = {
+            "title": "Test Risk 3 - With Residual",
+            "description": "Another risk with both inherent and residual values",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 10,
+            "impact": 75000,
+            "impact_unit": "amount",
+            "residual_likelihood": 5,
+            "residual_impact": 25000,
+            "tags": ["test", "residual"]
+        }
+        
+        # Create the test risks
+        print("Creating test risks for heat map testing...")
+        response1 = requests.post(f"{BASE_URL}/risks", json=risk1_data, headers=headers)
+        self.assertEqual(response1.status_code, 200, f"Risk 1 creation failed: {response1.text}")
+        risk1 = response1.json()
+        risk1_id = risk1["id"]
+        
+        response2 = requests.post(f"{BASE_URL}/risks", json=risk2_data, headers=headers)
+        self.assertEqual(response2.status_code, 200, f"Risk 2 creation failed: {response2.text}")
+        risk2 = response2.json()
+        risk2_id = risk2["id"]
+        
+        response3 = requests.post(f"{BASE_URL}/risks", json=risk3_data, headers=headers)
+        self.assertEqual(response3.status_code, 200, f"Risk 3 creation failed: {response3.text}")
+        risk3 = response3.json()
+        risk3_id = risk3["id"]
+        
+        # Verify risk scores are calculated correctly
+        # Risk 1: inherent score = 100000 * (25/100) = 25000
+        self.assertEqual(risk1["inherent_score"], 25000, "Risk 1 inherent score calculation incorrect")
+        # Risk 1: residual score = 50000 * (15/100) = 7500
+        self.assertEqual(risk1["residual_score"], 7500, "Risk 1 residual score calculation incorrect")
+        
+        # Risk 2: inherent score = 200000 * (50/100) = 100000
+        self.assertEqual(risk2["inherent_score"], 100000, "Risk 2 inherent score calculation incorrect")
+        # Risk 2: no residual score
+        self.assertIsNone(risk2.get("residual_score"), "Risk 2 should not have residual score")
+        
+        # Risk 3: inherent score = 75000 * (10/100) = 7500
+        self.assertEqual(risk3["inherent_score"], 7500, "Risk 3 inherent score calculation incorrect")
+        # Risk 3: residual score = 25000 * (5/100) = 1250
+        self.assertEqual(risk3["residual_score"], 1250, "Risk 3 residual score calculation incorrect")
+        
+        print("Test risks created successfully with correct score calculations")
+        
+        # Step 2: Test the enhanced heat map endpoint
+        print("Testing heat map endpoint...")
+        response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Heat map data failed: {response.text}")
+        heatmap_data = response.json()
+        
+        # Verify heat map data structure
+        self.assertIn("risks", heatmap_data, "Missing risks in heatmap data")
+        
+        # Find our test risks in the heat map data
+        heatmap_risks = heatmap_data["risks"]
+        risk1_inherent = next((r for r in heatmap_risks if r["id"] == risk1_id and r["type"] == "inherent"), None)
+        risk1_residual = next((r for r in heatmap_risks if r["id"] == risk1_id + "_residual" and r["type"] == "residual"), None)
+        risk2_inherent = next((r for r in heatmap_risks if r["id"] == risk2_id and r["type"] == "inherent"), None)
+        risk2_residual = next((r for r in heatmap_risks if r["id"] == risk2_id + "_residual" and r["type"] == "residual"), None)
+        risk3_inherent = next((r for r in heatmap_risks if r["id"] == risk3_id and r["type"] == "inherent"), None)
+        risk3_residual = next((r for r in heatmap_risks if r["id"] == risk3_id + "_residual" and r["type"] == "residual"), None)
+        
+        # Verify Risk 1 (should have both inherent and residual)
+        self.assertIsNotNone(risk1_inherent, "Risk 1 inherent data not found in heat map")
+        self.assertIsNotNone(risk1_residual, "Risk 1 residual data not found in heat map")
+        
+        # Verify Risk 2 (should have only inherent)
+        self.assertIsNotNone(risk2_inherent, "Risk 2 inherent data not found in heat map")
+        self.assertIsNone(risk2_residual, "Risk 2 should not have residual data in heat map")
+        
+        # Verify Risk 3 (should have both inherent and residual)
+        self.assertIsNotNone(risk3_inherent, "Risk 3 inherent data not found in heat map")
+        self.assertIsNotNone(risk3_residual, "Risk 3 residual data not found in heat map")
+        
+        # Verify Risk 1 inherent data
+        self.assertEqual(risk1_inherent["likelihood"], 25, "Risk 1 inherent likelihood incorrect")
+        self.assertEqual(risk1_inherent["impact"], 100000, "Risk 1 inherent impact incorrect")
+        self.assertEqual(risk1_inherent["score"], 25000, "Risk 1 inherent score incorrect")
+        self.assertEqual(risk1_inherent["type"], "inherent", "Risk 1 inherent type incorrect")
+        
+        # Verify Risk 1 residual data
+        self.assertEqual(risk1_residual["likelihood"], 15, "Risk 1 residual likelihood incorrect")
+        self.assertEqual(risk1_residual["impact"], 50000, "Risk 1 residual impact incorrect")
+        self.assertEqual(risk1_residual["score"], 7500, "Risk 1 residual score incorrect")
+        self.assertEqual(risk1_residual["type"], "residual", "Risk 1 residual type incorrect")
+        self.assertEqual(risk1_residual["original_id"], risk1_id, "Risk 1 residual original_id incorrect")
+        self.assertEqual(risk1_residual["title"], risk1["title"] + " (Residual)", "Risk 1 residual title incorrect")
+        
+        # Verify Risk 2 inherent data
+        self.assertEqual(risk2_inherent["likelihood"], 50, "Risk 2 inherent likelihood incorrect")
+        self.assertEqual(risk2_inherent["impact"], 200000, "Risk 2 inherent impact incorrect")
+        self.assertEqual(risk2_inherent["score"], 100000, "Risk 2 inherent score incorrect")
+        self.assertEqual(risk2_inherent["type"], "inherent", "Risk 2 inherent type incorrect")
+        
+        # Verify Risk 3 inherent data
+        self.assertEqual(risk3_inherent["likelihood"], 10, "Risk 3 inherent likelihood incorrect")
+        self.assertEqual(risk3_inherent["impact"], 75000, "Risk 3 inherent impact incorrect")
+        self.assertEqual(risk3_inherent["score"], 7500, "Risk 3 inherent score incorrect")
+        self.assertEqual(risk3_inherent["type"], "inherent", "Risk 3 inherent type incorrect")
+        
+        # Verify Risk 3 residual data
+        self.assertEqual(risk3_residual["likelihood"], 5, "Risk 3 residual likelihood incorrect")
+        self.assertEqual(risk3_residual["impact"], 25000, "Risk 3 residual impact incorrect")
+        self.assertEqual(risk3_residual["score"], 1250, "Risk 3 residual score incorrect")
+        self.assertEqual(risk3_residual["type"], "residual", "Risk 3 residual type incorrect")
+        self.assertEqual(risk3_residual["original_id"], risk3_id, "Risk 3 residual original_id incorrect")
+        self.assertEqual(risk3_residual["title"], risk3["title"] + " (Residual)", "Risk 3 residual title incorrect")
+        
+        # Verify risk levels are calculated correctly
+        # Risk 1 inherent: 25000 (high)
+        self.assertEqual(risk1_inherent["level"], "high", "Risk 1 inherent level incorrect")
+        # Risk 1 residual: 7500 (low)
+        self.assertEqual(risk1_residual["level"], "low", "Risk 1 residual level incorrect")
+        
+        # Risk 2 inherent: 100000 (high)
+        self.assertEqual(risk2_inherent["level"], "high", "Risk 2 inherent level incorrect")
+        
+        # Risk 3 inherent: 7500 (low)
+        self.assertEqual(risk3_inherent["level"], "low", "Risk 3 inherent level incorrect")
+        # Risk 3 residual: 1250 (low)
+        self.assertEqual(risk3_residual["level"], "low", "Risk 3 residual level incorrect")
+        
+        print("Enhanced heat map with residual support tested successfully")
+        print(f"Found {len(heatmap_risks)} risks in heat map data")
+        print("Risk 1: Inherent and Residual data verified")
+        print("Risk 2: Inherent-only data verified")
+        print("Risk 3: Inherent and Residual data verified")
+        
+        # Clean up test risks
+        print("Cleaning up test risks...")
+        requests.delete(f"{BASE_URL}/risks/{risk1_id}", headers=headers)
+        requests.delete(f"{BASE_URL}/risks/{risk2_id}", headers=headers)
+        requests.delete(f"{BASE_URL}/risks/{risk3_id}", headers=headers)
+
 if __name__ == "__main__":
     # Run tests in order
     unittest.main(verbosity=2)
