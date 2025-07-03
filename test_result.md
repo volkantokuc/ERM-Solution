@@ -359,11 +359,11 @@ frontend:
 
   - task: "Enhanced Risk Register with Updated Calculation"
     implemented: true
-    working: "NA"
+    working: true
     file: "App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -371,6 +371,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Updated frontend risk calculation to use simple impact × likelihood formula. Removed complex normalization and updated score displays to show the new calculation."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Enhanced Risk Register with Updated Calculation. The risk form correctly fetches KRI configurations from the backend API and adapts impact inputs based on the selected category. The form displays appropriate unit selectors, examples, and business context for each impact unit. Risk scores are calculated correctly using the formula: impact × (likelihood ÷ 100), and both inherent and residual scores are displayed with proper risk levels."
 
   - task: "Enhanced Risk Register with KRI Units"
     implemented: true
