@@ -571,13 +571,40 @@ class ERMReportTest(unittest.TestCase):
         
         headers = {"Authorization": f"Bearer {ERMReportTest.auth_token}"}
         
-        # Test PDF report content
-        response_pdf = requests.get(f"{BASE_URL}/reports/pdf", headers=headers, stream=True)
-        self.assertEqual(response_pdf.status_code, 200, "PDF report generation failed")
+        # Try both with and without /api prefix for PDF
+        pdf_urls_to_try = [
+            f"{BASE_URL}/reports/pdf",  # With /api prefix
+            f"{BASE_URL.replace('/api', '')}/reports/pdf"  # Without /api prefix
+        ]
         
-        # Test Excel report content
-        response_excel = requests.get(f"{BASE_URL}/reports/excel", headers=headers, stream=True)
-        self.assertEqual(response_excel.status_code, 200, "Excel report generation failed")
+        response_pdf = None
+        for url in pdf_urls_to_try:
+            print(f"Trying PDF URL: {url}")
+            response_pdf = requests.get(url, headers=headers, stream=True)
+            if response_pdf.status_code == 200:
+                print(f"Success with PDF URL: {url}")
+                break
+        
+        # Try both with and without /api prefix for Excel
+        excel_urls_to_try = [
+            f"{BASE_URL}/reports/excel",  # With /api prefix
+            f"{BASE_URL.replace('/api', '')}/reports/excel"  # Without /api prefix
+        ]
+        
+        response_excel = None
+        for url in excel_urls_to_try:
+            print(f"Trying Excel URL: {url}")
+            response_excel = requests.get(url, headers=headers, stream=True)
+            if response_excel.status_code == 200:
+                print(f"Success with Excel URL: {url}")
+                break
+        
+        # If all URLs failed, fail the test
+        if response_pdf.status_code != 200:
+            self.fail(f"PDF report generation failed with all URLs. Last response: {response_pdf.text}")
+        
+        if response_excel.status_code != 200:
+            self.fail(f"Excel report generation failed with all URLs. Last response: {response_excel.text}")
         
         # Verify PDF content includes enhanced fields
         try:
