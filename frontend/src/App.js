@@ -2499,22 +2499,6 @@ const DashboardContent = ({ stats, heatmapData }) => {
               </div>
             </div>
           )}
-            </div>
-          </div>
-          
-          {/* Risk Type Indicators */}
-          {viewMode === 'both' && (
-            <div className="flex items-center space-x-4 text-sm">
-              <div className="flex items-center">
-                <span className="mr-1">⚠️</span>
-                <span className="text-gray-600">Inherent</span>
-              </div>
-              <div className="flex items-center">
-                <span className="mr-1">🔄</span>
-                <span className="text-gray-600">Residual</span>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     );
