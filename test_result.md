@@ -222,6 +222,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "Related Department Field for Risk Register"
+    implemented: true
+    working: true
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added customizable Related Department field to Risk Register Form. Updated backend Risk model, RiskCreate, and RiskUpdate to include related_department field. Enhanced frontend RiskForm with Related Department input field and updated risk card display to show department information. Updated Excel reports to include Related Department column."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested Enhanced Risk Register with Related Department Field. Created test risk with related_department field set to 'Information Technology' and verified proper storage. Retrieved risk and confirmed field returned correctly. Updated field to 'Finance Department' and verified successful update. Confirmed field appears in both risk list API and risks-with-appetite-status API responses. Verified field included in Excel reports. Tested backward compatibility with risks created without related_department field."
+
   - task: "PDF/Excel Reporting Feature for Risk Register"
     implemented: true
     working: true
