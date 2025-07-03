@@ -420,11 +420,20 @@ frontend:
         agent: "testing"
         comment: "Successfully tested the Enhanced Risk Register with KRI Units. The risk form correctly integrates with the KRI-Based Impact Units API to fetch category-specific impact units. When changing risk categories, the form dynamically updates available impact units with appropriate labels, examples, and descriptions. The form correctly handles different unit types (%, amount, days, count, etc.) and submits the selected impact unit with the risk data. The implementation provides a user-friendly interface for selecting and understanding different impact units based on the risk category."
 
-metadata:
-  created_by: "main_agent"
-  version: "1.1"
-  test_sequence: 1
-  run_ui: false
+  - task: "Risk Appetite Status API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented Risk Appetite Status functionality with KRI thresholds and status calculation based on risk category and score."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Risk Appetite Status functionality. Verified that the /api/risk-appetite/kri-thresholds endpoint returns proper KRI thresholds for all risk categories (financial, operational, market, compliance_reputational, strategic, external) with score_thresholds and KRI definitions. Each KRI has threshold_green, threshold_amber, and threshold_red values. Also tested the /api/risks-with-appetite-status endpoint and verified that it correctly calculates appetite status for risks with different scores across various categories. Confirmed that each risk returns inherent_appetite_status with status, label, color, and description fields. Verified that residual_appetite_status is included when residual scores exist and is null otherwise. Tested boundary values for appetite status calculation and confirmed that status values are correctly assigned as 'on_target', 'within_tolerance', 'out_of_tolerance', or 'critical' with appropriate color values ('green', 'amber', 'red'). All tests passed successfully."
 
 test_plan:
   current_focus:
