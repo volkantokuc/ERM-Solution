@@ -386,7 +386,7 @@ class ERMBackendTest(unittest.TestCase):
         risk_data = {
             "title": "Data Privacy Risk",
             "description": "Risk of non-compliance with data privacy regulations",
-            "category": "compliance",
+            "category": "compliance_reputational",
             "owner_id": ERMBackendTest.user_id,
             "owner_name": "Risk Owner",
             "owner_email": "risk.owner@company.com",
