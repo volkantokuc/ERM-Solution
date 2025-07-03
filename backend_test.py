@@ -1388,6 +1388,133 @@ class ERMBackendTest(unittest.TestCase):
         
         print("Appetite status calculation at boundary values verified successfully")
 
+    def test_34_pdf_report_generation(self):
+        """Test PDF report generation endpoint"""
+        print("\n=== Testing PDF Report Generation ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Create a test risk for the report
+        risk_data = {
+            "title": "Test Risk for PDF Report",
+            "description": "Risk created to test PDF report generation",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 25,
+            "impact": 100000,
+            "impact_unit": "amount",
+            "tags": ["test", "report"]
+        }
+        
+        response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk creation failed: {response.text}")
+        test_risk_id = response.json()["id"]
+        
+        print(f"Created test risk with ID: {test_risk_id}")
+        
+        # Test PDF report endpoint
+        print("Testing PDF report endpoint...")
+        response = requests.get(f"{BASE_URL}/reports/pdf", headers=headers)
+        
+        # Verify response
+        self.assertEqual(response.status_code, 200, f"PDF report generation failed: {response.status_code} - {response.text}")
+        
+        # Verify content type
+        self.assertEqual(response.headers.get('Content-Type'), "application/pdf", "Incorrect Content-Type for PDF")
+        
+        # Verify Content-Disposition header
+        self.assertIn('attachment; filename=risk_register_report.pdf', response.headers.get('Content-Disposition', ''), 
+                     "Incorrect Content-Disposition header for PDF")
+        
+        # Verify response content is not empty
+        self.assertGreater(len(response.content), 0, "PDF report content is empty")
+        
+        print("PDF report generated successfully")
+        print(f"Content-Type: {response.headers.get('Content-Type')}")
+        print(f"Content-Disposition: {response.headers.get('Content-Disposition')}")
+        print(f"Content length: {len(response.content)} bytes")
+        
+        # Test PDF report with category filter
+        print("Testing PDF report with category filter...")
+        response = requests.get(f"{BASE_URL}/reports/pdf?category=financial", headers=headers)
+        
+        # Verify response
+        self.assertEqual(response.status_code, 200, f"PDF report with category filter failed: {response.status_code} - {response.text}")
+        self.assertEqual(response.headers.get('Content-Type'), "application/pdf", "Incorrect Content-Type for filtered PDF")
+        self.assertGreater(len(response.content), 0, "Filtered PDF report content is empty")
+        
+        print("PDF report with category filter generated successfully")
+        
+        # Clean up test risk
+        requests.delete(f"{BASE_URL}/risks/{test_risk_id}", headers=headers)
+        print(f"Cleaned up test risk with ID: {test_risk_id}")
+    
+    def test_35_excel_report_generation(self):
+        """Test Excel report generation endpoint"""
+        print("\n=== Testing Excel Report Generation ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # Create a test risk for the report
+        risk_data = {
+            "title": "Test Risk for Excel Report",
+            "description": "Risk created to test Excel report generation",
+            "category": "operational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 50,
+            "impact": 5,
+            "impact_unit": "days",
+            "tags": ["test", "report"]
+        }
+        
+        response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk creation failed: {response.text}")
+        test_risk_id = response.json()["id"]
+        
+        print(f"Created test risk with ID: {test_risk_id}")
+        
+        # Test Excel report endpoint
+        print("Testing Excel report endpoint...")
+        response = requests.get(f"{BASE_URL}/reports/excel", headers=headers)
+        
+        # Verify response
+        self.assertEqual(response.status_code, 200, f"Excel report generation failed: {response.status_code} - {response.text}")
+        
+        # Verify content type
+        expected_content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        self.assertEqual(response.headers.get('Content-Type'), expected_content_type, "Incorrect Content-Type for Excel")
+        
+        # Verify Content-Disposition header
+        self.assertIn('attachment; filename=risk_register_report.xlsx', response.headers.get('Content-Disposition', ''), 
+                     "Incorrect Content-Disposition header for Excel")
+        
+        # Verify response content is not empty
+        self.assertGreater(len(response.content), 0, "Excel report content is empty")
+        
+        print("Excel report generated successfully")
+        print(f"Content-Type: {response.headers.get('Content-Type')}")
+        print(f"Content-Disposition: {response.headers.get('Content-Disposition')}")
+        print(f"Content length: {len(response.content)} bytes")
+        
+        # Test Excel report with status filter
+        print("Testing Excel report with status filter...")
+        response = requests.get(f"{BASE_URL}/reports/excel?status=active", headers=headers)
+        
+        # Verify response
+        self.assertEqual(response.status_code, 200, f"Excel report with status filter failed: {response.status_code} - {response.text}")
+        self.assertEqual(response.headers.get('Content-Type'), expected_content_type, "Incorrect Content-Type for filtered Excel")
+        self.assertGreater(len(response.content), 0, "Filtered Excel report content is empty")
+        
+        print("Excel report with status filter generated successfully")
+        
+        # Clean up test risk
+        requests.delete(f"{BASE_URL}/risks/{test_risk_id}", headers=headers)
+        print(f"Cleaned up test risk with ID: {test_risk_id}")
+
 if __name__ == "__main__":
     # Run tests in order
     unittest.main(verbosity=2)
