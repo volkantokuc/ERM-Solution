@@ -93,7 +93,7 @@ class ERMBackendTest(unittest.TestCase):
         risk_data = {
             "title": "Data Breach Risk",
             "description": "Risk of unauthorized access to customer data",
-            "category": "technology",
+            "category": "operational",
             "owner_id": ERMBackendTest.user_id,
             "owner_name": "Test Admin",
             "owner_email": "test@admin.com",  # Added owner_email field
