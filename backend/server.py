@@ -866,7 +866,8 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
     aggregate_risk_amount = 0.0
     for risk in risks:
         impact_unit = risk.get("impact_unit", "")
-        if impact_unit == "amount":
+        # Include all amount-based currencies (USD, EUR, TL, RUB)
+        if impact_unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]:
             # Prioritize residual impact if available, otherwise use inherent impact
             if risk.get("residual_impact") is not None:
                 aggregate_risk_amount += float(risk.get("residual_impact", 0))
