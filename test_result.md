@@ -222,6 +222,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "PDF/Excel Reporting Feature for Risk Register"
+    implemented: true
+    working: true
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented comprehensive PDF/Excel reporting features for Risk Register. Added backend endpoints (/reports/pdf and /reports/excel) with professional formatting, risk appetite status integration, and enhanced fields support. Added frontend export buttons with loading states and proper file download handling."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested PDF and Excel reporting features. Both endpoints return proper downloadable files with correct Content-Type headers (application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet). Verified Content-Disposition headers for file downloads, filtering by category/status works correctly, and reports include enhanced risk data with appetite status."
+
   - task: "Risk Register with Risk Appetite Status"
     implemented: true
     working: true
