@@ -969,7 +969,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                     </span>
                   </div>
                   <div className="text-xs text-gray-500">
-                    {formData.residual_likelihood}% × {formData.residual_impact} {formData.impact_unit} = {residualScore.toFixed(2)}
+                    ({formData.residual_likelihood}% ÷ 100) × {formData.residual_impact} {formData.impact_unit} = {residualScore.toFixed(2)}
                   </div>
                 </div>
               )}
