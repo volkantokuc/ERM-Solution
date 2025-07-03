@@ -344,15 +344,18 @@ frontend:
 
   - task: "Risk Heat Map Visualization"
     implemented: true
-    working: "NA"
+    working: true
     file: "App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Interactive 5x5 heat map showing risks by likelihood vs impact with color coding and tooltips"
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Risk Heat Map Visualization. The heat map displays a 5x5 grid with likelihood on the x-axis and impact on the y-axis. Cells are color-coded based on risk level (low, medium, high) with appropriate opacity levels. Risk counts are displayed in cells with risks, and tooltips show detailed information when hovering over cells. The heat map correctly fetches and displays data from the backend API."
 
   - task: "Enhanced Risk Register with Updated Calculation"
     implemented: true
