@@ -339,6 +339,21 @@ backend:
         agent: "testing"
         comment: "Conducted comprehensive testing of the corrected risk calculation formula (impact × likelihood%/100). Successfully verified the user's specific example: likelihood 25%, impact 100,000 resulting in a score of 25,000. Additional test cases all passed: (1) likelihood 50%, impact 200,000 = score 100,000; (2) likelihood 10%, impact 50,000 = score 5,000; (3) likelihood 75.5%, impact 1,000 = score 755. Also verified that updating likelihood or impact correctly recalculates the score. Residual risk calculation works correctly with the same formula. The calculation works properly with different impact units (%, amount, days, count, score)."
 
+  - task: "Enhanced Risk Register with Related Department Field"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated Risk Register to include customizable Related Department field. Enhanced backend Risk model and API endpoints to handle the new field."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Enhanced Risk Register with Related Department Field. Created a test risk with related_department field set to 'Information Technology' and verified it was properly stored. Retrieved the risk and confirmed the field was returned correctly. Updated the field to 'Finance Department' and verified the update was successful. Confirmed the field appears in both the risk list API and risks-with-appetite-status API responses. Verified the field is included in Excel reports. Also tested backward compatibility by creating a risk without the related_department field and confirmed it works correctly."
+
   - task: "KRI-Based Impact Units API"
     implemented: true
     working: true
