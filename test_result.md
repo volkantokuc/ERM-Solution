@@ -467,8 +467,9 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Risk Register with Risk Appetite Status"
-  stuck_tasks: []
+    - "PDF/Excel Reporting Feature"
+  stuck_tasks:
+    - "PDF/Excel Reporting Feature"
   test_all: false
   test_priority: "high_first"
 
