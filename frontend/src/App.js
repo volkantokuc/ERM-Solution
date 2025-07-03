@@ -2996,7 +2996,7 @@ const DashboardContent = ({ stats, heatmapData }) => {
                   maximumFractionDigits: 0
                 }) : '0'}
               </p>
-              <p className="text-xs text-gray-400 mt-1">Amount unit risks</p>
+              <p className="text-xs text-gray-400 mt-1">Multi-currency amount risks</p>
             </div>
           </div>
         </div>
