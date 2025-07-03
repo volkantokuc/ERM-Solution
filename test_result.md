@@ -485,7 +485,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "All tasks completed"
+    - "PDF/Excel Reporting Feature for Risk Register"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
