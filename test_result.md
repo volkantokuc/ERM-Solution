@@ -222,6 +222,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested Azure AD integration endpoints. The integration is disabled by default as expected, but the endpoints are properly implemented and return appropriate responses when the feature is disabled."
 
+  - task: "Enhanced Risk Heat Map with Residual Support"
+    implemented: true
+    working: "NA"
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated risk heat map to support residual risk visualization. Backend now provides both inherent and residual risk data. Frontend enhanced with toggle to switch between Inherent, Residual, and Both view modes. Added enhanced tooltips showing risk types and improved legend with risk type indicators."
+
   - task: "Corrected Risk Calculation Formula"
     implemented: true
     working: true
