@@ -372,8 +372,13 @@ class RiskCalculationTest(unittest.TestCase):
             
             # Verify score calculation
             expected_score = test_case["expected_score"]
-            self.assertEqual(risk["inherent_score"], expected_score, 
-                             f"Incorrect score calculation for {test_case['impact_unit']} unit. Expected: {expected_score}, Got: {risk['inherent_score']}")
+            # Use assertAlmostEqual for floating point comparisons to handle precision issues
+            if isinstance(expected_score, float):
+                self.assertAlmostEqual(risk["inherent_score"], expected_score, places=5,
+                                     msg=f"Incorrect score calculation for {test_case['impact_unit']} unit. Expected: {expected_score}, Got: {risk['inherent_score']}")
+            else:
+                self.assertEqual(risk["inherent_score"], expected_score, 
+                                 f"Incorrect score calculation for {test_case['impact_unit']} unit. Expected: {expected_score}, Got: {risk['inherent_score']}")
             
             print(f"Risk with {test_case['impact_unit']} unit created successfully")
             print(f"Likelihood: {risk['likelihood']}%, Impact: {risk['impact']} {test_case['impact_unit']}")
