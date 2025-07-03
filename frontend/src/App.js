@@ -2999,6 +2999,25 @@ const DashboardContent = ({ stats, heatmapData }) => {
             </div>
           </div>
         </div>
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-white font-bold text-sm">$</span>
+              </div>
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-500">Aggregate Risk</p>
+              <p className="text-2xl font-bold text-gray-900">
+                ${stats.aggregate_risk_amount ? stats.aggregate_risk_amount.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0
+                }) : '0'}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">Amount unit risks</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Enhanced Features Banner */}
