@@ -1654,6 +1654,137 @@ class ERMBackendTest(unittest.TestCase):
         
         print("Enhanced Risk Register with Related Department Field tested successfully")
         print(f"Cleaned up test risk with ID: {test_risk_id}")
+    
+    def test_37_aggregate_risk_calculation(self):
+        """Test aggregate risk calculation functionality"""
+        print("\n=== Testing Aggregate Risk Calculation ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        
+        # First, get current aggregate risk amount
+        response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
+        initial_stats = response.json()
+        initial_aggregate = initial_stats["aggregate_risk_amount"]
+        
+        print(f"Initial aggregate risk amount: {initial_aggregate}")
+        
+        # Create risks with different impact units to test aggregate calculation
+        risk_data_list = [
+            # Risk with amount impact unit (should be included in aggregate)
+            {
+                "title": "Aggregate Test - Amount",
+                "description": "Risk with amount impact unit for aggregate testing",
+                "category": "financial",
+                "owner_id": ERMBackendTest.user_id,
+                "owner_name": "Test Admin",
+                "owner_email": "test@admin.com",
+                "likelihood": 25.0,
+                "impact": 100000,
+                "impact_unit": "amount",
+                "tags": ["test", "aggregate", "amount"]
+            },
+            # Risk with percentage impact unit (should NOT be included in aggregate)
+            {
+                "title": "Aggregate Test - Percentage",
+                "description": "Risk with percentage impact unit for aggregate testing",
+                "category": "financial",
+                "owner_id": ERMBackendTest.user_id,
+                "owner_name": "Test Admin",
+                "owner_email": "test@admin.com",
+                "likelihood": 25.0,
+                "impact": 15.5,
+                "impact_unit": "%",
+                "tags": ["test", "aggregate", "percentage"]
+            },
+            # Risk with amount impact unit and residual impact (should use residual in aggregate)
+            {
+                "title": "Aggregate Test - With Residual",
+                "description": "Risk with both inherent and residual impact for aggregate testing",
+                "category": "financial",
+                "owner_id": ERMBackendTest.user_id,
+                "owner_name": "Test Admin",
+                "owner_email": "test@admin.com",
+                "likelihood": 50.0,
+                "impact": 200000,
+                "impact_unit": "amount",
+                "residual_likelihood": 25.0,
+                "residual_impact": 50000,
+                "tags": ["test", "aggregate", "residual"]
+            }
+        ]
+        
+        # Create the risks and store their IDs for cleanup
+        created_risk_ids = []
+        for risk_data in risk_data_list:
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            self.assertEqual(response.status_code, 200, f"Risk creation failed: {response.text}")
+            risk = response.json()
+            created_risk_ids.append(risk["id"])
+            print(f"Created risk: {risk['title']} with ID: {risk['id']}")
+        
+        # Check dashboard stats after creating risks
+        response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
+        updated_stats = response.json()
+        updated_aggregate = updated_stats["aggregate_risk_amount"]
+        
+        print(f"Updated aggregate risk amount: {updated_aggregate}")
+        
+        # Calculate expected increase in aggregate risk amount
+        # Risk 1 (amount): 100000
+        # Risk 2 (percentage): Not included
+        # Risk 3 (with residual): 50000 (residual impact, not 200000 inherent impact)
+        expected_increase = 100000 + 50000
+        expected_aggregate = initial_aggregate + expected_increase
+        
+        # Verify aggregate risk amount is calculated correctly
+        self.assertEqual(updated_aggregate, expected_aggregate, 
+                         f"Aggregate risk amount incorrect. Expected {expected_aggregate}, got {updated_aggregate}")
+        
+        # Update one of the risks to test aggregate update
+        update_data = {
+            "impact": 300000,
+            "residual_impact": 75000
+        }
+        
+        response = requests.put(f"{BASE_URL}/risks/{created_risk_ids[2]}", json=update_data, headers=headers)
+        self.assertEqual(response.status_code, 200, f"Risk update failed: {response.text}")
+        updated_risk = response.json()
+        print(f"Updated risk with residual impact to: {updated_risk['residual_impact']}")
+        
+        # Check dashboard stats after updating risk
+        response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
+        final_stats = response.json()
+        final_aggregate = final_stats["aggregate_risk_amount"]
+        
+        print(f"Final aggregate risk amount: {final_aggregate}")
+        
+        # Calculate expected final aggregate
+        # Initial aggregate + Risk 1 (100000) + Risk 3 updated residual (75000) - Risk 3 original residual (50000)
+        expected_final = initial_aggregate + 100000 + 75000 - 50000
+        
+        # Verify final aggregate risk amount
+        self.assertEqual(final_aggregate, expected_final, 
+                         f"Final aggregate risk amount incorrect. Expected {expected_final}, got {final_aggregate}")
+        
+        # Clean up created risks
+        for risk_id in created_risk_ids:
+            response = requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+            self.assertEqual(response.status_code, 200, f"Risk deletion failed: {response.text}")
+            print(f"Deleted risk with ID: {risk_id}")
+        
+        # Verify aggregate returned to initial value
+        response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
+        cleanup_stats = response.json()
+        cleanup_aggregate = cleanup_stats["aggregate_risk_amount"]
+        
+        self.assertEqual(cleanup_aggregate, initial_aggregate, 
+                         f"Aggregate risk amount not restored after cleanup. Expected {initial_aggregate}, got {cleanup_aggregate}")
+        
+        print("Aggregate risk calculation functionality verified successfully")
 
 if __name__ == "__main__":
     # Run tests in order
