@@ -1460,6 +1460,23 @@ const RiskRegister = () => {
               const inherentRisk = getRiskLevel(risk.inherent_score);
               const residualRisk = risk.residual_score ? getRiskLevel(risk.residual_score) : null;
               
+              // Helper function to get appetite status badge
+              const getAppetiteStatusBadge = (appetiteStatus) => {
+                if (!appetiteStatus) return null;
+                
+                const colorClass = appetiteStatus.color === 'green' 
+                  ? 'bg-green-100 text-green-800' 
+                  : appetiteStatus.color === 'amber'
+                  ? 'bg-yellow-100 text-yellow-800'
+                  : 'bg-red-100 text-red-800';
+                
+                return (
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${colorClass}`} title={appetiteStatus.description}>
+                    📊 {appetiteStatus.label}
+                  </span>
+                );
+              };
+              
               return (
                 <div key={risk.id} className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start">
