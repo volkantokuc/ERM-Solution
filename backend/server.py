@@ -408,6 +408,7 @@ class DashboardStats(BaseModel):
     risks_by_status: dict
     overdue_actions: int
     total_actions: int
+    aggregate_risk_amount: float
 
 class NotificationSettings(BaseModel):
     email_notifications: bool = True
