@@ -962,7 +962,10 @@ async def get_category_impact_units(current_user: dict = Depends(verify_token)):
         "market": {
             "primary_units": [
                 {"unit": "%", "label": "Market Share (%)", "example": "22.5", "description": "Market position, Revenue volatility"},
-                {"unit": "amount", "label": "Revenue Impact ($)", "example": "750000", "description": "Market loss, Competitive impact"},
+                {"unit": "amount_usd", "label": "US Dollar Impact ($)", "example": "750000", "description": "Market loss, Competitive impact (USD)"},
+                {"unit": "amount_eur", "label": "Euro Impact (€)", "example": "680000", "description": "Market loss, Competitive impact (EUR)"},
+                {"unit": "amount_tl", "label": "Turkish Lira Impact (₺)", "example": "22000000", "description": "Market loss, Competitive impact (TL)"},
+                {"unit": "amount_rub", "label": "Russian Ruble Impact (₽)", "example": "67000000", "description": "Market loss, Competitive impact (RUB)"},
                 {"unit": "days", "label": "Time to Market (Days)", "example": "45", "description": "Delay impact, Response time"}
             ],
             "default_unit": "%"
