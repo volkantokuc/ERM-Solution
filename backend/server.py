@@ -326,6 +326,12 @@ class RiskCreate(BaseModel):
     residual_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage
     residual_impact: Optional[float] = Field(default=None, ge=0.0)
     tags: List[str] = []
+    # New fields for enhanced risk management
+    strategic_goals: Optional[str] = Field(default=None)
+    control_description: Optional[str] = Field(default=None)
+    opportunity_description: Optional[str] = Field(default=None)
+    opportunity_impact: Optional[float] = Field(default=None, ge=0.0)
+    opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)
 
 class RiskUpdate(BaseModel):
     title: Optional[str] = None
