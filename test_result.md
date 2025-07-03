@@ -341,7 +341,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Updated Risk Calculation Formula"
     - "Enhanced Risk Register with Updated Calculation"
   stuck_tasks: []
   test_all: false
