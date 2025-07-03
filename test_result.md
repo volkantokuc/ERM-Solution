@@ -356,6 +356,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested the KRI-Based Impact Units API. The /api/categories/impact-units endpoint returns proper category configurations with all expected units (%, amount, days, count, basis points, score, etc.) for each risk category. Each unit has proper label, example, and description fields. Verified that financial category has %, amount, and basis points units; operational category has %, days, and count units; market category has %, amount, and days units; compliance/reputational category has count, per 1000, and score units; strategic category has %, % of revenue, and score units; and external category has days per year, score, and % units."
 
+  - task: "PDF/Excel Reporting Feature"
+    implemented: true
+    working: false
+    file: "server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented PDF and Excel reporting features with StreamingResponse. Added /reports/pdf and /reports/excel endpoints that generate downloadable reports with risk data in table format. Reports include risk appetite status, enhanced fields, and support filtering by category and status."
+      - working: false
+        agent: "testing"
+        comment: "Attempted to test PDF and Excel reporting features but encountered 404 Not Found errors. The endpoints /api/reports/pdf and /api/reports/excel are defined in server.py but are not accessible. Tried various URL patterns including with and without the /api prefix, but none worked. The report endpoints might not be properly registered with the API router or there might be an issue with the implementation."
+
 frontend:
   - task: "Authentication UI (Login/Register)"
     implemented: true
