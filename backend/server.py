@@ -1316,6 +1316,7 @@ async def generate_excel_report(
                 get_risk_level(risk.get('residual_score', 0)) if risk.get('residual_score') else '',
                 appetite_status.get('label', 'N/A'),
                 risk.get('status', '').replace('_', ' ').title(),
+                risk.get('related_department', ''),
                 risk.get('strategic_goals', ''),
                 risk.get('control_description', ''),
                 risk.get('opportunity_description', ''),
