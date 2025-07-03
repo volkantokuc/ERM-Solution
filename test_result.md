@@ -261,6 +261,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested corrected percentage risk calculation. User's example verified: 25% likelihood × 100,000 impact = 25,000 score. All test cases passed including likelihood updates and residual risk calculations."
 
+  - task: "Enhanced Risk Register with New Strategic Fields"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Enhanced Risk Register with new strategic fields: strategic_goals, control_description, opportunity_description, opportunity_impact, opportunity_likelihood. Updated Risk model and API endpoints to support these new fields."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Enhanced Risk Register with New Strategic Fields. Created a comprehensive test suite that verified all aspects of the new fields: 1) Created a test risk with all new fields (strategic_goals, control_description, opportunity_description, opportunity_impact, opportunity_likelihood) and verified they were properly stored; 2) Retrieved the risk and confirmed all enhanced fields were returned correctly; 3) Updated some fields while leaving others unchanged and verified partial updates work correctly; 4) Confirmed the enhanced fields appear in the risk list API response; 5) Tested validation for opportunity_impact (must be >= 0) and opportunity_likelihood (must be between 0.1 and 100.0); 6) Verified backward compatibility by creating risks without the new fields. All tests passed successfully, confirming that the enhanced risk register implementation fully meets the requirements."
+
   - task: "Updated Risk Calculation Formula"
     implemented: true
     working: true
