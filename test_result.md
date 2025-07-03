@@ -452,7 +452,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Risk Appetite Status API"
+    - "Risk Register with Risk Appetite Status"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
