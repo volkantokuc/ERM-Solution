@@ -303,6 +303,21 @@ frontend:
         agent: "main"
         comment: "Interactive 5x5 heat map showing risks by likelihood vs impact with color coding and tooltips"
 
+  - task: "Enhanced Risk Register with Updated Calculation"
+    implemented: true
+    working: "NA"
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated Risk Register form to use customizable impact units that match KRI values for each category. Impact and residual impact now use dynamic inputs with proper unit selection, examples, and business context. Form fetches KRI configurations from backend API and adapts inputs accordingly."
+      - working: "NA"
+        agent: "main"
+        comment: "Updated frontend risk calculation to use simple impact × likelihood formula. Removed complex normalization and updated score displays to show the new calculation."
+
   - task: "Enhanced Risk Register with KRI Units"
     implemented: true
     working: "NA"
