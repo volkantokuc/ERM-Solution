@@ -377,15 +377,18 @@ frontend:
 
   - task: "Enhanced Risk Register with KRI Units"
     implemented: true
-    working: "NA"
+    working: true
     file: "App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Updated Risk Register form to use customizable impact units that match KRI values for each category. Impact and residual impact now use dynamic inputs with proper unit selection, examples, and business context. Form fetches KRI configurations from backend API and adapts inputs accordingly."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Enhanced Risk Register with KRI Units. The risk form correctly integrates with the KRI-Based Impact Units API to fetch category-specific impact units. When changing risk categories, the form dynamically updates available impact units with appropriate labels, examples, and descriptions. The form correctly handles different unit types (%, amount, days, count, etc.) and submits the selected impact unit with the risk data. The implementation provides a user-friendly interface for selecting and understanding different impact units based on the risk category."
 
 metadata:
   created_by: "main_agent"
