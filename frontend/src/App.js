@@ -746,22 +746,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     await onSave(riskData);
   };
 
-  const normalizeImpact = (impact, unit) => {
-    const normalization = {
-      "%": (x) => Math.min(5, Math.max(1, x / 20)),
-      "amount": (x) => Math.min(5, Math.max(1, x / 1000000)),
-      "days": (x) => Math.min(5, Math.max(1, x / 10)),
-      "count": (x) => Math.min(5, Math.max(1, x / 10)),
-      "basis points": (x) => Math.min(5, Math.max(1, x / 200)),
-      "score": (x) => Math.min(5, Math.max(1, x)),
-      "per 1000": (x) => Math.min(5, Math.max(1, x / 2)),
-      "% of revenue": (x) => Math.min(5, Math.max(1, x / 10)),
-      "days per year": (x) => Math.min(5, Math.max(1, x / 10))
-    };
-    
-    const normalizer = normalization[unit] || ((x) => Math.min(5, Math.max(1, x)));
-    return normalizer(impact);
-  };
+
 
   const inherentScore = formData.likelihood * formData.impact;
   const residualScore = formData.residual_likelihood && formData.residual_impact 
