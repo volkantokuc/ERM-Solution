@@ -398,6 +398,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested Enhanced Risk CRUD operations with Impact Units. Created risks with different category impact units (financial with %, operational with days, market with amount, compliance with count) and verified that the impact_unit field is properly stored and retrieved. Tested risk scoring with different impact units and verified the correct normalization for each unit type. Also verified that updating risks with different impact units correctly recalculates the risk scores. Residual impact and likelihood values are also properly handled with the appropriate unit-based normalization."
 
+  - task: "Aggregate Risk Dashboard Feature"
+    implemented: true
+    working: true
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented dynamic aggregate risk feature for dashboard. Updated backend DashboardStats model to include aggregate_risk_amount field. Enhanced /api/dashboard/stats endpoint to calculate total residual impacts from risks with 'amount' impact units, prioritizing residual impact over inherent impact when both are present. Updated frontend dashboard to display aggregate risk amount in a new stats card with professional formatting and dollar sign icon."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested Aggregate Risk Dashboard Feature. Verified that the /api/dashboard/stats endpoint returns the new aggregate_risk_amount field correctly. Tested with multiple scenarios: no risks (returns 0), risks with different impact units (only 'amount' included), risks with both inherent and residual impacts (uses residual), and risks with only inherent impact (uses inherent). Created comprehensive test cases confirming the aggregate calculation updates correctly when risks are created, updated, or deleted. The feature works as expected with proper prioritization of residual over inherent impact."
+
         agent: "testing"
         comment: "Successfully tested the KRI-Based Impact Units API. The /api/categories/impact-units endpoint returns proper category configurations with all expected units (%, amount, days, count, basis points, score, etc.) for each risk category. Each unit has proper label, example, and description fields. Verified that financial category has %, amount, and basis points units; operational category has %, days, and count units; market category has %, amount, and days units; compliance/reputational category has count, per 1000, and score units; strategic category has %, % of revenue, and score units; and external category has days per year, score, and % units."
 
