@@ -693,12 +693,29 @@ class ERMReportTest(unittest.TestCase):
         """Test reporting endpoints without authentication"""
         print("\n=== Testing Reports without Authentication ===")
         
+        # Determine the correct base URL for reports
+        base_url = None
+        test_urls = [
+            f"{BASE_URL}/reports/pdf",
+            f"{BASE_URL.replace('/api', '')}/reports/pdf"
+        ]
+        
+        headers = {"Authorization": f"Bearer {ERMReportTest.auth_token}"}
+        for url in test_urls:
+            response = requests.get(url, headers=headers)
+            if response.status_code == 200:
+                base_url = url.split("/reports/")[0]
+                break
+        
+        if not base_url:
+            self.skipTest("Could not determine correct base URL for reports")
+        
         # Test PDF report without auth token
-        response = requests.get(f"{BASE_URL}/reports/pdf")
+        response = requests.get(f"{base_url}/reports/pdf")
         self.assertNotEqual(response.status_code, 200, "PDF report without authentication should fail")
         
         # Test Excel report without auth token
-        response = requests.get(f"{BASE_URL}/reports/excel")
+        response = requests.get(f"{base_url}/reports/excel")
         self.assertNotEqual(response.status_code, 200, "Excel report without authentication should fail")
         
         print("Report endpoints correctly require authentication")
