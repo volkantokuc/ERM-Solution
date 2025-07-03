@@ -321,6 +321,7 @@ class Risk(BaseModel):
     opportunity_description: Optional[str] = Field(default=None)  # Description of related opportunities
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)  # Potential positive impact
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage for opportunity
+    related_department: Optional[str] = Field(default=None)  # Customizable related department
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
