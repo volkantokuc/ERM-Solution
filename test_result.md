@@ -470,9 +470,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "PDF/Excel Reporting Feature"
-  stuck_tasks:
-    - "PDF/Excel Reporting Feature"
+    - "All tasks completed"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
