@@ -224,15 +224,18 @@ backend:
 
   - task: "Updated Risk Calculation Formula"
     implemented: true
-    working: "NA"
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Updated risk calculation formula from (likelihood × normalized_impact) ÷ 20 to simple impact × likelihood. Updated both backend calculate_risk_score function and frontend score calculation displays."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the updated risk calculation formula. Verified that inherent_score is now calculated as a simple multiplication of impact × likelihood with no normalization. Tested with multiple examples: (1) likelihood = 25.5%, impact = 15, score = 382.5; (2) likelihood = 50%, impact = 3, score = 150; (3) likelihood = 10.2%, impact = 7.8, score = 79.56. Also verified that updating likelihood or impact correctly recalculates the score, and that residual_score is calculated the same way (residual_likelihood × residual_impact). Confirmed that the calculation works correctly regardless of impact unit (%, amount, days, count, score)."
 
   - task: "KRI-Based Impact Units API"
     implemented: true
