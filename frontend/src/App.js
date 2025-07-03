@@ -2924,7 +2924,7 @@ const DashboardContent = ({ stats, heatmapData }) => {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -2977,6 +2977,26 @@ const DashboardContent = ({ stats, heatmapData }) => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Overdue Actions</p>
               <p className="text-2xl font-bold text-gray-900">{stats.overdue_actions}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-white font-bold text-sm">$</span>
+              </div>
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-500">Aggregate Risk</p>
+              <p className="text-2xl font-bold text-gray-900">
+                ${stats.aggregate_risk_amount.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0
+                })}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">Amount unit risks</p>
             </div>
           </div>
         </div>
