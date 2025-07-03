@@ -167,14 +167,14 @@ class ERMBackendTest(unittest.TestCase):
         print("\n=== Testing Risk Filtering ===")
         
         headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
-        response = requests.get(f"{BASE_URL}/risks?category=technology", headers=headers)
+        response = requests.get(f"{BASE_URL}/risks?category=operational", headers=headers)
         
         self.assertEqual(response.status_code, 200, f"Risk filtering failed: {response.text}")
         filtered_risks = response.json()
         
-        # Verify all returned risks have technology category
+        # Verify all returned risks have operational category
         for risk in filtered_risks:
-            self.assertEqual(risk["category"], "technology", "Non-technology risk in filtered results")
+            self.assertEqual(risk["category"], "operational", "Non-operational risk in filtered results")
         
         # Verify our risk is in the filtered list
         risk_ids = [risk["id"] for risk in filtered_risks]
