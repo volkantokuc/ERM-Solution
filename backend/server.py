@@ -304,6 +304,12 @@ class Risk(BaseModel):
     residual_score: Optional[float] = Field(default=None)
     status: RiskStatus = RiskStatus.ACTIVE
     tags: List[str] = []
+    # New fields for enhanced risk management
+    strategic_goals: Optional[str] = Field(default=None)  # Customizable strategic goals
+    control_description: Optional[str] = Field(default=None)  # Description of controls in place
+    opportunity_description: Optional[str] = Field(default=None)  # Description of related opportunities
+    opportunity_impact: Optional[float] = Field(default=None, ge=0.0)  # Potential positive impact
+    opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage for opportunity
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
