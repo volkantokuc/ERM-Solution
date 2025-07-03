@@ -377,7 +377,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Corrected Risk Calculation Formula"
+    - "Enhanced Risk Heat Map with Residual Support"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
