@@ -685,7 +685,8 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     control_description: risk?.control_description || '',
     opportunity_description: risk?.opportunity_description || '',
     opportunity_impact: risk?.opportunity_impact || '',
-    opportunity_likelihood: risk?.opportunity_likelihood || ''
+    opportunity_likelihood: risk?.opportunity_likelihood || '',
+    related_department: risk?.related_department || ''
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
