@@ -2077,7 +2077,7 @@ const RiskAppetite = () => {
                                   </div>
                                   <div>
                                     <span className="text-gray-500">Out of Tolerance:</span>
-                                    <p className="font-medium text-red-600">> {kri.threshold_red} {kri.unit}</p>
+                                    <p className="font-medium text-red-600">&gt; {kri.threshold_red} {kri.unit}</p>
                                   </div>
                                 </div>
                               </div>
