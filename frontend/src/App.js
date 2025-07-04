@@ -2946,6 +2946,18 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               </div>
             </div>
           )}
+          {viewMode === 'residual_priority' && (
+            <div className="flex items-center space-x-4 text-sm">
+              <div className="flex items-center">
+                <span className="mr-1">🎯</span>
+                <span className="text-gray-600">Controlled (Residual)</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-1">⚠️</span>
+                <span className="text-gray-600">Uncontrolled (Inherent)</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
