@@ -622,10 +622,14 @@ async def get_risks_with_appetite_status(
                 risk_obj.category
             )
         
-        # Prepare response with appetite status
+        # Calculate prioritized appetite status (residual preferred, inherent fallback)
         risk_data = risk_obj.dict()
+        priority_appetite_status = calculate_priority_risk_appetite_status(risk_data)
+        
+        # Prepare response with appetite status
         risk_data["inherent_appetite_status"] = inherent_appetite_status
         risk_data["residual_appetite_status"] = residual_appetite_status
+        risk_data["priority_appetite_status"] = priority_appetite_status
         
         risks_with_status.append(risk_data)
     
