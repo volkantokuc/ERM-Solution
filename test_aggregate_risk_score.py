@@ -172,9 +172,9 @@ class TestAggregateRiskScore(unittest.TestCase):
         print(f"Final aggregate risk score: {final_score}")
         
         # Calculate expected change in aggregate score
-        # Risk 2 now uses inherent_score (40) instead of residual_score (8)
-        # Change = inherent_score - residual_score = 40 - 8 = 32
-        expected_change = expected_inherent_score_2 - expected_residual_score_2
+        # Risk 2 now uses residual_score (2) instead of previous residual_score (8)
+        # Change = new_residual_score - old_residual_score = 2 - 8 = -6
+        expected_change = expected_new_residual - expected_residual_score_2
         expected_final_score = updated_score + expected_change
         
         # Verify the change in aggregate score
