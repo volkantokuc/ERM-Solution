@@ -3036,8 +3036,30 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
           </div>
           
+          {/* Risk Appetite Zone Indicators */}
+          {showAppetiteOverlay && (
+            <div className="flex items-center space-x-4 text-xs">
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-green-500 bg-green-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">On Target</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-yellow-500 bg-yellow-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">Within Tolerance</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-orange-500 bg-orange-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">Out of Tolerance</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-red-500 bg-red-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">Critical</span>
+              </div>
+            </div>
+          )}
+          
           {/* Risk Type Indicators */}
-          {viewMode === 'both' && (
+          {viewMode === 'both' && !showAppetiteOverlay && (
             <div className="flex items-center space-x-4 text-sm">
               <div className="flex items-center">
                 <span className="mr-1">⚠️</span>
@@ -3049,7 +3071,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               </div>
             </div>
           )}
-          {viewMode === 'residual_priority' && (
+          {viewMode === 'residual_priority' && !showAppetiteOverlay && (
             <div className="flex items-center space-x-4 text-sm">
               <div className="flex items-center">
                 <span className="mr-1">🎯</span>
