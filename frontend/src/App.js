@@ -1604,7 +1604,7 @@ const RiskRegister = () => {
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${inherentRisk.color}`}>
                           {inherentRisk.level} Risk
                         </span>
-                        {getAppetiteStatusBadge(risk.inherent_appetite_status)}
+                        {getAppetiteStatusBadge(risk.priority_appetite_status)}
                         <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium capitalize">
                           {risk.status.replace('_', ' ')}
                         </span>
