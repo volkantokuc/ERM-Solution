@@ -866,17 +866,27 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
                          isinstance(a["due_date"], datetime) and a["due_date"] < current_time and 
                          a.get("status") != ActionStatus.COMPLETED.value)
     
-    # Calculate aggregate risk score (sum of residual or inherent scores for "amount" unit risks only)
-    aggregate_risk_score = 0.0
+    # Calculate aggregate risk score by currency
+    aggregate_by_currency = {
+        "amount_usd": 0.0,
+        "amount_eur": 0.0, 
+        "amount_tl": 0.0,
+        "amount_rub": 0.0,
+        "amount": 0.0  # Generic amount
+    }
+    
     for risk in risks:
         impact_unit = risk.get("impact_unit", "")
-        # Include only amount-based currencies (USD, EUR, TL, RUB)
-        if impact_unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]:
+        # Include only amount-based currencies
+        if impact_unit in aggregate_by_currency:
             # Prioritize residual score if available, otherwise use inherent score
             if risk.get("residual_score") is not None:
-                aggregate_risk_score += float(risk.get("residual_score", 0))
+                aggregate_by_currency[impact_unit] += float(risk.get("residual_score", 0))
             else:
-                aggregate_risk_score += float(risk.get("inherent_score", 0))
+                aggregate_by_currency[impact_unit] += float(risk.get("inherent_score", 0))
+    
+    # Calculate total aggregate (for backward compatibility)
+    aggregate_risk_score = sum(aggregate_by_currency.values())
     
     return DashboardStats(
         total_risks=total_risks,
