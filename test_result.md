@@ -253,6 +253,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "Successfully tested Enhanced Risk Register with Related Department Field. Created test risk with related_department field set to 'Information Technology' and verified proper storage. Retrieved risk and confirmed field returned correctly. Updated field to 'Finance Department' and verified successful update. Confirmed field appears in both risk list API and risks-with-appetite-status API responses. Verified field included in Excel reports. Tested backward compatibility with risks created without related_department field."
+      - working: true
+        agent: "testing"
+        comment: "Conducted comprehensive testing of the related_department field functionality. Created test risks with various department values including 'Information Technology', 'Finance & Accounting' (with special characters), and a very long department name. All tests passed successfully. Verified that risks can be created both with and without the related_department field. Tested updating risks to add or change department values. Confirmed the field appears correctly in all relevant API endpoints including risk list, risks-with-appetite-status, and Excel reports. Also verified the department breakdown endpoint works correctly, grouping risks by department and calculating percentages accurately."
 
   - task: "PDF/Excel Reporting Feature for Risk Register"
     implemented: true
