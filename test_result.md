@@ -430,7 +430,7 @@ backend:
         agent: "testing"
         comment: "Successfully tested the updated Aggregate Risk Score functionality with amount unit filtering. Verified that the dashboard stats endpoint now correctly returns the aggregate_risk_score field and only includes risks with amount-based impact units (amount, amount_usd, amount_eur, amount_tl, amount_rub) in the calculation. Created test risks with different impact units and confirmed that only amount-based units are included in the aggregate. Also verified that residual scores are prioritized over inherent scores when both exist, and that the aggregate updates correctly when risks are created, updated, or deleted."
 
-  - task: "Updated Aggregate Risk Score Feature"
+  - task: "Updated Aggregate Risk Score with Amount Units and Department Breakdown"
     implemented: true
     working: true
     file: "server.py, App.js"
@@ -440,10 +440,10 @@ backend:
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Updated aggregate risk feature to calculate based on residual scores instead of impact amounts. Modified backend DashboardStats model from aggregate_risk_amount to aggregate_risk_score. Enhanced calculation to prioritize residual_score over inherent_score for all risks (not just amount unit risks). Updated frontend display to show 'Aggregate Risk Score' with sigma (Σ) icon, purple color scheme, and proper decimal formatting for risk scores."
+        comment: "Modified aggregate risk score calculation to only include risks with amount impact units (amount, amount_usd, amount_eur, amount_tl, amount_rub) and added visual department breakdown component. Created new /api/dashboard/department-breakdown endpoint that groups amount unit risks by related_department and calculates percentages. Updated frontend to display comprehensive department breakdown with progress bars, risk counts, and detailed risk information."
       - working: true
         agent: "testing"
-        comment: "Successfully tested Updated Aggregate Risk Score functionality. Verified that the dashboard stats endpoint now correctly returns the aggregate_risk_score field which sums all risk scores (prioritizing residual over inherent when both exist). Confirmed that ALL risks contribute to the aggregate regardless of impact unit type (not just amount unit risks like before). Tested that the aggregate updates correctly when risk scores change through likelihood/impact/residual value updates. Created comprehensive test cases confirming proper score calculation and aggregation logic."
+        comment: "Successfully tested Updated Aggregate Risk Score with Amount Units and Department Breakdown. Verified that the dashboard stats endpoint now correctly filters to only include amount-based impact units in aggregate_risk_score calculation. Tested the new /api/dashboard/department-breakdown endpoint and confirmed it correctly groups risks by department, calculates percentages accurately, and handles risks with no department as 'Unassigned'. All amount-based currency units (USD, EUR, TL, RUB) are properly included in calculations. Both endpoints prioritize residual scores over inherent scores when both exist."
 
         agent: "testing"
         comment: "Successfully tested the KRI-Based Impact Units API. The /api/categories/impact-units endpoint returns proper category configurations with all expected units (%, amount, days, count, basis points, score, etc.) for each risk category. Each unit has proper label, example, and description fields. Verified that financial category has %, amount, and basis points units; operational category has %, days, and count units; market category has %, amount, and days units; compliance/reputational category has count, per 1000, and score units; strategic category has %, % of revenue, and score units; and external category has days per year, score, and % units."
