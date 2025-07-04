@@ -2878,11 +2878,23 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                           {cell.risks.filter(r => r.type === 'inherent').length} inherent, {cell.risks.filter(r => r.type === 'residual').length} residual
                         </div>
                       )}
+                      {viewMode === 'residual_priority' && cell.risks.length > 0 && (
+                        <div className="mt-1 text-gray-300">
+                          {cell.risks.filter(r => r.type === 'residual').length} residual, {cell.risks.filter(r => r.type === 'inherent').length} inherent
+                        </div>
+                      )}
                       {cell.risks.length > 0 && (
                         <div className="mt-1 border-t border-gray-600 pt-1">
                           {cell.risks.slice(0, 3).map(risk => (
                             <div key={risk.id} className="truncate max-w-48">
-                              {risk.type === 'residual' ? '🔄 ' : '⚠️ '}{risk.title}
+                              {viewMode === 'residual_priority' ? 
+                                (risk.type === 'residual' ? '🎯 ' : '⚠️ ') : 
+                                (risk.type === 'residual' ? '🔄 ' : '⚠️ ')
+                              }
+                              {risk.title}
+                              {viewMode === 'residual_priority' && risk.type === 'residual' && (
+                                <span className="text-green-300 ml-1">(Controlled)</span>
+                              )}
                             </div>
                           ))}
                           {cell.risks.length > 3 && (
