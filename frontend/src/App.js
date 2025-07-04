@@ -2804,6 +2804,16 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           {/* View Mode Toggle */}
           <div className="flex bg-gray-100 rounded-lg p-1">
             <button
+              onClick={() => setViewMode('residual_priority')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'residual_priority' 
+                  ? 'bg-purple-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Current
+            </button>
+            <button
               onClick={() => setViewMode('inherent')}
               className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                 viewMode === 'inherent' 
@@ -2827,7 +2837,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               onClick={() => setViewMode('both')}
               className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                 viewMode === 'both' 
-                  ? 'bg-purple-600 text-white' 
+                  ? 'bg-orange-600 text-white' 
                   : 'text-gray-700 hover:bg-gray-200'
               }`}
             >
