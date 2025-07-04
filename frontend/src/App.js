@@ -2984,19 +2984,19 @@ const DashboardContent = ({ stats, heatmapData }) => {
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-bold text-sm">$</span>
+              <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
+                <span className="text-white font-bold text-sm">Σ</span>
               </div>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Aggregate Risk</p>
+              <p className="text-sm font-medium text-gray-500">Aggregate Risk Score</p>
               <p className="text-2xl font-bold text-gray-900">
-                ${stats.aggregate_risk_amount ? stats.aggregate_risk_amount.toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0
-                }) : '0'}
+                {stats.aggregate_risk_score ? stats.aggregate_risk_score.toLocaleString('en-US', {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1
+                }) : '0.0'}
               </p>
-              <p className="text-xs text-gray-400 mt-1">Multi-currency amount risks</p>
+              <p className="text-xs text-gray-400 mt-1">Total residual risk scores</p>
             </div>
           </div>
         </div>
