@@ -3060,7 +3060,8 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               </div>
             ))}
           </div>
-  
+        </div>
+      </div>
 
       {/* Department Risk Breakdown */}
       {departmentBreakdown && (
