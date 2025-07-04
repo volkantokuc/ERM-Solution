@@ -2669,12 +2669,14 @@ const Dashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const [statsResponse, heatmapResponse] = await Promise.all([
+      const [statsResponse, heatmapResponse, departmentResponse] = await Promise.all([
         axios.get(`${API}/dashboard/stats`),
-        axios.get(`${API}/dashboard/heatmap`)
+        axios.get(`${API}/dashboard/heatmap`),
+        axios.get(`${API}/dashboard/department-breakdown`)
       ]);
       setStats(statsResponse.data);
       setHeatmapData(heatmapResponse.data.risks);
+      setDepartmentBreakdown(departmentResponse.data);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     }
