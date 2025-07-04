@@ -412,6 +412,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "Successfully tested the updated aggregate risk score functionality. Verified that the dashboard stats endpoint now returns aggregate_risk_score instead of aggregate_risk_amount. Created comprehensive tests to verify that the aggregate calculation correctly prioritizes residual scores over inherent scores when both are present, and that all risks contribute to the aggregate regardless of impact unit. Also verified that the aggregate updates correctly when risk scores change (when likelihood/impact/residual values are updated)."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the updated Aggregate Risk Score functionality with amount unit filtering. Verified that the dashboard stats endpoint now correctly returns the aggregate_risk_score field and only includes risks with amount-based impact units (amount, amount_usd, amount_eur, amount_tl, amount_rub) in the calculation. Created test risks with different impact units and confirmed that only amount-based units are included in the aggregate. Also verified that residual scores are prioritized over inherent scores when both exist, and that the aggregate updates correctly when risks are created, updated, or deleted."
 
   - task: "Updated Aggregate Risk Score Feature"
     implemented: true
