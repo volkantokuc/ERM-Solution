@@ -545,7 +545,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Related Department Field for Risk Register"
+    - "Multi-Currency Amount Impact Units"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
