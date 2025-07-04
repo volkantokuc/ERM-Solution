@@ -1757,9 +1757,9 @@ class ERMBackendTest(unittest.TestCase):
         response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
         self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
         final_stats = response.json()
-        final_aggregate = final_stats["aggregate_risk_amount"]
+        final_aggregate = final_stats["aggregate_risk_score"]
         
-        print(f"Final aggregate risk amount: {final_aggregate}")
+        print(f"Final aggregate risk score: {final_aggregate}")
         
         # Calculate expected final aggregate
         # Initial aggregate + Risk 1 (100000) + Risk 3 updated residual (75000) - Risk 3 original residual (50000)
