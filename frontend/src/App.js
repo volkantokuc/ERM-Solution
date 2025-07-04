@@ -907,13 +907,32 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                 />
                 
                 {/* KRI Context Information */}
-                {availableKRIs.find(kri => kri.unit === formData.impact_unit) && (
-                  <div className="text-xs text-gray-500 bg-blue-50 p-2 rounded">
-                    <strong>Example:</strong> {availableKRIs.find(kri => kri.unit === formData.impact_unit)?.example} {formData.impact_unit}
-                    <br />
-                    <strong>Use for:</strong> {availableKRIs.find(kri => kri.unit === formData.impact_unit)?.description}
-                  </div>
-                )}
+                {(() => {
+                  const allUnits = {
+                    "%": { example: "15.5", description: "Percentage values for ratios, efficiency, success rates" },
+                    "amount": { example: "100000", description: "Generic monetary amounts" },
+                    "amount_usd": { example: "500000", description: "US Dollar amounts for revenue loss, cost impact" },
+                    "amount_eur": { example: "450000", description: "Euro amounts for revenue loss, cost impact" },
+                    "amount_tl": { example: "15000000", description: "Turkish Lira amounts for revenue loss, cost impact" },
+                    "amount_rub": { example: "45000000", description: "Russian Ruble amounts for revenue loss, cost impact" },
+                    "count": { example: "12", description: "Countable items like violations, incidents, errors" },
+                    "days": { example: "3.5", description: "Time periods for downtime, recovery, delays" },
+                    "basis points": { example: "75", description: "Financial measurements, margin impact, cost of risk" },
+                    "score": { example: "78", description: "Rating scales, reputation scores, performance indices" },
+                    "per 1000": { example: "4.5", description: "Rate measurements per 1000 units (customers, transactions)" },
+                    "% of revenue": { example: "12", description: "Percentage of total revenue for investment impact" },
+                    "days per year": { example: "4", description: "Annual frequency measurements for disruptions" }
+                  };
+                  
+                  const unitInfo = allUnits[formData.impact_unit];
+                  return unitInfo ? (
+                    <div className="text-xs text-gray-500 bg-blue-50 p-2 rounded">
+                      <strong>Example:</strong> {unitInfo.example} {formData.impact_unit}
+                      <br />
+                      <strong>Use for:</strong> {unitInfo.description}
+                    </div>
+                  ) : null;
+                })()}
               </div>
             </div>
             
