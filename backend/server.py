@@ -1158,6 +1158,16 @@ def calculate_risk_appetite_status(risk_score: float, risk_category: str) -> dic
             "description": "Risk level is critically high and requires urgent intervention"
         }
 
+def calculate_priority_risk_appetite_status(risk_data: dict) -> dict:
+    """Calculate risk appetite status prioritizing residual score over inherent score"""
+    # Use residual score if available, otherwise use inherent score
+    if (risk_data.get('residual_likelihood') and 
+        risk_data.get('residual_impact') and 
+        risk_data.get('residual_score')):
+        return calculate_risk_appetite_status(risk_data['residual_score'], risk_data['category'])
+    else:
+        return calculate_risk_appetite_status(risk_data['inherent_score'], risk_data['category'])
+
 # Test route
 @api_router.get("/")
 async def root():
