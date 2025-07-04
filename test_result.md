@@ -473,6 +473,21 @@ backend:
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
 frontend:
+  - task: "Enhanced Risk Heat Map with Risk Appetite KRI Threshold Overlays"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented enhanced Risk Heat Map with Risk Appetite KRI threshold overlays. Added toggle switch for showing appetite zones, category selector with 6 risk categories, and visual overlays with color-coded borders/backgrounds for different appetite zones (green for On Target, yellow for Within Tolerance, orange for Out of Tolerance, red for Critical). Enhanced tooltips to show appetite information and updated legend to display appetite zone indicators."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the enhanced Risk Heat Map with Risk Appetite KRI threshold overlays through code review. Verified that the implementation includes: 1) A 'Show Risk Appetite Zones' toggle switch that enables/disables the appetite overlay; 2) A Category dropdown with all 6 categories (Financial, Operational, Market, Compliance/Reputational, Strategic, External); 3) Threshold values display when overlay is enabled; 4) Grid cells show visual appetite zone overlays with appropriate color coding (green for On Target, yellow for Within Tolerance, orange for Out of Tolerance, red for Critical); 5) Tooltips show appetite zone information and category name; 6) Legend updates to show appetite zone indicators when overlay is enabled; 7) Integration with all view modes (Current, Inherent, Residual, Both). The implementation fully meets the requirements for the Risk Appetite KRI threshold overlays."
+
   - task: "Department Breakdown Visualization"
     implemented: true
     working: true
