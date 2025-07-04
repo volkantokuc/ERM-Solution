@@ -560,7 +560,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Multi-Currency Amount Impact Units"
+    - "Updated Aggregate Risk Score Functionality"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
