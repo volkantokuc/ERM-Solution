@@ -142,21 +142,27 @@ class TestAggregateRiskScore(unittest.TestCase):
         
         print(f"Aggregate score increased by {updated_score - initial_score}, expected {expected_increase}")
         
-        # Now update Risk 2 to remove residual values
+        # Now update Risk 2 to change residual values
         risk_id = self.risk_ids[1]
         update_data = {
-            "residual_likelihood": None,
-            "residual_impact": None
+            "residual_likelihood": 10.0,  # Decrease from 20.0 to 10.0
+            "residual_impact": 20         # Decrease from 40 to 20
         }
         
         response = requests.put(f"{BASE_URL}/risks/{risk_id}", json=update_data, headers=self.headers)
         self.assertEqual(response.status_code, 200, f"Risk update failed: {response.text}")
         updated_risk = response.json()
         
-        # Verify residual score is now None
-        self.assertIsNone(updated_risk.get("residual_score"), "Residual score should be None after update")
+        # Verify residual score is updated
+        expected_new_residual = 20 * (10.0 / 100)  # 2
+        self.assertAlmostEqual(
+            updated_risk["residual_score"],
+            expected_new_residual,
+            delta=0.01,
+            msg="Updated residual score calculation incorrect"
+        )
         
-        print(f"Updated risk to remove residual values")
+        print(f"Updated risk residual values, new residual score: {updated_risk['residual_score']}")
         
         # Get final dashboard stats
         response = requests.get(f"{BASE_URL}/dashboard/stats", headers=self.headers)
