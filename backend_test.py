@@ -1779,10 +1779,10 @@ class ERMBackendTest(unittest.TestCase):
         response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
         self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
         cleanup_stats = response.json()
-        cleanup_aggregate = cleanup_stats["aggregate_risk_amount"]
+        cleanup_aggregate = cleanup_stats["aggregate_risk_score"]
         
         self.assertEqual(cleanup_aggregate, initial_aggregate, 
-                         f"Aggregate risk amount not restored after cleanup. Expected {initial_aggregate}, got {cleanup_aggregate}")
+                         f"Aggregate risk score not restored after cleanup. Expected {initial_aggregate}, got {cleanup_aggregate}")
         
         print("Aggregate risk calculation functionality verified successfully")
 
