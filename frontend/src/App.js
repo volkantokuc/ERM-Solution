@@ -2950,8 +2950,9 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                 <div
                   key={index}
                   className={`${getRiskLevelColor(cell.level)} ${cell.level === 'high' ? 'bg-opacity-80' : cell.level === 'medium' ? 'bg-opacity-60' : 'bg-opacity-40'} 
-                            border border-gray-300 flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
-                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)`}
+                            ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
+                            flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
+                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
                 >
                   {cell.count > 0 && (
                     <span className="bg-black bg-opacity-50 rounded-full w-6 h-6 flex items-center justify-center text-xs">
