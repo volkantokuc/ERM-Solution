@@ -2999,7 +2999,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                   maximumFractionDigits: 1
                 }) : '0.0'}
               </p>
-              <p className="text-xs text-gray-400 mt-1">Total residual risk scores</p>
+              <p className="text-xs text-gray-400 mt-1">Amount unit risk scores</p>
             </div>
           </div>
         </div>
