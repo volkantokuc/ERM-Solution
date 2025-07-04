@@ -3152,7 +3152,10 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       {departmentBreakdown && (
         <div className="mb-8">
           <div className="bg-white p-6 rounded-lg shadow-md">
-            <h3 className="text-lg font-semibold mb-4">Risk Score Breakdown by Department</h3>
+            <h3 className="text-lg font-semibold mb-2">Risk Score Breakdown by Department</h3>
+            <p className="text-xs text-gray-500 mb-4">
+              Data sourced from Risk Register using "Related Department" field
+            </p>
             <p className="text-sm text-gray-600 mb-4">
               Total Aggregate Score: <span className="font-bold text-purple-600">{departmentBreakdown.total_aggregate_score.toFixed(1)}</span> 
               {" "}({departmentBreakdown.department_count} departments)
