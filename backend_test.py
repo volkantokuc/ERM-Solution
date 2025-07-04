@@ -1727,9 +1727,9 @@ class ERMBackendTest(unittest.TestCase):
         response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
         self.assertEqual(response.status_code, 200, f"Dashboard stats failed: {response.text}")
         updated_stats = response.json()
-        updated_aggregate = updated_stats["aggregate_risk_amount"]
+        updated_aggregate = updated_stats["aggregate_risk_score"]
         
-        print(f"Updated aggregate risk amount: {updated_aggregate}")
+        print(f"Updated aggregate risk score: {updated_aggregate}")
         
         # Calculate expected increase in aggregate risk amount
         # Risk 1 (amount): 100000
