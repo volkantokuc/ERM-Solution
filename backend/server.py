@@ -898,7 +898,8 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
         risks_by_status=risks_by_status,
         overdue_actions=overdue_actions,
         total_actions=len(actions),
-        aggregate_risk_score=aggregate_risk_score
+        aggregate_risk_score=aggregate_risk_score,
+        aggregate_by_currency=aggregate_by_currency
     )
 
 @api_router.get("/dashboard/heatmap")
