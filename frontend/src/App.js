@@ -3145,6 +3145,73 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         </div>
       )}
 
+      {/* Department Risk Breakdown */}
+      {departmentBreakdown && (
+        <div className="mb-8">
+          <div className="bg-white p-6 rounded-lg shadow-md">
+            <h3 className="text-lg font-semibold mb-4">Risk Score Breakdown by Department</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Total Aggregate Score: <span className="font-bold text-purple-600">{departmentBreakdown.total_aggregate_score.toFixed(1)}</span> 
+              {" "}({departmentBreakdown.department_count} departments)
+            </p>
+            
+            {departmentBreakdown.departments.length > 0 ? (
+              <div className="space-y-4">
+                {departmentBreakdown.departments.map((dept, index) => (
+                  <div key={dept.department} className="border-l-4 border-purple-500 pl-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center">
+                        <h4 className="font-medium text-gray-900">{dept.department}</h4>
+                        <span className="ml-2 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
+                          {dept.risk_count} risks
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-lg">{dept.total_score.toFixed(1)}</div>
+                        <div className="text-sm text-gray-500">{dept.percentage}%</div>
+                      </div>
+                    </div>
+                    
+                    {/* Progress bar */}
+                    <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                      <div 
+                        className="bg-purple-600 h-2 rounded-full" 
+                        style={{ width: `${dept.percentage}%` }}
+                      ></div>
+                    </div>
+                    
+                    {/* Risk details */}
+                    <div className="text-xs text-gray-600">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
+                        {dept.risks.slice(0, 6).map((risk) => (
+                          <div key={risk.id} className="bg-gray-50 p-2 rounded">
+                            <div className="font-medium truncate">{risk.title}</div>
+                            <div className="text-xs text-gray-500">
+                              {risk.category} • Score: {risk.score.toFixed(1)} • {risk.impact_unit}
+                            </div>
+                          </div>
+                        ))}
+                        {dept.risks.length > 6 && (
+                          <div className="bg-gray-50 p-2 rounded flex items-center justify-center text-gray-500">
+                            +{dept.risks.length - 6} more
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <div className="text-4xl mb-2">📊</div>
+                <p>No amount-based risks with departments found</p>
+                <p className="text-sm">Add risks with amount impact units and assign departments to see breakdown</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Heat Map */}
       <HeatMap />
     </main>
