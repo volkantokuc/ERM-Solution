@@ -3144,14 +3144,42 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               </div>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Aggregate Risk Score</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {stats.aggregate_risk_score ? stats.aggregate_risk_score.toLocaleString('en-US', {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1
-                }) : '0.0'}
-              </p>
-              <p className="text-xs text-gray-400 mt-1">Amount unit risk scores</p>
+              <p className="text-sm font-medium text-gray-500">Aggregate Risk Score by Currency</p>
+              <div className="space-y-1">
+                {stats.aggregate_by_currency && Object.entries(stats.aggregate_by_currency).map(([currency, amount]) => {
+                  if (amount > 0) {
+                    const currencySymbols = {
+                      'amount_usd': '$',
+                      'amount_eur': '€',
+                      'amount_tl': '₺',
+                      'amount_rub': '₽',
+                      'amount': ''
+                    };
+                    const currencyNames = {
+                      'amount_usd': 'USD',
+                      'amount_eur': 'EUR', 
+                      'amount_tl': 'TL',
+                      'amount_rub': 'RUB',
+                      'amount': 'Generic'
+                    };
+                    return (
+                      <div key={currency} className="flex items-center space-x-1">
+                        <span className="text-lg font-bold text-gray-900">
+                          {currencySymbols[currency]}{amount.toLocaleString('en-US', {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0
+                          })} {currencyNames[currency]}
+                        </span>
+                      </div>
+                    );
+                  }
+                  return null;
+                }).filter(Boolean)}
+                {(!stats.aggregate_by_currency || Object.values(stats.aggregate_by_currency).every(amount => amount === 0)) && (
+                  <p className="text-lg font-bold text-gray-900">No amount-based risks</p>
+                )}
+              </div>
+              <p className="text-xs text-gray-400 mt-1">Amount unit risk scores by currency</p>
             </div>
           </div>
         </div>
