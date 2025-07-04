@@ -922,6 +922,65 @@ async def get_heatmap_data(current_user: dict = Depends(verify_token)):
     
     return {"risks": heatmap_data}
 
+@api_router.get("/dashboard/department-breakdown")
+async def get_department_breakdown(current_user: dict = Depends(verify_token)):
+    """Get risk score breakdown by department for amount unit risks"""
+    risks = await db.risks.find().to_list(1000)
+    
+    department_breakdown = {}
+    total_score = 0.0
+    
+    for risk in risks:
+        impact_unit = risk.get("impact_unit", "")
+        # Include only amount-based currencies
+        if impact_unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]:
+            # Get department (fallback to "Unassigned" if not specified)
+            department = risk.get("related_department", "Unassigned")
+            
+            # Calculate score (prioritize residual over inherent)
+            if risk.get("residual_score") is not None:
+                score = float(risk.get("residual_score", 0))
+            else:
+                score = float(risk.get("inherent_score", 0))
+            
+            # Initialize department if not exists
+            if department not in department_breakdown:
+                department_breakdown[department] = {
+                    "department": department,
+                    "total_score": 0.0,
+                    "risk_count": 0,
+                    "risks": []
+                }
+            
+            # Add to department totals
+            department_breakdown[department]["total_score"] += score
+            department_breakdown[department]["risk_count"] += 1
+            department_breakdown[department]["risks"].append({
+                "id": risk["id"],
+                "title": risk["title"],
+                "category": risk["category"],
+                "score": score,
+                "impact_unit": impact_unit
+            })
+            
+            total_score += score
+    
+    # Convert to list and add percentages
+    breakdown_list = []
+    for dept_data in department_breakdown.values():
+        percentage = (dept_data["total_score"] / total_score * 100) if total_score > 0 else 0
+        dept_data["percentage"] = round(percentage, 1)
+        breakdown_list.append(dept_data)
+    
+    # Sort by total score descending
+    breakdown_list.sort(key=lambda x: x["total_score"], reverse=True)
+    
+    return {
+        "total_aggregate_score": total_score,
+        "departments": breakdown_list,
+        "department_count": len(breakdown_list)
+    }
+
 # System status route
 @api_router.get("/system/status")
 async def get_system_status():
