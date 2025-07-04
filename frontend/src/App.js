@@ -2704,14 +2704,43 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
   };
 
   const HeatMap = () => {
-    const [viewMode, setViewMode] = useState('inherent'); // 'inherent', 'residual', 'both'
+    const [viewMode, setViewMode] = useState('residual_priority'); // 'inherent', 'residual', 'both', 'residual_priority'
     
-    // Filter heat map data based on view mode
-    const filteredHeatmapData = heatmapData.filter(risk => {
-      if (viewMode === 'inherent') return risk.type === 'inherent';
-      if (viewMode === 'residual') return risk.type === 'residual';
-      return true; // 'both' shows all
-    });
+    // Process heat map data based on view mode
+    const getProcessedHeatmapData = () => {
+      if (viewMode === 'inherent') {
+        return heatmapData.filter(risk => risk.type === 'inherent');
+      }
+      if (viewMode === 'residual') {
+        return heatmapData.filter(risk => risk.type === 'residual');
+      }
+      if (viewMode === 'both') {
+        return heatmapData; // Show all inherent and residual
+      }
+      
+      // 'residual_priority' mode: Show residual when available, otherwise inherent
+      const riskMap = new Map();
+      
+      // First, add all inherent risks
+      heatmapData.filter(risk => risk.type === 'inherent').forEach(risk => {
+        riskMap.set(risk.id, risk);
+      });
+      
+      // Then, overwrite with residual risks where available
+      heatmapData.filter(risk => risk.type === 'residual').forEach(risk => {
+        const originalId = risk.original_id || risk.id.replace('_residual', '');
+        riskMap.set(originalId, {
+          ...risk,
+          id: originalId, // Use original ID for consistency
+          title: risk.title.replace(' (Residual)', ''), // Clean title
+          type: 'residual'
+        });
+      });
+      
+      return Array.from(riskMap.values());
+    };
+    
+    const filteredHeatmapData = getProcessedHeatmapData();
     
     // Create 5x5 grid for heat map with percentage-based likelihood
     const grid = [];
