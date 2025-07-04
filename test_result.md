@@ -617,6 +617,37 @@ test_plan:
   test_all: false
   test_priority: "high_first"
 
+backend:
+  - task: "Priority Risk Appetite Status"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented priority_appetite_status field in /api/risks-with-appetite-status endpoint that prioritizes residual scores over inherent scores for risk appetite calculations."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Priority Risk Appetite Status feature. Verified that the /api/risks-with-appetite-status endpoint now returns a priority_appetite_status field that correctly prioritizes residual scores over inherent scores for risk appetite calculations. Created test risks with both inherent and residual scores and confirmed that when residual scores are available, priority_appetite_status matches residual_appetite_status; when only inherent scores are available, priority_appetite_status matches inherent_appetite_status. The implementation fully meets the requirements."
+
+  - task: "Aggregate Risk Score by Currency"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated dashboard stats endpoint to include aggregate_by_currency field with separate totals for each currency (amount_usd, amount_eur, amount_tl, amount_rub, amount)."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Aggregate Risk Score by Currency feature. Verified that the /api/dashboard/stats endpoint now returns an aggregate_by_currency field with separate totals for each currency type (amount_usd, amount_eur, amount_tl, amount_rub, amount). Created test risks with different currencies and confirmed that each currency's aggregate is calculated correctly. Also verified that the calculation prioritizes residual scores over inherent scores when both are available, and that non-amount units (like percentage) are correctly excluded from the currency aggregation. The implementation fully meets the requirements."
+
 metadata:
   created_by: "main_agent"
   version: "1.1"
