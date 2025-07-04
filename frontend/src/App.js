@@ -2077,8 +2077,6 @@ const RiskAppetite = () => {
                                   </div>
                                 </div>
                               </div>
-                                </div>
-                              </div>
                             </div>
                           )}
                         </div>
