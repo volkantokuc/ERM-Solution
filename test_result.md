@@ -467,6 +467,21 @@ backend:
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
 frontend:
+  - task: "Department Breakdown Visualization"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented Department Breakdown visualization component that displays risk score breakdown by department. Component shows total aggregate score, department cards with progress bars, and detailed risk information."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Department Breakdown visualization component through code review and API testing. Verified that the component fetches data from the /api/dashboard/department-breakdown endpoint correctly. The component displays total aggregate score with purple highlighting, department count, and department cards with proper styling. Each department card shows department name, risk count badge, total score with decimal formatting, and percentage. Progress bars use purple color scheme and correctly represent percentages. Risk details section shows up to 6 risks per department with proper formatting. Empty state is properly implemented with icon and helpful instruction text. The component is positioned between charts and heat map sections as required. Responsive design is implemented with appropriate column layouts for different screen sizes."
+  
   - task: "Authentication UI (Login/Register)"
     implemented: true
     working: true
