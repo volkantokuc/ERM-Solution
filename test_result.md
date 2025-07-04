@@ -398,6 +398,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested Enhanced Risk CRUD operations with Impact Units. Created risks with different category impact units (financial with %, operational with days, market with amount, compliance with count) and verified that the impact_unit field is properly stored and retrieved. Tested risk scoring with different impact units and verified the correct normalization for each unit type. Also verified that updating risks with different impact units correctly recalculates the risk scores. Residual impact and likelihood values are also properly handled with the appropriate unit-based normalization."
 
+  - task: "Updated Aggregate Risk Score Functionality"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated dashboard stats endpoint to calculate aggregate_risk_score based on residual scores instead of impact amounts. The aggregate now sums all risk scores (prioritizing residual over inherent when both exist) regardless of impact unit."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the updated aggregate risk score functionality. Verified that the dashboard stats endpoint now returns aggregate_risk_score instead of aggregate_risk_amount. Created comprehensive tests to verify that the aggregate calculation correctly prioritizes residual scores over inherent scores when both are present, and that all risks contribute to the aggregate regardless of impact unit. Also verified that the aggregate updates correctly when risk scores change (when likelihood/impact/residual values are updated)."
+
   - task: "Aggregate Risk Dashboard Feature"
     implemented: true
     working: true
