@@ -2843,6 +2843,56 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             <p className="text-sm text-gray-600">{getViewModeDescription()}</p>
           </div>
           
+        {/* Risk Appetite Overlay Controls */}
+        <div className="flex justify-between items-center mb-4 bg-gray-50 p-3 rounded-lg">
+          <div className="flex items-center space-x-4">
+            <label className="flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showAppetiteOverlay}
+                onChange={(e) => setShowAppetiteOverlay(e.target.checked)}
+                className="sr-only"
+              />
+              <div className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors focus:outline-none ${
+                showAppetiteOverlay ? 'bg-blue-600' : 'bg-gray-200'
+              }`}>
+                <span className={`inline-block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
+                  showAppetiteOverlay ? 'translate-x-6' : 'translate-x-1'
+                }`} />
+              </div>
+              <span className="ml-3 text-sm font-medium text-gray-700">Show Risk Appetite Zones</span>
+            </label>
+            
+            {showAppetiteOverlay && (
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-gray-600">Category:</span>
+                <select
+                  value={selectedAppetiteCategory}
+                  onChange={(e) => setSelectedAppetiteCategory(e.target.value)}
+                  className="px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="financial">Financial</option>
+                  <option value="operational">Operational</option>
+                  <option value="market">Market</option>
+                  <option value="compliance_reputational">Compliance/Reputational</option>
+                  <option value="strategic">Strategic</option>
+                  <option value="external">External</option>
+                </select>
+              </div>
+            )}
+          </div>
+          
+          {showAppetiteOverlay && appetiteThresholds && (
+            <div className="text-xs text-gray-600">
+              <span className="font-medium">Thresholds:</span>
+              <span className="ml-2 text-green-600">≤{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.low}</span>
+              <span className="ml-1 text-yellow-600">≤{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.medium}</span>
+              <span className="ml-1 text-orange-600">≤{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.high}</span>
+              <span className="ml-1 text-red-600">&gt;{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.high}</span>
+            </div>
+          )}
+        </div>
+          
           {/* View Mode Toggle */}
           <div className="flex bg-gray-100 rounded-lg p-1">
             <button
