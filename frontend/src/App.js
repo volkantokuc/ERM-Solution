@@ -2799,6 +2799,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
         const level = score >= 15 ? 'high' : score >= 9 ? 'medium' : 'low';
+        const appetiteZone = getAppetiteZone(score);
         
         grid.push({
           likelihood,
@@ -2807,7 +2808,8 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           score,
           level,
           risks: cellRisks,
-          count: cellRisks.length
+          count: cellRisks.length,
+          appetiteZone
         });
       }
     }
