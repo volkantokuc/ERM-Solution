@@ -2042,7 +2042,7 @@ const RiskAppetite = () => {
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-red-700 mb-1">Out of Tolerance ></label>
+                                  <label className="block text-sm font-medium text-red-700 mb-1">Out of Tolerance &gt;</label>
                                   <input
                                     type="number"
                                     step="0.1"
