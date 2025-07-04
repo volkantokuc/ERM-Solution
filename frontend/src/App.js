@@ -878,9 +878,19 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                   onChange={(e) => setFormData({...formData, impact_unit: e.target.value, impact: 0})}
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                  {availableKRIs.map(kri => (
-                    <option key={kri.unit} value={kri.unit}>{kri.label}</option>
-                  ))}
+                  <option value="%">Percentage (%)</option>
+                  <option value="amount">Amount</option>
+                  <option value="amount_usd">US Dollar ($)</option>
+                  <option value="amount_eur">Euro (€)</option>
+                  <option value="amount_tl">Turkish Lira (₺)</option>
+                  <option value="amount_rub">Russian Ruble (₽)</option>
+                  <option value="count">Count</option>
+                  <option value="days">Days</option>
+                  <option value="basis points">Basis Points</option>
+                  <option value="score">Score</option>
+                  <option value="per 1000">Per 1000</option>
+                  <option value="% of revenue">% of Revenue</option>
+                  <option value="days per year">Days per Year</option>
                 </select>
               </div>
               
