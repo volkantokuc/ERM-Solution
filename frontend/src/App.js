@@ -2705,6 +2705,22 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
 
   const HeatMap = () => {
     const [viewMode, setViewMode] = useState('residual_priority'); // 'inherent', 'residual', 'both', 'residual_priority'
+    const [showAppetiteOverlay, setShowAppetiteOverlay] = useState(false);
+    const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
+    const [appetiteThresholds, setAppetiteThresholds] = useState(null);
+    
+    // Fetch appetite thresholds
+    useEffect(() => {
+      const fetchAppetiteThresholds = async () => {
+        try {
+          const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
+          setAppetiteThresholds(response.data.kri_thresholds);
+        } catch (error) {
+          console.error('Error fetching appetite thresholds:', error);
+        }
+      };
+      fetchAppetiteThresholds();
+    }, []);
     
     // Process heat map data based on view mode
     const getProcessedHeatmapData = () => {
@@ -2741,6 +2757,30 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     };
     
     const filteredHeatmapData = getProcessedHeatmapData();
+    
+    // Get appetite zone for a given risk score
+    const getAppetiteZone = (score) => {
+      if (!appetiteThresholds || !showAppetiteOverlay) return null;
+      
+      const thresholds = appetiteThresholds[selectedAppetiteCategory]?.score_thresholds;
+      if (!thresholds) return null;
+      
+      if (score <= thresholds.low) return 'on_target';
+      if (score <= thresholds.medium) return 'within_tolerance'; 
+      if (score <= thresholds.high) return 'out_of_tolerance';
+      return 'critical';
+    };
+    
+    // Get appetite zone styling
+    const getAppetiteZoneStyle = (zone) => {
+      switch (zone) {
+        case 'on_target': return 'border-2 border-green-500 bg-green-100 bg-opacity-20';
+        case 'within_tolerance': return 'border-2 border-yellow-500 bg-yellow-100 bg-opacity-20';
+        case 'out_of_tolerance': return 'border-2 border-orange-500 bg-orange-100 bg-opacity-20';
+        case 'critical': return 'border-2 border-red-500 bg-red-100 bg-opacity-20';
+        default: return '';
+      }
+    };
     
     // Create 5x5 grid for heat map with percentage-based likelihood
     const grid = [];
