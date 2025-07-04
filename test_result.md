@@ -105,6 +105,20 @@
 user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management. Update risk register features to have customizable impact units matching KRI values for each risk category."
 
 backend:
+  - task: "Department Breakdown Endpoint"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented new department breakdown endpoint (/api/dashboard/department-breakdown) to provide risk score breakdown by department for amount unit risks."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the new Department Breakdown endpoint. Verified that the /api/dashboard/department-breakdown endpoint correctly returns department-based risk score breakdown for amount unit risks. Created test risks with different related_department values and confirmed that the endpoint correctly groups risks by department and calculates percentages. Also verified that risks with no department assigned show as 'Unassigned', and that the endpoint only includes amount-based impact units in the calculation. The endpoint returns proper structure with department name, total score, risk count, risks list, and percentage for each department."
   - task: "ERM API with Risk CRUD operations"
     implemented: true
     working: true
