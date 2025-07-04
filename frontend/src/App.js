@@ -2062,14 +2062,10 @@ const RiskAppetite = () => {
                                     {status.label}
                                   </span>
                                 </div>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                <div className="grid grid-cols-2 gap-4 text-sm">
                                   <div>
                                     <span className="text-gray-500">Target:</span>
                                     <p className="font-medium">{kri.target} {kri.unit}</p>
-                                  </div>
-                                  <div>
-                                    <span className="text-gray-500">Current:</span>
-                                    <p className="font-medium">{kri.current} {kri.unit}</p>
                                   </div>
                                   <div>
                                     <span className="text-gray-500">Target Zone:</span>
@@ -2081,23 +2077,6 @@ const RiskAppetite = () => {
                                   </div>
                                 </div>
                               </div>
-                              
-                              {/* Performance Bar */}
-                              <div className="ml-6 w-32">
-                                <div className="text-xs text-gray-500 mb-1">Performance</div>
-                                <div className="w-full bg-gray-200 rounded-full h-2">
-                                  <div 
-                                    className={`h-2 rounded-full transition-all duration-300 ${
-                                      status.status === 'green' ? 'bg-green-500' :
-                                      status.status === 'amber' ? 'bg-yellow-500' : 'bg-red-500'
-                                    }`}
-                                    style={{ 
-                                      width: `${Math.min(100, Math.max(10, (kri.current / kri.target) * 100))}%` 
-                                    }}
-                                  ></div>
-                                </div>
-                                <div className="text-xs text-gray-500 mt-1 text-center">
-                                  {kri.target > 0 ? Math.round((kri.current / kri.target) * 100) : 0}%
                                 </div>
                               </div>
                             </div>
