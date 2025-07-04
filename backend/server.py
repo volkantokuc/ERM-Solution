@@ -862,17 +862,14 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
                          isinstance(a["due_date"], datetime) and a["due_date"] < current_time and 
                          a.get("status") != ActionStatus.COMPLETED.value)
     
-    # Calculate aggregate risk amount (sum of residual or inherent impacts for "amount" unit risks)
-    aggregate_risk_amount = 0.0
+    # Calculate aggregate risk score (sum of residual or inherent scores for all risks)
+    aggregate_risk_score = 0.0
     for risk in risks:
-        impact_unit = risk.get("impact_unit", "")
-        # Include all amount-based currencies (USD, EUR, TL, RUB)
-        if impact_unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]:
-            # Prioritize residual impact if available, otherwise use inherent impact
-            if risk.get("residual_impact") is not None:
-                aggregate_risk_amount += float(risk.get("residual_impact", 0))
-            else:
-                aggregate_risk_amount += float(risk.get("impact", 0))
+        # Prioritize residual score if available, otherwise use inherent score
+        if risk.get("residual_score") is not None:
+            aggregate_risk_score += float(risk.get("residual_score", 0))
+        else:
+            aggregate_risk_score += float(risk.get("inherent_score", 0))
     
     return DashboardStats(
         total_risks=total_risks,
@@ -883,7 +880,7 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
         risks_by_status=risks_by_status,
         overdue_actions=overdue_actions,
         total_actions=len(actions),
-        aggregate_risk_amount=aggregate_risk_amount
+        aggregate_risk_score=aggregate_risk_score
     )
 
 @api_router.get("/dashboard/heatmap")
