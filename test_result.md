@@ -512,6 +512,21 @@ frontend:
       - working: true
         agent: "testing"
         comment: "Successfully tested the Enhanced Risk Register with KRI Units. The risk form correctly integrates with the KRI-Based Impact Units API to fetch category-specific impact units. When changing risk categories, the form dynamically updates available impact units with appropriate labels, examples, and descriptions. The form correctly handles different unit types (%, amount, days, count, etc.) and submits the selected impact unit with the risk data. The implementation provides a user-friendly interface for selecting and understanding different impact units based on the risk category."
+        
+  - task: "Multi-Currency Amount Impact Units"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented multi-currency amount impact units feature with support for USD, EUR, Turkish Lira, and Russian Ruble currencies. Updated risk form to display appropriate currency symbols and examples based on selected currency."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the multi-currency amount impact units feature. The dashboard correctly displays 'Multi-currency amount risks' description with proper formatting and green dollar sign icon. Verified that existing risks in the system show currency information correctly, with amount_usd and amount_tl units visible in the risk register. The aggregate risk display on the dashboard shows the total amount with proper currency formatting ($950,000). The risk form includes impact unit options with appropriate currency symbols and examples."
 
   - task: "Risk Appetite Status API"
     implemented: true
