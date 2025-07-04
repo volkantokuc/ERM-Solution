@@ -903,7 +903,24 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                   value={formData.impact}
                   onChange={(e) => setFormData({...formData, impact: e.target.value})}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder={availableKRIs.find(kri => kri.unit === formData.impact_unit)?.example || "0"}
+                  placeholder={(() => {
+                    const allUnits = {
+                      "%": "15.5",
+                      "amount": "100000",
+                      "amount_usd": "500000",
+                      "amount_eur": "450000", 
+                      "amount_tl": "15000000",
+                      "amount_rub": "45000000",
+                      "count": "12",
+                      "days": "3.5",
+                      "basis points": "75",
+                      "score": "78",
+                      "per 1000": "4.5",
+                      "% of revenue": "12",
+                      "days per year": "4"
+                    };
+                    return allUnits[formData.impact_unit] || "0";
+                  })()}
                 />
                 
                 {/* KRI Context Information */}
