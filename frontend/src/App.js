@@ -2212,17 +2212,40 @@ const ActionManagement = () => {
 
   const handleSaveAction = async (actionData) => {
     try {
+      let response;
       if (editingAction) {
-        await axios.put(`${API}/actions/${editingAction.id}`, actionData);
+        response = await axios.put(`${API}/actions/${editingAction.id}`, actionData);
       } else {
-        await axios.post(`${API}/actions`, actionData);
+        response = await axios.post(`${API}/actions`, actionData);
       }
       setShowForm(false);
       setEditingAction(null);
       fetchData();
     } catch (error) {
       console.error('Error saving action:', error);
-      alert('Error saving action. Please try again.');
+      
+      // More specific error handling
+      if (error.response) {
+        // Server responded with error status
+        const status = error.response.status;
+        const message = error.response.data?.detail || error.response.data?.message || 'Unknown server error';
+        
+        if (status === 401) {
+          alert('Authentication failed. Please log in again.');
+        } else if (status === 403) {
+          alert('You do not have permission to perform this action.');
+        } else if (status === 422) {
+          alert(`Validation error: ${message}`);
+        } else {
+          alert(`Server error (${status}): ${message}`);
+        }
+      } else if (error.request) {
+        // Network error
+        alert('Network error. Please check your connection and try again.');
+      } else {
+        // Other error
+        alert('Error saving action. Please try again.');
+      }
     }
   };
 
