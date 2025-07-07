@@ -2535,8 +2535,14 @@ const ActionForm = ({ action, risks, onSave, onCancel }) => {
         owner_id: user.id,
         owner_name: user.full_name,
         due_date: new Date(formData.due_date).toISOString(),
-        progress_percentage: parseInt(formData.progress_percentage)
+        progress_percentage: parseInt(formData.progress_percentage) || 0
       };
+
+      // Validate due date
+      if (!formData.due_date || isNaN(new Date(formData.due_date))) {
+        alert('Please select a valid due date.');
+        return;
+      }
 
       await onSave(actionData);
     } catch (error) {
