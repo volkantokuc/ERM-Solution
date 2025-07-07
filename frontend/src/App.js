@@ -2480,15 +2480,27 @@ const ActionForm = ({ action, risks, onSave, onCancel }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const actionData = {
-      ...formData,
-      owner_id: user.id,
-      owner_name: user.full_name,
-      due_date: new Date(formData.due_date).toISOString(),
-      progress_percentage: parseInt(formData.progress_percentage)
-    };
+    
+    // Validate user is available
+    if (!user || !user.id || !user.full_name) {
+      alert('User session expired. Please log in again.');
+      return;
+    }
+    
+    try {
+      const actionData = {
+        ...formData,
+        owner_id: user.id,
+        owner_name: user.full_name,
+        due_date: new Date(formData.due_date).toISOString(),
+        progress_percentage: parseInt(formData.progress_percentage)
+      };
 
-    await onSave(actionData);
+      await onSave(actionData);
+    } catch (error) {
+      console.error('Error submitting action form:', error);
+      alert('Error saving action. Please try again.');
+    }
   };
 
   return (
