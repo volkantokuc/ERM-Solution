@@ -757,6 +757,27 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       return;
     }
     
+    // Validate residual fields if provided
+    if (formData.residual_likelihood && isNaN(parseFloat(formData.residual_likelihood))) {
+      alert('Please enter a valid residual likelihood percentage.');
+      return;
+    }
+    
+    if (formData.residual_impact && isNaN(parseFloat(formData.residual_impact))) {
+      alert('Please enter a valid residual impact value.');
+      return;
+    }
+    
+    if (formData.opportunity_impact && isNaN(parseFloat(formData.opportunity_impact))) {
+      alert('Please enter a valid opportunity impact value.');
+      return;
+    }
+    
+    if (formData.opportunity_likelihood && isNaN(parseFloat(formData.opportunity_likelihood))) {
+      alert('Please enter a valid opportunity likelihood percentage.');
+      return;
+    }
+    
     try {
       const riskData = {
         ...formData,
