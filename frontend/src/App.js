@@ -3211,6 +3211,11 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           count: cellRisks.length,
           appetiteZone
         });
+        
+        // Debug: Log cell info
+        if (cellRisks.length > 0) {
+          console.log(`Grid cell [${impact}, ${likelihood}] has ${cellRisks.length} risks:`, cellRisks.map(r => r.title));
+        }
       }
     }
 
