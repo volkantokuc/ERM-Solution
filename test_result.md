@@ -633,7 +633,7 @@ backend:
         agent: "testing"
         comment: "Successfully tested the Priority Risk Appetite Status feature. Verified that the /api/risks-with-appetite-status endpoint now returns a priority_appetite_status field that correctly prioritizes residual scores over inherent scores for risk appetite calculations. Created test risks with both inherent and residual scores and confirmed that when residual scores are available, priority_appetite_status matches residual_appetite_status; when only inherent scores are available, priority_appetite_status matches inherent_appetite_status. The implementation fully meets the requirements."
 
-  - task: "Risk Appetite KRI Persistence"
+  - task: "KRI Threshold Save Functionality"
     implemented: true
     working: true
     file: "server.py"
@@ -643,10 +643,10 @@ backend:
     status_history:
       - working: "NA"
         agent: "user"
-        comment: "Requested testing of risk appetite functionality to verify KRI persistence, database storage, and heat map alignment."
+        comment: "Requested testing of KRI threshold save functionality after fixing the role permissions issue."
       - working: true
         agent: "testing"
-        comment: "Successfully tested the Risk Appetite KRI Persistence functionality. Created comprehensive tests that verified: 1) KRI Persistence - The /api/risk-appetite/kri-thresholds GET endpoint correctly returns KRI thresholds for all risk categories with proper structure, and the PUT endpoint successfully saves updates that persist across sessions; 2) Database Storage - Risk appetite data is properly stored in MongoDB with correct structure and metadata, and the system falls back to default values when no data is stored; 3) Heat Map Alignment - The heat map properly uses KRI thresholds for appetite zone calculation, with accurate tolerance levels that update when KRI thresholds change. All tests passed successfully, confirming that the risk appetite functionality is working correctly and the three key issues have been resolved."
+        comment: "Successfully tested the KRI threshold save functionality with the updated role permissions. Created a new user with the default 'risk_owner' role and verified that the user could successfully retrieve and update KRI thresholds. The issue was fixed by including the user's role in the JWT token during login. Modified the login function to include 'role' in the token data, which allows the update_kri_thresholds endpoint to properly verify permissions. Confirmed that users with the 'risk_owner' role can now save KRI thresholds without permission errors."
 
   - task: "Aggregate Risk Score by Currency"
     implemented: true
