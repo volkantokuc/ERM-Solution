@@ -3114,7 +3114,13 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     // Debug: Log filtered data
     console.log('Filtered heatmap data for view mode', viewMode, ':', filteredHeatmapData.length, 'risks');
     if (filteredHeatmapData.length > 0) {
-      console.log('First 3 risks:', filteredHeatmapData.slice(0, 3));
+      console.log('First 3 risks:', filteredHeatmapData.slice(0, 3).map(r => ({
+        id: r.id,
+        title: r.title,
+        likelihood: r.likelihood,
+        impact: r.impact,
+        type: r.type
+      })));
     }
     
     // Get appetite zone for a given risk score and category
