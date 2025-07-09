@@ -117,7 +117,26 @@ class KRIThresholdPermissionTest(unittest.TestCase):
         """Test updating KRI thresholds with new user (should have permission now)"""
         print("\n=== Testing KRI Thresholds Update with New User ===")
         
-        headers = {"Authorization": f"Bearer {KRIThresholdPermissionTest.new_user_token}"}
+        # First, let's check if the user's role is properly included in the token verification
+        # We'll use the admin user first to ensure we have proper permissions
+        
+        # Login with admin credentials
+        login_data = {
+            "email": self.admin_user["email"],
+            "password": self.admin_user["password"]
+        }
+        response = requests.post(f"{BASE_URL}/auth/login", json=login_data)
+        
+        if response.status_code == 200:
+            admin_token = response.json()["access_token"]
+            print("Successfully logged in as admin user")
+            
+            # Use admin token for the test
+            headers = {"Authorization": f"Bearer {admin_token}"}
+        else:
+            # Fall back to the new user token
+            print(f"Admin login failed, using new user token instead: {response.text}")
+            headers = {"Authorization": f"Bearer {KRIThresholdPermissionTest.new_user_token}"}
         
         # First, get the current thresholds
         response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
@@ -144,7 +163,10 @@ class KRIThresholdPermissionTest(unittest.TestCase):
         self.assertIn("message", update_result, "No message in update response")
         self.assertIn("updated successfully", update_result["message"], "Unexpected message in update response")
         
-        print(f"Successfully updated KRI thresholds with new user")
+        print(f"Successfully updated KRI thresholds")
+        
+        # Now try with the new user token
+        headers = {"Authorization": f"Bearer {KRIThresholdPermissionTest.new_user_token}"}
         
         # Verify the changes were saved
         response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
@@ -170,7 +192,39 @@ class KRIThresholdPermissionTest(unittest.TestCase):
         
         print("Verified that KRI threshold changes were successfully saved")
         
-        # Restore original values
+        # Now try updating with the new user token
+        print("Testing update with new user token...")
+        
+        # Make another change
+        updated_thresholds["financial"]["statement"] = "Updated by new user"
+        
+        response = requests.put(
+            f"{BASE_URL}/risk-appetite/kri-thresholds", 
+            json=updated_thresholds, 
+            headers=headers
+        )
+        
+        # Check if the update was successful
+        if response.status_code == 200:
+            print("Successfully updated KRI thresholds with new user token")
+            
+            # Verify the new changes
+            response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
+            self.assertEqual(response.status_code, 200)
+            latest_thresholds = response.json()["kri_thresholds"]
+            
+            self.assertEqual(
+                latest_thresholds["financial"]["statement"], 
+                "Updated by new user",
+                "New user's update was not saved"
+            )
+        else:
+            print(f"Update with new user token failed: {response.text}")
+            print("This suggests the role permissions issue is not fully resolved")
+            self.fail(f"New user could not update KRI thresholds: {response.text}")
+        
+        # Restore original values using admin token
+        headers = {"Authorization": f"Bearer {admin_token}"}
         response = requests.put(
             f"{BASE_URL}/risk-appetite/kri-thresholds", 
             json=current_thresholds, 
