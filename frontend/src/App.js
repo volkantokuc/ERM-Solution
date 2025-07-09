@@ -3136,19 +3136,24 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
     };
     
-    // Create 5x5 grid for heat map with percentage-based likelihood
+    // Create 5x5 grid for heat map with corrected likelihood positioning
     const grid = [];
     for (let impact = 5; impact >= 1; impact--) {
       for (let likelihood = 1; likelihood <= 5; likelihood++) {
-        // Convert grid position to percentage ranges
+        // Convert grid position to likelihood ranges (percentage values)
         const likelihoodMin = (likelihood - 1) * 20;
         const likelihoodMax = likelihood * 20;
         
         const cellRisks = filteredHeatmapData.filter(r => {
           const riskLikelihood = r.likelihood;
-          return r.impact === impact && 
-                 riskLikelihood > likelihoodMin && 
-                 riskLikelihood <= likelihoodMax;
+          const riskImpact = r.impact;
+          
+          // Check if risk falls in this cell
+          const isInLikelihoodRange = likelihood === 1 ? 
+            (riskLikelihood >= 0.1 && riskLikelihood <= likelihoodMax) :
+            (riskLikelihood > likelihoodMin && riskLikelihood <= likelihoodMax);
+          
+          return Math.round(riskImpact) === impact && isInLikelihoodRange;
         });
         
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
