@@ -2010,8 +2010,23 @@ const RiskAppetite = () => {
 
   const handleKRISave = async (category) => {
     try {
+      // Transform current appetites back to backend format
+      const backendData = {};
+      Object.keys(appetites).forEach(categoryKey => {
+        const appetite = appetites[categoryKey];
+        backendData[categoryKey] = {
+          statement: appetite.statement,
+          score_thresholds: {
+            low: appetite.low,
+            medium: appetite.medium,
+            high: appetite.high
+          },
+          kris: appetite.kris
+        };
+      });
+      
       // Send the updated appetites to the backend
-      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, appetites);
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
       
       setEditingKRI(null);
       
@@ -2022,7 +2037,9 @@ const RiskAppetite = () => {
       document.body.appendChild(successMessage);
       
       setTimeout(() => {
-        document.body.removeChild(successMessage);
+        if (document.body.contains(successMessage)) {
+          document.body.removeChild(successMessage);
+        }
       }, 3000);
       
       console.log('Saved KRIs for', category);
@@ -2036,7 +2053,9 @@ const RiskAppetite = () => {
       document.body.appendChild(errorMessage);
       
       setTimeout(() => {
-        document.body.removeChild(errorMessage);
+        if (document.body.contains(errorMessage)) {
+          document.body.removeChild(errorMessage);
+        }
       }, 3000);
     }
   };
