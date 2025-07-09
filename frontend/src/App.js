@@ -668,6 +668,25 @@ const AzureADUsers = () => {
 // Enhanced Risk Form Component with KRI Integration
 const RiskForm = ({ risk, onSave, onCancel }) => {
   const { user } = useAuth();
+  
+  // Early return if user is not available
+  if (!user) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 text-center">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Authentication Required</h2>
+          <p className="text-gray-600 mb-4">Please log in to create or edit risks.</p>
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
   const [formData, setFormData] = useState({
     title: risk?.title || '',
     description: risk?.description || '',
