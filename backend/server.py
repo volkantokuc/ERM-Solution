@@ -292,7 +292,7 @@ class UserCreate(BaseModel):
     email: str
     password: str
     full_name: str
-    role: UserRole = UserRole.READ_ONLY
+    role: UserRole = UserRole.RISK_OWNER
 
 class UserLogin(BaseModel):
     email: str
