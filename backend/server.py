@@ -512,6 +512,7 @@ async def login_user(login_data: UserLogin):
     if not user or not verify_password(login_data.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
+    access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"], "role": user["role"]})
     access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"]})
     return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
 
