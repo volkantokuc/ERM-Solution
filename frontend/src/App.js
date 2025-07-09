@@ -1956,9 +1956,6 @@ const RiskAppetite = () => {
       ]
     }
   });
-  const [editing, setEditing] = useState(null);
-  const [editingStatement, setEditingStatement] = useState(null);
-  const [editingKRI, setEditingKRI] = useState(null);
 
   const categories = [
     { key: 'financial', name: 'Financial', description: 'Financial and budget-related risks' },
