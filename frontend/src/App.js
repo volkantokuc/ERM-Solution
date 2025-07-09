@@ -3059,6 +3059,9 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
     const [appetiteThresholds, setAppetiteThresholds] = useState(null);
     
+    // Debug: Log heatmap data
+    console.log('HeatMap received data:', heatmapData.length, 'risks');
+    
     // Fetch appetite thresholds
     useEffect(() => {
       const fetchAppetiteThresholds = async () => {
