@@ -2997,11 +2997,15 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     
     const filteredHeatmapData = getProcessedHeatmapData();
     
-    // Get appetite zone for a given risk score
-    const getAppetiteZone = (score) => {
+    // Get appetite zone for a given risk score and category
+    const getAppetiteZone = (score, riskCategory) => {
       if (!appetiteThresholds || !showAppetiteOverlay) return null;
       
-      const thresholds = appetiteThresholds[selectedAppetiteCategory]?.score_thresholds;
+      const categoryData = appetiteThresholds[riskCategory || selectedAppetiteCategory];
+      if (!categoryData) return null;
+      
+      // Use the score_thresholds from the category (these are calculated from KRI thresholds)
+      const thresholds = categoryData.score_thresholds;
       if (!thresholds) return null;
       
       if (score <= thresholds.low) return 'on_target';
