@@ -174,7 +174,7 @@ class RiskAppetiteConsistencyTest(unittest.TestCase):
         response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
         self.assertEqual(response.status_code, 200)
         thresholds = response.json()["kri_thresholds"]
-        financial_thresholds = thresholds["financial"]["score_thresholds"]
+        financial_thresholds = thresholds["financial"]
         
         # Create risks with scores that map to different appetite zones
         test_risks = [
