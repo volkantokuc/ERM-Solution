@@ -824,9 +824,14 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
 
 
 
-  const inherentScore = (formData.likelihood / 100) * formData.impact;
+  const getSafeNumber = (value, defaultValue = 0) => {
+    const parsed = parseFloat(value);
+    return isNaN(parsed) ? defaultValue : parsed;
+  };
+
+  const inherentScore = (getSafeNumber(formData.likelihood) / 100) * getSafeNumber(formData.impact);
   const residualScore = formData.residual_likelihood && formData.residual_impact 
-    ? (formData.residual_likelihood / 100) * formData.residual_impact
+    ? (getSafeNumber(formData.residual_likelihood) / 100) * getSafeNumber(formData.residual_impact)
     : null;
 
   const getRiskLevel = (score) => {
