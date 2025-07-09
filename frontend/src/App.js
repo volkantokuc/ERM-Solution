@@ -2045,6 +2045,10 @@ const RiskAppetite = () => {
                                     >
                                       <option value="%">Percentage (%)</option>
                                       <option value="amount">Amount</option>
+                                      <option value="amount_usd">US Dollar ($)</option>
+                                      <option value="amount_eur">Euro (€)</option>
+                                      <option value="amount_tl">Turkish Lira (₺)</option>
+                                      <option value="amount_rub">Russian Ruble (₽)</option>
                                       <option value="count">Count</option>
                                       <option value="days">Days</option>
                                       <option value="basis points">Basis Points</option>
