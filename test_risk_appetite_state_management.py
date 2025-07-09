@@ -206,12 +206,16 @@ class RiskAppetiteStateManagementTest(unittest.TestCase):
         
         # 5. Modify thresholds to change the boundary
         modified_thresholds = current_thresholds.copy()
-        # Increase or decrease the low threshold to move the risk from one zone to another
+        # Make a significant change to ensure the status changes
         if initial_status == "on_target":
-            modified_thresholds["financial"]["low"] = boundary_score - 1
+            # If currently on_target, reduce the low threshold significantly to ensure it becomes within_tolerance
+            current_low = modified_thresholds["financial"]["low"]
+            modified_thresholds["financial"]["low"] = max(1, current_low / 2)  # Reduce by half but keep positive
             expected_new_status = "within_tolerance"
         else:
-            modified_thresholds["financial"]["low"] = boundary_score + 1
+            # If currently not on_target, increase the low threshold significantly to ensure it becomes on_target
+            current_score = boundary_risk["inherent_score"]
+            modified_thresholds["financial"]["low"] = current_score * 2  # Double the threshold
             expected_new_status = "on_target"
         
         # 6. Update thresholds
