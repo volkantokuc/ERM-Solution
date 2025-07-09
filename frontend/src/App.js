@@ -3699,64 +3699,56 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         </div>
       </div>
 
-      {/* Department Risk Breakdown */}
+      {/* Department Risk Pie Chart */}
       {departmentBreakdown && (
         <div className="mb-8">
           <div className="bg-white p-6 rounded-lg shadow-md">
-            <h3 className="text-lg font-semibold mb-2">Risk Score Breakdown by Department</h3>
+            <h3 className="text-lg font-semibold mb-2">Aggregate Risk Breakdown by Department</h3>
             <p className="text-xs text-gray-500 mb-4">
               Data sourced from Risk Register using "Related Department" field
             </p>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-sm text-gray-600 mb-6">
               Total Aggregate Score: <span className="font-bold text-purple-600">{departmentBreakdown.total_aggregate_score.toFixed(1)}</span> 
               {" "}({departmentBreakdown.department_count} departments)
             </p>
             
             {departmentBreakdown.departments.length > 0 ? (
-              <div className="space-y-4">
-                {departmentBreakdown.departments.map((dept, index) => (
-                  <div key={dept.department} className="border-l-4 border-purple-500 pl-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center">
-                        <h4 className="font-medium text-gray-900">{dept.department}</h4>
-                        <span className="ml-2 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
-                          {dept.risk_count} risks
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-lg">{dept.total_score.toFixed(1)}</div>
-                        <div className="text-sm text-gray-500">{dept.percentage}%</div>
-                      </div>
-                    </div>
-                    
-                    {/* Progress bar */}
-                    <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                      <div 
-                        className="bg-purple-600 h-2 rounded-full" 
-                        style={{ width: `${dept.percentage}%` }}
-                      ></div>
-                    </div>
-                    
-                    {/* Risk details */}
-                    <div className="text-xs text-gray-600">
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
-                        {dept.risks.slice(0, 6).map((risk) => (
-                          <div key={risk.id} className="bg-gray-50 p-2 rounded">
-                            <div className="font-medium truncate">{risk.title}</div>
-                            <div className="text-xs text-gray-500">
-                              {risk.category} • Score: {risk.score.toFixed(1)} • {risk.impact_unit}
+              <div className="flex flex-col lg:flex-row items-center gap-8">
+                {/* Pie Chart */}
+                <div className="flex-shrink-0">
+                  <PieChart 
+                    departments={departmentBreakdown.departments} 
+                    total={departmentBreakdown.total_aggregate_score}
+                  />
+                </div>
+                
+                {/* Legend */}
+                <div className="flex-1 min-w-0">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {departmentBreakdown.departments.map((dept, index) => (
+                      <div key={dept.department} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                        <div 
+                          className="w-4 h-4 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: getDepartmentColor(index) }}
+                        ></div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <h4 className="font-medium text-gray-900 truncate">{dept.department}</h4>
+                            <div className="flex items-center gap-2 text-sm text-gray-500">
+                              <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">
+                                {dept.risk_count} risks
+                              </span>
                             </div>
                           </div>
-                        ))}
-                        {dept.risks.length > 6 && (
-                          <div className="bg-gray-50 p-2 rounded flex items-center justify-center text-gray-500">
-                            +{dept.risks.length - 6} more
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-lg font-bold text-gray-900">{dept.total_score.toFixed(1)}</span>
+                            <span className="text-sm text-gray-500">{dept.percentage}%</span>
                           </div>
-                        )}
+                        </div>
                       </div>
-                    </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
             ) : (
               <div className="text-center py-8 text-gray-500">
