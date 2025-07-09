@@ -1935,10 +1935,37 @@ const RiskAppetite = () => {
     console.log('Saved statement for', category);
   };
 
-  const handleKRISave = (category) => {
-    setEditingKRI(null);
-    // In a real app, this would save to backend
-    console.log('Saved KRIs for', category);
+  const handleKRISave = async (category) => {
+    try {
+      // Send the updated appetites to the backend
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, appetites);
+      
+      setEditingKRI(null);
+      
+      // Show success message
+      const successMessage = document.createElement('div');
+      successMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      successMessage.textContent = 'KRI thresholds saved successfully';
+      document.body.appendChild(successMessage);
+      
+      setTimeout(() => {
+        document.body.removeChild(successMessage);
+      }, 3000);
+      
+      console.log('Saved KRIs for', category);
+    } catch (error) {
+      console.error('Error saving KRIs:', error);
+      
+      // Show error message
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      errorMessage.textContent = 'Error saving KRI thresholds. Please try again.';
+      document.body.appendChild(errorMessage);
+      
+      setTimeout(() => {
+        document.body.removeChild(errorMessage);
+      }, 3000);
+    }
   };
 
   const handleChange = (category, level, value) => {
