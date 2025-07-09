@@ -2417,6 +2417,7 @@ const RiskAppetite = () => {
             </div>
           ))}
         </div>
+        )}
 
         {/* Risk Appetite Summary */}
         <div className="mt-8 bg-white rounded-lg shadow-sm p-6">
