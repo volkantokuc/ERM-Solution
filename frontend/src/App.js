@@ -3148,12 +3148,20 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           const riskLikelihood = r.likelihood;
           const riskImpact = r.impact;
           
-          // Check if risk falls in this cell
+          // Check if risk falls in this cell based on impact scale (1-5)
+          const isInImpactRange = Math.round(riskImpact) === impact || 
+                                  (impact === 1 && riskImpact >= 0.1 && riskImpact <= 1) ||
+                                  (impact === 2 && riskImpact > 1 && riskImpact <= 2) ||
+                                  (impact === 3 && riskImpact > 2 && riskImpact <= 3) ||
+                                  (impact === 4 && riskImpact > 3 && riskImpact <= 4) ||
+                                  (impact === 5 && riskImpact > 4 && riskImpact <= 5);
+          
+          // Check if risk falls in this cell based on likelihood percentage (0.1%-100%)
           const isInLikelihoodRange = likelihood === 1 ? 
             (riskLikelihood >= 0.1 && riskLikelihood <= likelihoodMax) :
             (riskLikelihood > likelihoodMin && riskLikelihood <= likelihoodMax);
           
-          return Math.round(riskImpact) === impact && isInLikelihoodRange;
+          return isInImpactRange && isInLikelihoodRange;
         });
         
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
