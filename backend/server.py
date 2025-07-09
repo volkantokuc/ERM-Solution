@@ -513,7 +513,6 @@ async def login_user(login_data: UserLogin):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"], "role": user["role"]})
-    access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"]})
     return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
 
 @api_router.post("/auth/azure-login")
@@ -537,7 +536,7 @@ async def azure_login(azure_token: str):
             await db.users.insert_one(user_data)
             user = user_data
         
-        access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"]})
+        access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"], "role": user["role"]})
         return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
     
     except Exception as e:
@@ -1140,7 +1139,7 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
         return {"kri_thresholds": default_kri_thresholds}
         
     except Exception as e:
-        logger.error(f"Error fetching KRI thresholds: {e}")
+        logging.error(f"Error fetching KRI thresholds: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch KRI thresholds")
 
 @api_router.put("/risk-appetite/kri-thresholds")
@@ -1161,18 +1160,18 @@ async def update_kri_thresholds(
                 "$set": {
                     "type": "kri_thresholds",
                     "data": kri_data,
-                    "updated_by": current_user.get("id"),
+                    "updated_by": current_user.get("user_id"),
                     "updated_at": datetime.utcnow()
                 }
             },
             upsert=True
         )
         
-        logger.info(f"KRI thresholds updated by user {current_user.get('id')}")
+        logging.info(f"KRI thresholds updated by user {current_user.get('user_id')}")
         return {"message": "KRI thresholds updated successfully"}
         
     except Exception as e:
-        logger.error(f"Error updating KRI thresholds: {e}")
+        logging.error(f"Error updating KRI thresholds: {e}")
         raise HTTPException(status_code=500, detail="Failed to update KRI thresholds")
 
 def calculate_risk_appetite_status(risk_score: float, risk_category: str) -> dict:
@@ -1351,7 +1350,7 @@ async def generate_pdf_report(
         )
         
     except Exception as e:
-        logger.error(f"Error generating PDF report: {str(e)}")
+        logging.error(f"Error generating PDF report: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error generating PDF report: {str(e)}")
 
 @api_router.get("/reports/excel")
@@ -1498,43 +1497,35 @@ async def generate_excel_report(
         )
         
     except Exception as e:
-        logger.error(f"Error generating Excel report: {str(e)}")
+        logging.error(f"Error generating Excel report: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error generating Excel report: {str(e)}")
 
-# Include the router in the main app
+# Include the API router
 app.include_router(api_router)
 
+# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],  # In production, replace with specific origins
     allow_credentials=True,
-    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
 # Startup and shutdown events
 @app.on_event("startup")
 async def startup_event():
-    logger.info("🚀 Starting ERM System v2.0")
-    logger.info(f"📧 Email notifications: {'✅ Enabled' if ENABLE_EMAIL else '❌ Disabled'}")
-    logger.info(f"🔐 Azure AD integration: {'✅ Enabled' if ENABLE_AZURE_AD else '❌ Disabled'}")
+    logging.info("🚀 Starting ERM System v2.0")
+    logging.info(f"📧 Email notifications: {'✅ Enabled' if ENABLE_EMAIL else '❌ Disabled'}")
+    logging.info(f"🔐 Azure AD integration: {'✅ Enabled' if ENABLE_AZURE_AD else '❌ Disabled'}")
     
-    # Start scheduler for background tasks
-    scheduler.add_job(send_daily_reminders, "cron", hour=9, minute=0)  # Daily at 9 AM
-    scheduler.add_job(sync_azure_users, "cron", hour=2, minute=0)      # Daily at 2 AM
+    # Start scheduler
+    scheduler.add_job(send_daily_reminders, 'cron', hour=8, minute=0)
+    scheduler.add_job(sync_azure_users, 'cron', day_of_week='mon', hour=3, minute=0)
     scheduler.start()
-    
-    logger.info("📅 Background tasks scheduled")
+    logging.info("📅 Background tasks scheduled")
 
 @app.on_event("shutdown")
 async def shutdown_event():
+    logging.info("🛑 ERM System shutdown complete")
     scheduler.shutdown()
-    client.close()
-    logger.info("🛑 ERM System shutdown complete")
