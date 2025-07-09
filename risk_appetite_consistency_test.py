@@ -305,8 +305,8 @@ class RiskAppetiteConsistencyTest(unittest.TestCase):
         updated_thresholds = response.json()["kri_thresholds"]
         
         self.assertEqual(
-            updated_thresholds["financial"]["score_thresholds"]["low"], 
-            modified_thresholds["financial"]["score_thresholds"]["low"],
+            updated_thresholds["financial"]["low"], 
+            modified_thresholds["financial"]["low"],
             "Low threshold not updated correctly"
         )
         
