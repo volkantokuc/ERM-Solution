@@ -2162,22 +2162,51 @@ const RiskAppetite = () => {
           <p className="text-gray-600 mt-1">Define risk appetite statements, thresholds, and key risk indicators for each category</p>
         </div>
 
-        <div className="space-y-8">
-          {categories.map((category) => (
-            <div key={category.key} className="bg-white rounded-lg shadow-sm overflow-hidden">
-              {/* Category Header */}
-              <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h2 className="text-xl font-semibold text-gray-900">{category.name} Risk</h2>
-                    <p className="text-sm text-gray-600 mt-1">{category.description}</p>
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => setEditingStatement(editingStatement === category.key ? null : category.key)}
-                      className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
-                    >
-                      {editingStatement === category.key ? 'Cancel' : 'Edit Statement'}
+        {/* Loading State */}
+        {loading && (
+          <div className="flex justify-center items-center py-12">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-gray-600">Loading risk appetite data...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <span className="text-red-400">⚠️</span>
+              </div>
+              <div className="ml-3">
+                <h3 className="text-sm font-medium text-red-800">Error Loading Risk Appetite</h3>
+                <div className="mt-2 text-sm text-red-700">
+                  <p>{error}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Content */}
+        {!loading && Object.keys(appetites).length > 0 && (
+          <div className="space-y-8">
+            {categories.map((category) => (
+              <div key={category.key} className="bg-white rounded-lg shadow-sm overflow-hidden">
+                {/* Category Header */}
+                <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h2 className="text-xl font-semibold text-gray-900">{category.name} Risk</h2>
+                      <p className="text-sm text-gray-600 mt-1">{category.description}</p>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => setEditingStatement(editingStatement === category.key ? null : category.key)}
+                        className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        {editingStatement === category.key ? 'Cancel' : 'Edit Statement'}
                     </button>
                   </div>
                 </div>
