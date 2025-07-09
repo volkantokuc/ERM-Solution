@@ -3397,21 +3397,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         
         {/* Enhanced Legend with View Mode Info */}
         <div className="flex justify-between items-center mt-4">
-          <div className="flex justify-center items-center space-x-6">
-            <div className="flex items-center">
-              <div className="w-4 h-4 bg-green-500 bg-opacity-40 mr-2"></div>
-              <span className="text-sm">Low (0-8.9)</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-4 h-4 bg-yellow-500 bg-opacity-60 mr-2"></div>
-              <span className="text-sm">Medium (9-14.9)</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-4 h-4 bg-red-500 bg-opacity-80 mr-2"></div>
-              <span className="text-sm">High (15-25)</span>
-            </div>
-          </div>
-          
           {/* Risk Appetite Zone Indicators */}
           {showAppetiteOverlay && (
             <div className="flex items-center space-x-4 text-xs">
