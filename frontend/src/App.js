@@ -3042,7 +3042,24 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
         const level = score >= 15 ? 'high' : score >= 9 ? 'medium' : 'low';
-        const appetiteZone = getAppetiteZone(score);
+        
+        // Determine appetite zone based on the most common category in the cell
+        // or use selected category if no risks in cell
+        let appetiteZone = null;
+        if (cellRisks.length > 0) {
+          const categoryCount = {};
+          cellRisks.forEach(risk => {
+            categoryCount[risk.category] = (categoryCount[risk.category] || 0) + 1;
+          });
+          
+          const mostCommonCategory = Object.keys(categoryCount).reduce((a, b) => 
+            categoryCount[a] > categoryCount[b] ? a : b
+          );
+          
+          appetiteZone = getAppetiteZone(score, mostCommonCategory);
+        } else {
+          appetiteZone = getAppetiteZone(score, selectedAppetiteCategory);
+        }
         
         grid.push({
           likelihood,
