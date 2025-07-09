@@ -122,13 +122,13 @@ class RiskAppetiteConsistencyTest(unittest.TestCase):
             "Statement not updated correctly"
         )
         self.assertEqual(
-            updated_thresholds["financial"]["score_thresholds"]["low"], 
-            modified_thresholds["financial"]["score_thresholds"]["low"],
+            updated_thresholds["financial"]["low"], 
+            modified_thresholds["financial"]["low"],
             "Low threshold not updated correctly"
         )
         self.assertEqual(
-            updated_thresholds["financial"]["score_thresholds"]["medium"], 
-            modified_thresholds["financial"]["score_thresholds"]["medium"],
+            updated_thresholds["financial"]["medium"], 
+            modified_thresholds["financial"]["medium"],
             "Medium threshold not updated correctly"
         )
         self.assertEqual(
