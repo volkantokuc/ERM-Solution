@@ -3157,6 +3157,9 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           const riskLikelihood = r.likelihood;
           const riskImpact = r.impact;
           
+          // Debug: Log risk evaluation
+          console.log(`Evaluating risk "${r.title}" - likelihood: ${riskLikelihood}, impact: ${riskImpact}, grid: likelihood=${likelihood}, impact=${impact}`);
+          
           // Check if risk falls in this cell based on impact scale (1-5)
           const isInImpactRange = Math.round(riskImpact) === impact || 
                                   (impact === 1 && riskImpact >= 0.1 && riskImpact <= 1) ||
@@ -3170,7 +3173,11 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             (riskLikelihood >= 0.1 && riskLikelihood <= likelihoodMax) :
             (riskLikelihood > likelihoodMin && riskLikelihood <= likelihoodMax);
           
-          return isInImpactRange && isInLikelihoodRange;
+          const matchesCell = isInImpactRange && isInLikelihoodRange;
+          
+          console.log(`  Impact range check: ${isInImpactRange}, Likelihood range check: ${isInLikelihoodRange}, Matches cell: ${matchesCell}`);
+          
+          return matchesCell;
         });
         
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
