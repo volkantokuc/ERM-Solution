@@ -2210,14 +2210,14 @@ const RiskAppetite = () => {
                                     {status.label}
                                   </span>
                                 </div>
-                                <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div className="grid grid-cols-3 gap-4 text-sm">
                                   <div>
                                     <span className="text-gray-500">Target:</span>
                                     <p className="font-medium">{kri.target} {kri.unit}</p>
                                   </div>
                                   <div>
-                                    <span className="text-gray-500">Target Zone:</span>
-                                    <p className="font-medium text-green-600">≤ {kri.threshold_green} {kri.unit}</p>
+                                    <span className="text-gray-500">Risk Tolerance:</span>
+                                    <p className="font-medium text-yellow-600">≤ {kri.threshold_amber} {kri.unit}</p>
                                   </div>
                                   <div>
                                     <span className="text-gray-500">Out of Tolerance:</span>
