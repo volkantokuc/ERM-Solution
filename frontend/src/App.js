@@ -3721,7 +3721,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       )}
 
       {/* Heat Map */}
-      <HeatMap />
+      <HeatMap heatmapData={heatmapData} />
     </main>
   );
 };
