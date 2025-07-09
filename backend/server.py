@@ -516,6 +516,25 @@ async def login_user(login_data: UserLogin):
     access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"], "role": user["role"]})
     return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
 
+@api_router.get("/auth/me")
+async def get_current_user(current_user: dict = Depends(verify_token)):
+    """Get current user information from token"""
+    try:
+        # Get user from database using the user_id from token
+        user = await db.users.find_one({"_id": ObjectId(current_user["user_id"])})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        return {
+            "id": str(user["_id"]),
+            "email": user["email"],
+            "full_name": user["full_name"],
+            "role": user["role"]
+        }
+    except Exception as e:
+        logging.error(f"Error fetching current user: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch user information")
+
 @api_router.post("/auth/azure-login")
 async def azure_login(azure_token: str):
     """Login with Azure AD token"""
