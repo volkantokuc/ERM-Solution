@@ -633,6 +633,21 @@ backend:
         agent: "testing"
         comment: "Successfully tested the Priority Risk Appetite Status feature. Verified that the /api/risks-with-appetite-status endpoint now returns a priority_appetite_status field that correctly prioritizes residual scores over inherent scores for risk appetite calculations. Created test risks with both inherent and residual scores and confirmed that when residual scores are available, priority_appetite_status matches residual_appetite_status; when only inherent scores are available, priority_appetite_status matches inherent_appetite_status. The implementation fully meets the requirements."
 
+  - task: "Risk Appetite KRI Persistence"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "user"
+        comment: "Requested testing of risk appetite functionality to verify KRI persistence, database storage, and heat map alignment."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested the Risk Appetite KRI Persistence functionality. Created comprehensive tests that verified: 1) KRI Persistence - The /api/risk-appetite/kri-thresholds GET endpoint correctly returns KRI thresholds for all risk categories with proper structure, and the PUT endpoint successfully saves updates that persist across sessions; 2) Database Storage - Risk appetite data is properly stored in MongoDB with correct structure and metadata, and the system falls back to default values when no data is stored; 3) Heat Map Alignment - The heat map properly uses KRI thresholds for appetite zone calculation, with accurate tolerance levels that update when KRI thresholds change. All tests passed successfully, confirming that the risk appetite functionality is working correctly and the three key issues have been resolved."
+
   - task: "Aggregate Risk Score by Currency"
     implemented: true
     working: true
