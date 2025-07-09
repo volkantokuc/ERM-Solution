@@ -1482,8 +1482,83 @@ const RiskRegister = () => {
       );
     }
 
-    setFilteredRisks(filtered);
+    return filtered;
   };
+
+// Color helper function for department pie chart
+const getDepartmentColor = (index) => {
+  const colors = [
+    '#8B5CF6', // Purple
+    '#3B82F6', // Blue  
+    '#10B981', // Green
+    '#F59E0B', // Yellow
+    '#EF4444', // Red
+    '#6B7280', // Gray
+    '#EC4899', // Pink
+    '#14B8A6', // Teal
+    '#F97316', // Orange
+    '#84CC16', // Lime
+  ];
+  return colors[index % colors.length];
+};
+
+// Simple Pie Chart Component
+const PieChart = ({ departments, total }) => {
+  const size = 200;
+  const center = size / 2;
+  const radius = 80;
+  
+  let currentAngle = 0;
+  
+  const paths = departments.map((dept, index) => {
+    const percentage = (dept.total_score / total) * 100;
+    const angle = (percentage / 100) * 2 * Math.PI;
+    
+    // Calculate path for pie slice
+    const x1 = center + radius * Math.cos(currentAngle);
+    const y1 = center + radius * Math.sin(currentAngle);
+    const x2 = center + radius * Math.cos(currentAngle + angle);
+    const y2 = center + radius * Math.sin(currentAngle + angle);
+    
+    const largeArcFlag = angle > Math.PI ? 1 : 0;
+    
+    const pathData = [
+      `M ${center} ${center}`, // Move to center
+      `L ${x1} ${y1}`, // Line to start point
+      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`, // Arc
+      'Z' // Close path
+    ].join(' ');
+    
+    currentAngle += angle;
+    
+    return (
+      <path
+        key={dept.department}
+        d={pathData}
+        fill={getDepartmentColor(index)}
+        stroke="#fff"
+        strokeWidth="2"
+        className="hover:opacity-80 transition-opacity cursor-pointer"
+        title={`${dept.department}: ${dept.total_score.toFixed(1)} (${dept.percentage}%)`}
+      />
+    );
+  });
+  
+  return (
+    <div className="relative">
+      <svg width={size} height={size} className="transform -rotate-90">
+        {paths}
+      </svg>
+      {/* Center text */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-lg font-bold text-gray-900">{total.toFixed(1)}</div>
+          <div className="text-xs text-gray-500">Total Score</div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
   const handleSaveRisk = async (riskData) => {
     try {
