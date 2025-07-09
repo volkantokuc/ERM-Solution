@@ -647,6 +647,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "Successfully tested the KRI threshold save functionality with the updated role permissions. Created a new user with the default 'risk_owner' role and verified that the user could successfully retrieve and update KRI thresholds. The issue was fixed by including the user's role in the JWT token during login. Modified the login function to include 'role' in the token data, which allows the update_kri_thresholds endpoint to properly verify permissions. Confirmed that users with the 'risk_owner' role can now save KRI thresholds without permission errors."
+      - working: true
+        agent: "testing"
+        comment: "Conducted comprehensive testing of risk appetite state management and persistence. Created multiple test suites to verify: 1) Backend Data Persistence - confirmed that risk appetite updates are properly saved to the database and can be retrieved consistently; 2) State Consistency - verified that the frontend now fetches from backend instead of using hardcoded data by testing that threshold changes affect appetite status calculations; 3) Navigation Persistence - confirmed that appetite data persists when navigating between pages by simulating page navigation and verifying data consistency; 4) Heat Map Alignment - verified that the heat map correctly reflects the current risk appetite thresholds. All tests passed successfully, confirming that the risk appetite state management and persistence issues have been fixed."
 
   - task: "Aggregate Risk Score by Currency"
     implemented: true
