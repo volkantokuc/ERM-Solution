@@ -287,8 +287,8 @@ class RiskAppetiteConsistencyTest(unittest.TestCase):
         # Create modified thresholds (change financial category again)
         modified_thresholds = current_thresholds.copy()
         modified_thresholds["financial"]["statement"] = f"Second update to financial risk appetite at {datetime.now().isoformat()}"
-        modified_thresholds["financial"]["score_thresholds"]["low"] = 7  # Changed from 8
-        modified_thresholds["financial"]["score_thresholds"]["medium"] = 13  # Changed from 14
+        modified_thresholds["financial"]["low"] = 7  # Changed from 8
+        modified_thresholds["financial"]["medium"] = 13  # Changed from 14
         
         # Update thresholds
         response = requests.put(
