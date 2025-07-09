@@ -23,6 +23,28 @@ const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (token) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      // Debug: Log token status
+      console.log('Token set in axios defaults:', token.substring(0, 20) + '...');
+      
+      // Debug: Test token validity
+      const testToken = async () => {
+        try {
+          const response = await axios.get(`${API}/auth/me`);
+          console.log('Token validation successful:', response.data);
+        } catch (error) {
+          console.error('Token validation failed:', error.response?.status, error.response?.data);
+          if (error.response?.status === 401) {
+            console.log('Token is expired or invalid, clearing...');
+            setToken(null);
+            setUser(null);
+            localStorage.removeItem('token');
+            delete axios.defaults.headers.common['Authorization'];
+          }
+        }
+      };
+      
+      testToken();
     }
   }, [token]);
 
