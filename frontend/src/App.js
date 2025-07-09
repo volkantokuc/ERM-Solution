@@ -1860,13 +1860,59 @@ const RiskRegister = () => {
 
 // Risk Appetite Page
 const RiskAppetite = () => {
-  const [appetites, setAppetites] = useState({
+  const [appetites, setAppetites] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [editingStatement, setEditingStatement] = useState(null);
+  const [editingKRI, setEditingKRI] = useState(null);
+
+  // Fetch risk appetite data from backend
+  useEffect(() => {
+    const fetchRiskAppetite = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
+        const data = response.data.kri_thresholds;
+        
+        // Transform backend data to match frontend structure
+        const transformedData = {};
+        Object.keys(data).forEach(categoryKey => {
+          const category = data[categoryKey];
+          transformedData[categoryKey] = {
+            low: category.score_thresholds?.low || 0,
+            medium: category.score_thresholds?.medium || 0,
+            high: category.score_thresholds?.high || 0,
+            statement: category.statement || '',
+            kris: category.kris || []
+          };
+        });
+        
+        setAppetites(transformedData);
+      } catch (error) {
+        console.error('Error fetching risk appetite:', error);
+        setError('Failed to load risk appetite data');
+        
+        // Fallback to default data if backend fails
+        setAppetites(getDefaultAppetites());
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRiskAppetite();
+  }, []);
+
+  // Default appetites for fallback
+  const getDefaultAppetites = () => ({
     financial: { 
-      low: 9, medium: 15, high: 25,
+      low: 8, medium: 15, high: 25,
       statement: "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
       kris: [
-        { id: 1, name: "Return on Equity (ROE)", target: 15, current: 12.5, unit: "%", threshold_green: 15, threshold_amber: 10, threshold_red: 5 },
-        { id: 2, name: "Cost of Risk", target: 50, current: 65, unit: "basis points", threshold_green: 50, threshold_amber: 75, threshold_red: 100 }
+        { id: 1, name: "Return on Equity (ROE)", target: 15, unit: "%", threshold_green: 15, threshold_amber: 10, threshold_red: 5 },
+        { id: 2, name: "Cost of Risk", target: 50, unit: "basis points", threshold_green: 50, threshold_amber: 75, threshold_red: 100 }
       ]
     },
     operational: { 
