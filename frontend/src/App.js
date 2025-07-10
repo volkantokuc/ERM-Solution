@@ -1508,11 +1508,41 @@ const PieChart = ({ departments, total }) => {
   const center = size / 2;
   const radius = 80;
   
+  // Safety checks
+  if (!departments || departments.length === 0 || !total || total <= 0) {
+    return (
+      <div className="relative">
+        <svg width={size} height={size}>
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="#E5E7EB"
+            stroke="#fff"
+            strokeWidth="2"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-center">
+            <div className="text-lg font-bold text-gray-900">0</div>
+            <div className="text-xs text-gray-500">No Data</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
   let currentAngle = 0;
   
   const paths = departments.map((dept, index) => {
-    const percentage = (dept.total_score / total) * 100;
+    const deptScore = dept.total_score || 0;
+    const percentage = total > 0 ? (deptScore / total) * 100 : 0;
     const angle = (percentage / 100) * 2 * Math.PI;
+    
+    // Skip if angle is too small or invalid
+    if (angle <= 0 || isNaN(angle)) {
+      return null;
+    }
     
     // Calculate path for pie slice
     const x1 = center + radius * Math.cos(currentAngle);
@@ -1520,12 +1550,17 @@ const PieChart = ({ departments, total }) => {
     const x2 = center + radius * Math.cos(currentAngle + angle);
     const y2 = center + radius * Math.sin(currentAngle + angle);
     
+    // Check for NaN values
+    if (isNaN(x1) || isNaN(y1) || isNaN(x2) || isNaN(y2)) {
+      return null;
+    }
+    
     const largeArcFlag = angle > Math.PI ? 1 : 0;
     
     const pathData = [
       `M ${center} ${center}`, // Move to center
-      `L ${x1} ${y1}`, // Line to start point
-      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`, // Arc
+      `L ${x1.toFixed(2)} ${y1.toFixed(2)}`, // Line to start point
+      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`, // Arc
       'Z' // Close path
     ].join(' ');
     
@@ -1533,16 +1568,16 @@ const PieChart = ({ departments, total }) => {
     
     return (
       <path
-        key={dept.department}
+        key={dept.department || `dept-${index}`}
         d={pathData}
         fill={getDepartmentColor(index)}
         stroke="#fff"
         strokeWidth="2"
         className="hover:opacity-80 transition-opacity cursor-pointer"
-        title={`${dept.department}: ${dept.total_score.toFixed(1)} (${dept.percentage}%)`}
+        title={`${dept.department || 'Unknown'}: ${deptScore.toFixed(1)} (${percentage.toFixed(1)}%)`}
       />
     );
-  });
+  }).filter(Boolean); // Remove null entries
   
   return (
     <div className="relative">
@@ -1552,7 +1587,7 @@ const PieChart = ({ departments, total }) => {
       {/* Center text */}
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-lg font-bold text-gray-900">{total.toFixed(1)}</div>
+          <div className="text-lg font-bold text-gray-900">{(total || 0).toFixed(1)}</div>
           <div className="text-xs text-gray-500">Total Score</div>
         </div>
       </div>
