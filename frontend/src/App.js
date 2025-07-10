@@ -3073,11 +3073,7 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
   };
 
   if (!stats) {
-    const [viewMode, setViewMode] = useState('residual_priority'); // 'inherent', 'residual', 'both', 'residual_priority'
-    const [showAppetiteOverlay, setShowAppetiteOverlay] = useState(false);
-    const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
-    const [appetiteThresholds, setAppetiteThresholds] = useState(null);
-    
+    return (
     // Debug: Log heatmap data
     console.log('HeatMap received data:', heatmapData.length, 'risks');
     
