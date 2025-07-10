@@ -1611,7 +1611,29 @@ const RiskRegister = () => {
       fetchRisks();
     } catch (error) {
       console.error('Error saving risk:', error);
-      alert('Error saving risk. Please try again.');
+      
+      // More specific error handling
+      if (error.response) {
+        // Server responded with error status
+        const status = error.response.status;
+        const message = error.response.data?.detail || error.response.data?.message || 'Unknown server error';
+        
+        if (status === 401) {
+          alert('Authentication failed. Please log in again.');
+        } else if (status === 403) {
+          alert('You do not have permission to perform this action.');
+        } else if (status === 422) {
+          alert(`Validation error: ${message}`);
+        } else {
+          alert(`Server error (${status}): ${message}`);
+        }
+      } else if (error.request) {
+        // Network error
+        alert('Network error. Please check your connection and try again.');
+      } else {
+        // Other error
+        alert('Error saving risk. Please try again.');
+      }
     }
   };
 
