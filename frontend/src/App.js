@@ -1599,23 +1599,9 @@ const RiskRegister = () => {
   };
 
 const RiskAppetite = () => {
-  }).filter(Boolean); // Remove null entries
-  
-  return (
-    <div className="relative">
-      <svg width={size} height={size} className="transform -rotate-90">
-        {paths}
-      </svg>
-      {/* Center text */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-lg font-bold text-gray-900">{(total || 0).toFixed(1)}</div>
-          <div className="text-xs text-gray-500">Total Score</div>
-        </div>
-      </div>
-    </div>
-  );
-};
+  const [appetites, setAppetites] = useState(getDefaultAppetites());
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const handleSaveRisk = async (riskData) => {
     try {
