@@ -1,0 +1,3064 @@
+import React, { useState, useEffect, createContext, useContext } from "react";
+import "./App.css";
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+// Auth Context
+const AuthContext = createContext();
+
+const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+
+  useEffect(() => {
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      // Debug: Log token status
+      console.log('Token set in axios defaults:', token.substring(0, 20) + '...');
+      
+      // Debug: Test token validity
+      const testToken = async () => {
+        try {
+          const response = await axios.get(`${API}/auth/me`);
+          console.log('Token validation successful:', response.data);
+        } catch (error) {
+          console.error('Token validation failed:', error.response?.status, error.response?.data);
+          if (error.response?.status === 401) {
+            console.log('Token is expired or invalid, clearing...');
+            setToken(null);
+            setUser(null);
+            localStorage.removeItem('token');
+            delete axios.defaults.headers.common['Authorization'];
+          }
+        }
+      };
+      
+      testToken();
+    }
+  }, [token]);
+
+  const login = async (email, password) => {
+    try {
+      const response = await axios.post(`${API}/auth/login`, { email, password });
+      const { access_token, user: userData } = response.data;
+      setToken(access_token);
+      setUser(userData);
+      localStorage.setItem('token', access_token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      return true;
+    } catch (error) {
+      console.error('Login failed:', error);
+      return false;
+    }
+  };
+
+  const azureLogin = async (azureToken) => {
+    try {
+      const response = await axios.post(`${API}/auth/azure-login`, { azure_token: azureToken });
+      const { access_token, user: userData } = response.data;
+      setToken(access_token);
+      setUser(userData);
+      localStorage.setItem('token', access_token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      return true;
+    } catch (error) {
+      console.error('Azure login failed:', error);
+      return false;
+    }
+  };
+
+  const register = async (email, password, full_name, role = 'read_only') => {
+    try {
+      await axios.post(`${API}/auth/register`, { email, password, full_name, role });
+      return await login(email, password);
+    } catch (error) {
+      console.error('Registration failed:', error);
+      return false;
+    }
+  };
+
+  const logout = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('token');
+    delete axios.defaults.headers.common['Authorization'];
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, token, login, azureLogin, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+// Login Component
+const Login = ({ onToggle }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [systemStatus, setSystemStatus] = useState(null);
+  const { login, azureLogin } = useAuth();
+
+  useEffect(() => {
+    // Get system status to show available features
+    const fetchSystemStatus = async () => {
+      try {
+        const response = await axios.get(`${API}/system/status`);
+        setSystemStatus(response.data);
+      } catch (error) {
+        console.error('Failed to fetch system status:', error);
+      }
+    };
+    fetchSystemStatus();
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    const success = await login(email, password);
+    if (!success) {
+      alert('Login failed. Please check your credentials.');
+    }
+    setLoading(false);
+  };
+
+  const handleAzureLogin = async () => {
+    setLoading(true);
+    // Mock Azure AD login - in production, use MSAL
+    const mockAzureToken = "mock-azure-token-replace-with-real-msal-token";
+    const success = await azureLogin(mockAzureToken);
+    if (!success) {
+      alert('Azure login failed. Please try again.');
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">ERM System</h1>
+          <p className="text-gray-600">Enterprise Risk Management</p>
+          {systemStatus && (
+            <div className="mt-3 text-xs">
+              <span className="text-green-600">v{systemStatus.version}</span>
+              {systemStatus.features.email_notifications && (
+                <span className="ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded">📧 Email</span>
+              )}
+              {systemStatus.features.azure_ad_integration && (
+                <span className="ml-1 bg-purple-100 text-purple-800 px-2 py-1 rounded">🔐 Azure AD</span>
+              )}
+            </div>
+          )}
+        </div>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+          >
+            {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+
+        {/* Azure AD Login Option */}
+        {systemStatus?.features.azure_ad_integration && (
+          <div className="mt-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">Or</span>
+              </div>
+            </div>
+            
+            <button
+              onClick={handleAzureLogin}
+              disabled={loading}
+              className="mt-4 w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center"
+            >
+              <span className="mr-2">🔐</span>
+              {loading ? 'Connecting...' : 'Sign in with Azure AD'}
+            </button>
+          </div>
+        )}
+        
+        <div className="mt-6 text-center">
+          <button
+            onClick={onToggle}
+            className="text-blue-600 hover:text-blue-800 text-sm"
+          >
+            Don't have an account? Register here
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Register Component
+const Register = ({ onToggle }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [role, setRole] = useState('read_only');
+  const [loading, setLoading] = useState(false);
+  const { register } = useAuth();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    const success = await register(email, password, fullName, role);
+    if (!success) {
+      alert('Registration failed. Please try again.');
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Register</h1>
+          <p className="text-gray-600">Create your ERM account</p>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="read_only">Read Only</option>
+              <option value="risk_owner">Risk Owner</option>
+              <option value="reviewer">Reviewer</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+          >
+            {loading ? 'Creating account...' : 'Register'}
+          </button>
+        </form>
+        
+        <div className="mt-6 text-center">
+          <button
+            onClick={onToggle}
+            className="text-blue-600 hover:text-blue-800 text-sm"
+          >
+            Already have an account? Sign in here
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Navigation Component
+const Navigation = ({ currentPage, setCurrentPage }) => {
+  const { logout, user } = useAuth();
+
+  const navItems = [
+    { id: 'dashboard', name: 'Dashboard', icon: '📊' },
+    { id: 'risks', name: 'Risk Register', icon: '⚠️' },
+    { id: 'appetite', name: 'Risk Appetite', icon: '🎯' },
+    { id: 'actions', name: 'Actions', icon: '✅' },
+    { id: 'notifications', name: 'Notifications', icon: '🔔' },
+    { id: 'settings', name: 'Settings', icon: '⚙️' }
+  ];
+
+  return (
+    <header className="bg-white shadow-sm border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          <div className="flex items-center space-x-8">
+            <h1 className="text-2xl font-bold text-gray-900">ERM System</h1>
+            <nav className="flex space-x-4">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setCurrentPage(item.id)}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    currentPage === item.id
+                      ? 'bg-blue-100 text-blue-700'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  <span className="mr-2">{item.icon}</span>
+                  {item.name}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center space-x-4">
+            <span className="text-sm text-gray-600">Welcome, {user?.full_name}</span>
+            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+              {user?.role?.replace('_', ' ')}
+            </span>
+            {user?.azure_id && (
+              <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">
+                Azure AD
+              </span>
+            )}
+            <button
+              onClick={logout}
+              className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+// Email Notification Test Component
+const NotificationTest = () => {
+  const [email, setEmail] = useState('');
+  const [notificationType, setNotificationType] = useState('risk_created');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const handleSendTest = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+
+    try {
+      const response = await axios.post(`${API}/notifications/test-email`, {
+        recipient_email: email,
+        notification_type: notificationType
+      });
+      
+      setMessage({
+        type: 'success',
+        text: response.data.message
+      });
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.detail || 'Failed to send test email'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <h3 className="text-lg font-semibold mb-4">📧 Test Email Notifications</h3>
+      
+      <form onSubmit={handleSendTest} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Recipient Email
+          </label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            placeholder="test@example.com"
+            required
+          />
+        </div>
+        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Notification Type
+          </label>
+          <select
+            value={notificationType}
+            onChange={(e) => setNotificationType(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="risk_created">🚨 Risk Created</option>
+            <option value="action_due">⏰ Action Due Soon</option>
+            <option value="action_overdue">🚨 Action Overdue</option>
+            <option value="action_completed">✅ Action Completed</option>
+          </select>
+        </div>
+        
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+        >
+          {loading ? 'Sending...' : 'Send Test Email'}
+        </button>
+      </form>
+      
+      {message && (
+        <div className={`mt-4 p-3 rounded-lg ${
+          message.type === 'success' 
+            ? 'bg-green-100 text-green-800 border border-green-200' 
+            : 'bg-red-100 text-red-800 border border-red-200'
+        }`}>
+          {message.text}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Notification Settings Component
+const NotificationSettings = () => {
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/notifications/settings`);
+      setSettings(response.data);
+    } catch (error) {
+      console.error('Error fetching notification settings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await axios.put(`${API}/notifications/settings`, settings);
+      alert('Settings saved successfully!');
+    } catch (error) {
+      alert('Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        <div className="animate-pulse">
+          <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="space-y-2">
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <h3 className="text-lg font-semibold mb-4">🔔 Notification Preferences</h3>
+      
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Email Notifications</h4>
+            <p className="text-sm text-gray-600">Receive notifications via email</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.email_notifications || false}
+              onChange={(e) => setSettings({...settings, email_notifications: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Risk Alerts</h4>
+            <p className="text-sm text-gray-600">Get notified when risks are created or updated</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.risk_alerts || false}
+              onChange={(e) => setSettings({...settings, risk_alerts: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Action Reminders</h4>
+            <p className="text-sm text-gray-600">Reminders for due and overdue actions</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.action_reminders || false}
+              onChange={(e) => setSettings({...settings, action_reminders: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-medium">Weekly Summary</h4>
+            <p className="text-sm text-gray-600">Weekly risk management summary emails</p>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings?.weekly_summary || false}
+              onChange={(e) => setSettings({...settings, weekly_summary: e.target.checked})}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+      </div>
+      
+      <div className="mt-6 pt-4 border-t border-gray-200">
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Save Settings'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Azure AD Users Component
+const AzureADUsers = () => {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    fetchAzureUsers();
+  }, []);
+
+  const fetchAzureUsers = async () => {
+    try {
+      const response = await axios.get(`${API}/azure/users`);
+      setUsers(response.data.users || []);
+    } catch (error) {
+      console.error('Error fetching Azure users:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await axios.post(`${API}/azure/sync`);
+      alert('Azure AD sync triggered successfully!');
+      setTimeout(fetchAzureUsers, 2000); // Refresh after 2 seconds
+    } catch (error) {
+      alert('Failed to trigger Azure AD sync');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-semibold">🔐 Azure AD Users</h3>
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50"
+        >
+          {syncing ? 'Syncing...' : 'Sync Users'}
+        </button>
+      </div>
+      
+      {loading ? (
+        <div className="text-center py-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600">Loading Azure AD users...</p>
+        </div>
+      ) : users.length === 0 ? (
+        <div className="text-center py-8">
+          <div className="text-gray-400 text-4xl mb-4">👥</div>
+          <p className="text-gray-600">No Azure AD users found</p>
+          <p className="text-sm text-gray-500 mt-1">Click "Sync Users" to synchronize from Azure AD</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {users.map((user, index) => (
+            <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <div>
+                <h4 className="font-medium">{user.display_name || user.name}</h4>
+                <p className="text-sm text-gray-600">{user.email}</p>
+              </div>
+              <div className="flex space-x-2">
+                {user.roles?.map((role, roleIndex) => (
+                  <span key={roleIndex} className="px-2 py-1 bg-purple-100 text-purple-800 rounded text-xs">
+                    {role}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Enhanced Risk Form Component with KRI Integration
+const RiskForm = ({ risk, onSave, onCancel }) => {
+  const { user } = useAuth();
+  
+  // Early return if user is not available
+  if (!user) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 text-center">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Authentication Required</h2>
+          <p className="text-gray-600 mb-4">Please log in to create or edit risks.</p>
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
+  const [formData, setFormData] = useState({
+    title: risk?.title || '',
+    description: risk?.description || '',
+    category: risk?.category || 'operational',
+    likelihood: risk?.likelihood || 5.0,
+    impact: risk?.impact || 0,
+    impact_unit: risk?.impact_unit || '%',
+    residual_likelihood: risk?.residual_likelihood || '',
+    residual_impact: risk?.residual_impact || '',
+    status: risk?.status || 'active',
+    tags: risk?.tags?.join(', ') || '',
+    owner_email: risk?.owner_email || user?.email || '',
+    // New enhanced fields
+    strategic_goals: risk?.strategic_goals || '',
+    control_description: risk?.control_description || '',
+    opportunity_description: risk?.opportunity_description || '',
+    opportunity_impact: risk?.opportunity_impact || '',
+    opportunity_likelihood: risk?.opportunity_likelihood || '',
+    related_department: risk?.related_department || ''
+  });
+
+  const [categoryUnits, setCategoryUnits] = useState({});
+  const [availableKRIs, setAvailableKRIs] = useState([]);
+
+  useEffect(() => {
+    fetchCategoryUnits();
+  }, []);
+
+  useEffect(() => {
+    // Update available KRIs when category changes
+    const categoryConfig = categoryUnits[formData.category];
+    if (categoryConfig) {
+      setAvailableKRIs(categoryConfig.primary_units || []);
+      // Set default unit for category if not already set
+      if (!risk && categoryConfig.default_unit !== formData.impact_unit) {
+        setFormData(prev => ({
+          ...prev,
+          impact_unit: categoryConfig.default_unit,
+          impact: 0
+        }));
+      }
+    }
+  }, [formData.category, categoryUnits]);
+
+  const fetchCategoryUnits = async () => {
+    try {
+      const response = await axios.get(`${API}/categories/impact-units`);
+      setCategoryUnits(response.data.category_impact_units);
+    } catch (error) {
+      console.error('Error fetching category units:', error);
+    }
+  };
+
+  const categories = [
+    { value: 'financial', label: 'Financial' },
+    { value: 'operational', label: 'Operational' },
+    { value: 'market', label: 'Market' },
+    { value: 'compliance_reputational', label: 'Compliance/Reputational' },
+    { value: 'strategic', label: 'Strategic' },
+    { value: 'external', label: 'External' }
+  ];
+
+  const statuses = [
+    { value: 'active', label: 'Active' },
+    { value: 'mitigated', label: 'Mitigated' },
+    { value: 'closed', label: 'Closed' },
+    { value: 'monitoring', label: 'Monitoring' }
+  ];
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Validate user is available
+    if (!user || !user.id || !user.full_name) {
+      alert('User session expired. Please log in again.');
+      return;
+    }
+    
+    // Validate required numeric fields
+    if (!formData.likelihood || isNaN(parseFloat(formData.likelihood))) {
+      alert('Please enter a valid likelihood percentage.');
+      return;
+    }
+    
+    if (!formData.impact || isNaN(parseFloat(formData.impact))) {
+      alert('Please enter a valid impact value.');
+      return;
+    }
+    
+    // Validate residual fields if provided
+    if (formData.residual_likelihood && isNaN(parseFloat(formData.residual_likelihood))) {
+      alert('Please enter a valid residual likelihood percentage.');
+      return;
+    }
+    
+    if (formData.residual_impact && isNaN(parseFloat(formData.residual_impact))) {
+      alert('Please enter a valid residual impact value.');
+      return;
+    }
+    
+    if (formData.opportunity_impact && isNaN(parseFloat(formData.opportunity_impact))) {
+      alert('Please enter a valid opportunity impact value.');
+      return;
+    }
+    
+    if (formData.opportunity_likelihood && isNaN(parseFloat(formData.opportunity_likelihood))) {
+      alert('Please enter a valid opportunity likelihood percentage.');
+      return;
+    }
+    
+    try {
+      const riskData = {
+        ...formData,
+        owner_id: user.id,
+        owner_name: user.full_name,
+        likelihood: parseFloat(formData.likelihood),
+        impact: parseFloat(formData.impact),
+        residual_likelihood: formData.residual_likelihood ? parseFloat(formData.residual_likelihood) : null,
+        residual_impact: formData.residual_impact ? parseFloat(formData.residual_impact) : null,
+        tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : [],
+        // Handle new enhanced fields
+        strategic_goals: formData.strategic_goals || null,
+        control_description: formData.control_description || null,
+        opportunity_description: formData.opportunity_description || null,
+        opportunity_impact: formData.opportunity_impact ? parseFloat(formData.opportunity_impact) : null,
+        opportunity_likelihood: formData.opportunity_likelihood ? parseFloat(formData.opportunity_likelihood) : null
+      };
+
+      await onSave(riskData);
+    } catch (error) {
+      console.error('Error submitting risk form:', error);
+      alert('Error saving risk. Please try again.');
+    }
+  };
+
+
+
+  const getSafeNumber = (value, defaultValue = 0) => {
+    const parsed = parseFloat(value);
+    return isNaN(parsed) ? defaultValue : parsed;
+  };
+
+  const inherentScore = (getSafeNumber(formData.likelihood) / 100) * getSafeNumber(formData.impact);
+  const residualScore = formData.residual_likelihood && formData.residual_impact 
+    ? (getSafeNumber(formData.residual_likelihood) / 100) * getSafeNumber(formData.residual_impact)
+    : null;
+
+  const getRiskLevel = (score) => {
+    if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100' };
+    if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100' };
+    return { level: 'Low', color: 'text-green-600 bg-green-100' };
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6 border-b border-gray-200">
+          <h2 className="text-2xl font-bold text-gray-900">
+            {risk ? 'Edit Risk' : 'Add New Risk'}
+          </h2>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Risk Title</label>
+              <input
+                type="text"
+                value={formData.title}
+                onChange={(e) => setFormData({...formData, title: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <select
+                value={formData.category}
+                onChange={(e) => setFormData({...formData, category: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {categories.map(cat => (
+                  <option key={cat.value} value={cat.value}>{cat.label}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select
+                value={formData.status}
+                onChange={(e) => setFormData({...formData, status: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {statuses.map(status => (
+                  <option key={status.value} value={status.value}>{status.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Risk Owner Email 📧
+                <span className="text-xs text-gray-500 ml-1">(for notifications)</span>
+              </label>
+              <input
+                type="email"
+                value={formData.owner_email}
+                onChange={(e) => setFormData({...formData, owner_email: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Likelihood (%) 
+                <span className="text-xs text-gray-500 ml-1">0.1% to 100%</span>
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.likelihood}
+                onChange={(e) => setFormData({...formData, likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 15.5"
+              />
+            </div>
+            
+            {/* Dynamic Impact Input with KRI Units */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Impact Value 
+                <span className="text-xs text-gray-500 ml-1">
+                  ({availableKRIs.find(kri => kri.unit === formData.impact_unit)?.label || 'Custom Value'})
+                </span>
+              </label>
+              
+              {/* Impact Unit Selector */}
+              <div className="flex space-x-2 mb-2">
+                <select
+                  value={formData.impact_unit}
+                  onChange={(e) => setFormData({...formData, impact_unit: e.target.value, impact: 0})}
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="%">Percentage (%)</option>
+                  <option value="amount">Amount</option>
+                  <option value="amount_usd">US Dollar ($)</option>
+                  <option value="amount_eur">Euro (€)</option>
+                  <option value="amount_tl">Turkish Lira (₺)</option>
+                  <option value="amount_rub">Russian Ruble (₽)</option>
+                  <option value="count">Count</option>
+                  <option value="days">Days</option>
+                  <option value="basis points">Basis Points</option>
+                  <option value="score">Score</option>
+                  <option value="per 1000">Per 1000</option>
+                  <option value="% of revenue">% of Revenue</option>
+                  <option value="days per year">Days per Year</option>
+                </select>
+              </div>
+              
+              {/* Dynamic Impact Input */}
+              <div className="space-y-2">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.impact}
+                  onChange={(e) => setFormData({...formData, impact: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder={(() => {
+                    const allUnits = {
+                      "%": "15.5",
+                      "amount": "100000",
+                      "amount_usd": "500000",
+                      "amount_eur": "450000", 
+                      "amount_tl": "15000000",
+                      "amount_rub": "45000000",
+                      "count": "12",
+                      "days": "3.5",
+                      "basis points": "75",
+                      "score": "78",
+                      "per 1000": "4.5",
+                      "% of revenue": "12",
+                      "days per year": "4"
+                    };
+                    return allUnits[formData.impact_unit] || "0";
+                  })()}
+                />
+                
+                {/* KRI Context Information */}
+                {(() => {
+                  const allUnits = {
+                    "%": { example: "15.5", description: "Percentage values for ratios, efficiency, success rates" },
+                    "amount": { example: "100000", description: "Generic monetary amounts" },
+                    "amount_usd": { example: "500000", description: "US Dollar amounts for revenue loss, cost impact" },
+                    "amount_eur": { example: "450000", description: "Euro amounts for revenue loss, cost impact" },
+                    "amount_tl": { example: "15000000", description: "Turkish Lira amounts for revenue loss, cost impact" },
+                    "amount_rub": { example: "45000000", description: "Russian Ruble amounts for revenue loss, cost impact" },
+                    "count": { example: "12", description: "Countable items like violations, incidents, errors" },
+                    "days": { example: "3.5", description: "Time periods for downtime, recovery, delays" },
+                    "basis points": { example: "75", description: "Financial measurements, margin impact, cost of risk" },
+                    "score": { example: "78", description: "Rating scales, reputation scores, performance indices" },
+                    "per 1000": { example: "4.5", description: "Rate measurements per 1000 units (customers, transactions)" },
+                    "% of revenue": { example: "12", description: "Percentage of total revenue for investment impact" },
+                    "days per year": { example: "4", description: "Annual frequency measurements for disruptions" }
+                  };
+                  
+                  const unitInfo = allUnits[formData.impact_unit];
+                  return unitInfo ? (
+                    <div className="text-xs text-gray-500 bg-blue-50 p-2 rounded">
+                      <strong>Example:</strong> {unitInfo.example} {formData.impact_unit}
+                      <br />
+                      <strong>Use for:</strong> {unitInfo.description}
+                    </div>
+                  ) : null;
+                })()}
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Residual Likelihood (%) (Optional)
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.residual_likelihood}
+                onChange={(e) => setFormData({...formData, residual_likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 8.5"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Residual Impact (Optional)
+                <span className="text-xs text-gray-500 ml-1">
+                  Same unit as impact: {formData.impact_unit}
+                </span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.residual_impact}
+                onChange={(e) => setFormData({...formData, residual_impact: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder={(() => {
+                  const allUnits = {
+                    "%": "15.5",
+                    "amount": "100000",
+                    "amount_usd": "500000",
+                    "amount_eur": "450000", 
+                    "amount_tl": "15000000",
+                    "amount_rub": "45000000",
+                    "count": "12",
+                    "days": "3.5",
+                    "basis points": "75",
+                    "score": "78",
+                    "per 1000": "4.5",
+                    "% of revenue": "12",
+                    "days per year": "4"
+                  };
+                  return allUnits[formData.impact_unit] || "0";
+                })()}
+              />
+            </div>
+            
+            {/* Strategic Goals */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Strategic Goals
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.strategic_goals}
+                onChange={(e) => setFormData({...formData, strategic_goals: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe how this risk relates to strategic organizational goals..."
+              />
+            </div>
+            
+            {/* Control Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Control Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.control_description}
+                onChange={(e) => setFormData({...formData, control_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe existing controls and mitigation measures in place..."
+              />
+            </div>
+            
+            {/* Opportunity Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.opportunity_description}
+                onChange={(e) => setFormData({...formData, opportunity_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe potential opportunities that may arise from this risk scenario..."
+              />
+            </div>
+            
+            {/* Opportunity Impact and Likelihood */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Impact
+                <span className="text-xs text-gray-500 ml-1">(Optional - if opportunity exists)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.opportunity_impact}
+                onChange={(e) => setFormData({...formData, opportunity_impact: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Positive impact value"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Likelihood (%)
+                <span className="text-xs text-gray-500 ml-1">(Optional - 0.1% to 100%)</span>
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.opportunity_likelihood}
+                onChange={(e) => setFormData({...formData, opportunity_likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 25.5"
+              />
+            </div>
+            
+            {/* Strategic Goals */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Strategic Goals
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.strategic_goals}
+                onChange={(e) => setFormData({...formData, strategic_goals: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe how this risk relates to strategic organizational goals..."
+              />
+            </div>
+            
+            {/* Control Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Control Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.control_description}
+                onChange={(e) => setFormData({...formData, control_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe existing controls and mitigation measures in place..."
+              />
+            </div>
+            
+            {/* Opportunity Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.opportunity_description}
+                onChange={(e) => setFormData({...formData, opportunity_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe potential opportunities that may arise from this risk scenario..."
+              />
+            </div>
+            
+            {/* Opportunity Impact and Likelihood */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Impact
+                <span className="text-xs text-gray-500 ml-1">(Optional - if opportunity exists)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.opportunity_impact}
+                onChange={(e) => setFormData({...formData, opportunity_impact: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Positive impact value"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Likelihood (%)
+                <span className="text-xs text-gray-500 ml-1">(Optional - 0.1% to 100%)</span>
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.opportunity_likelihood}
+                onChange={(e) => setFormData({...formData, opportunity_likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 25.5"
+              />
+            </div>
+            
+            {/* Strategic Goals */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Strategic Goals
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.strategic_goals}
+                onChange={(e) => setFormData({...formData, strategic_goals: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe how this risk relates to strategic organizational goals..."
+              />
+            </div>
+            
+            {/* Control Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Control Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.control_description}
+                onChange={(e) => setFormData({...formData, control_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe existing controls and mitigation measures in place..."
+              />
+            </div>
+            
+            {/* Opportunity Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Description
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <textarea
+                value={formData.opportunity_description}
+                onChange={(e) => setFormData({...formData, opportunity_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe potential opportunities that may arise from this risk scenario..."
+              />
+            </div>
+            
+            {/* Opportunity Impact and Likelihood */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Impact
+                <span className="text-xs text-gray-500 ml-1">(Optional - if opportunity exists)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.opportunity_impact}
+                onChange={(e) => setFormData({...formData, opportunity_impact: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Positive impact value"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Likelihood (%)
+                <span className="text-xs text-gray-500 ml-1">(Optional - 0.1% to 100%)</span>
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.opportunity_likelihood}
+                onChange={(e) => setFormData({...formData, opportunity_likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 25.5"
+              />
+            </div>
+            
+            {/* Related Department */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Related Department
+                <span className="text-xs text-gray-500 ml-1">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                value={formData.related_department}
+                onChange={(e) => setFormData({...formData, related_department: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. IT, Finance, Operations, Marketing..."
+              />
+            </div>
+            
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Tags (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={formData.tags}
+                onChange={(e) => setFormData({...formData, tags: e.target.value})}
+                placeholder="e.g. security, data, compliance"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+          
+          {/* Risk Score Display */}
+          <div className="bg-gray-50 p-4 rounded-lg">
+            <h3 className="text-sm font-medium text-gray-700 mb-3">Risk Score Calculation</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <div className="text-sm text-gray-600">Inherent Risk Score</div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-lg font-bold">{inherentScore}</span>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getRiskLevel(inherentScore).color}`}>
+                    {getRiskLevel(inherentScore).level}
+                  </span>
+                </div>
+                <div className="text-xs text-gray-500">
+                  ({formData.likelihood}% ÷ 100) × {formData.impact} {formData.impact_unit} = {inherentScore.toFixed(2)}
+                </div>
+              </div>
+              
+              {residualScore && (
+                <div>
+                  <div className="text-sm text-gray-600">Residual Risk Score</div>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-lg font-bold">{residualScore}</span>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getRiskLevel(residualScore).color}`}>
+                      {getRiskLevel(residualScore).level}
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    ({formData.residual_likelihood}% ÷ 100) × {formData.residual_impact} {formData.impact_unit} = {residualScore.toFixed(2)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* Email Notification Info */}
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+            <div className="flex items-center">
+              <span className="text-blue-600 mr-2">📧</span>
+              <div>
+                <h4 className="text-sm font-medium text-blue-900">Email Notification</h4>
+                <p className="text-sm text-blue-700">
+                  {risk ? 'Risk update notification' : 'Risk creation notification'} will be sent to: 
+                  <span className="font-medium ml-1">{formData.owner_email}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            >
+              {risk ? 'Update Risk' : 'Create Risk'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// Risk Register Page
+const RiskRegister = () => {
+  const [risks, setRisks] = useState([]);
+  const [filteredRisks, setFilteredRisks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingRisk, setEditingRisk] = useState(null);
+  const [exporting, setExporting] = useState(null); // 'pdf', 'excel', or null
+  const [filters, setFilters] = useState({
+    category: '',
+    status: '',
+    search: ''
+  });
+
+  useEffect(() => {
+    fetchRisks();
+  }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [risks, filters]);
+
+  const fetchRisks = async () => {
+    try {
+      const response = await axios.get(`${API}/risks-with-appetite-status`);
+      setRisks(response.data.risks);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching risks:', error);
+      setLoading(false);
+    }
+  };
+
+  const applyFilters = () => {
+    let filtered = risks;
+
+    if (filters.category) {
+      filtered = filtered.filter(risk => risk.category === filters.category);
+    }
+
+    if (filters.status) {
+      filtered = filtered.filter(risk => risk.status === filters.status);
+    }
+
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      filtered = filtered.filter(risk => 
+        risk.title.toLowerCase().includes(searchLower) ||
+        risk.description.toLowerCase().includes(searchLower) ||
+        risk.owner_name.toLowerCase().includes(searchLower)
+      );
+    }
+
+    setFilteredRisks(filtered);
+  };
+
+  const handleSaveRisk = async (riskData) => {
+    try {
+      let response;
+      if (editingRisk) {
+        response = await axios.put(`${API}/risks/${editingRisk.id}`, riskData);
+      } else {
+        response = await axios.post(`${API}/risks`, riskData);
+      }
+      setShowForm(false);
+      setEditingRisk(null);
+      fetchRisks();
+    } catch (error) {
+      console.error('Error saving risk:', error);
+      
+      // More specific error handling
+      if (error.response) {
+        // Server responded with error status
+        const status = error.response.status;
+        const message = error.response.data?.detail || error.response.data?.message || 'Unknown server error';
+        
+        if (status === 401) {
+          alert('Authentication failed. Please log in again.');
+        } else if (status === 403) {
+          alert('You do not have permission to perform this action.');
+        } else if (status === 422) {
+          alert(`Validation error: ${message}`);
+        } else {
+          alert(`Server error (${status}): ${message}`);
+        }
+      } else if (error.request) {
+        // Network error
+        alert('Network error. Please check your connection and try again.');
+      } else {
+        // Other error
+        alert('Error saving risk. Please try again.');
+      }
+    }
+  };
+
+  const handleDeleteRisk = async (riskId) => {
+    if (window.confirm('Are you sure you want to delete this risk?')) {
+      try {
+        await axios.delete(`${API}/risks/${riskId}`);
+        fetchRisks();
+      } catch (error) {
+        console.error('Error deleting risk:', error);
+        alert('Error deleting risk. Please try again.');
+      }
+    }
+  };
+
+  // Export handlers
+  const handleExportPDF = async () => {
+    setExporting('pdf');
+    try {
+      // Build query parameters based on current filters
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.status) params.append('status', filters.status);
+      
+      const response = await axios.get(`${API}/reports/pdf?${params}`, {
+        responseType: 'blob',
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'risk_register_report.pdf');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      console.error('Error generating PDF report:', error);
+      alert('Error generating PDF report. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExporting('excel');
+    try {
+      // Build query parameters based on current filters
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.status) params.append('status', filters.status);
+      
+      const response = await axios.get(`${API}/reports/excel?${params}`, {
+        responseType: 'blob',
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'risk_register_report.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      console.error('Error generating Excel report:', error);
+      alert('Error generating Excel report. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+
+  const getRiskLevel = (score) => {
+    if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100', bgColor: 'bg-red-500' };
+    if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100', bgColor: 'bg-yellow-500' };
+    return { level: 'Low', color: 'text-green-600 bg-green-100', bgColor: 'bg-green-500' };
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading risks...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Risk Register</h1>
+              <p className="text-gray-600 mt-1">Manage and track organizational risks with email notifications</p>
+            </div>
+            <div className="flex space-x-3">
+              {/* Export Buttons */}
+              <div className="flex space-x-2">
+                <button
+                  onClick={handleExportPDF}
+                  disabled={exporting === 'pdf'}
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {exporting === 'pdf' ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <span className="mr-2">📄</span>
+                      Export PDF
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={handleExportExcel}
+                  disabled={exporting === 'excel'}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {exporting === 'excel' ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <span className="mr-2">📊</span>
+                      Export Excel
+                    </>
+                  )}
+                </button>
+              </div>
+              <button
+                onClick={() => setShowForm(true)}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+              >
+                <span className="mr-2">+</span>
+                Add New Risk
+              </button>
+            </div>
+          </div>
+
+          {/* Filters */}
+          <div className="bg-white p-4 rounded-lg shadow-sm mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                <input
+                  type="text"
+                  placeholder="Search risks..."
+                  value={filters.search}
+                  onChange={(e) => setFilters({...filters, search: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <select
+                  value={filters.category}
+                  onChange={(e) => setFilters({...filters, category: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                >
+                  <option value="">All Categories</option>
+                  <option value="financial">Financial</option>
+                  <option value="operational">Operational</option>
+                  <option value="market">Market</option>
+                  <option value="compliance_reputational">Compliance/Reputational</option>
+                  <option value="strategic">Strategic</option>
+                  <option value="external">External</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                <select
+                  value={filters.status}
+                  onChange={(e) => setFilters({...filters, status: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="active">Active</option>
+                  <option value="mitigated">Mitigated</option>
+                  <option value="closed">Closed</option>
+                  <option value="monitoring">Monitoring</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={() => setFilters({ category: '', status: '', search: '' })}
+                  className="w-full px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Risk List */}
+        <div className="space-y-4">
+          {filteredRisks.length === 0 ? (
+            <div className="bg-white p-8 rounded-lg shadow-sm text-center">
+              <div className="text-gray-400 text-4xl mb-4">⚠️</div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No risks found</h3>
+              <p className="text-gray-600 mb-4">
+                {risks.length === 0 
+                  ? "Get started by adding your first risk to the register."
+                  : "Try adjusting your filters or search terms."
+                }
+              </p>
+              {risks.length === 0 && (
+                <button
+                  onClick={() => setShowForm(true)}
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                >
+                  Add First Risk
+                </button>
+              )}
+            </div>
+          ) : (
+            filteredRisks.map((risk) => {
+              const inherentRisk = getRiskLevel(risk.inherent_score);
+              const residualRisk = risk.residual_score ? getRiskLevel(risk.residual_score) : null;
+              
+              // Helper function to get appetite status badge
+              const getAppetiteStatusBadge = (appetiteStatus) => {
+                if (!appetiteStatus) return null;
+                
+                const colorClass = appetiteStatus.color === 'green' 
+                  ? 'bg-green-100 text-green-800' 
+                  : appetiteStatus.color === 'amber'
+                  ? 'bg-yellow-100 text-yellow-800'
+                  : 'bg-red-100 text-red-800';
+                
+                return (
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${colorClass}`} title={appetiteStatus.description}>
+                    📊 {appetiteStatus.label}
+                  </span>
+                );
+              };
+              
+              return (
+                <div key={risk.id} className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h3 className="text-lg font-semibold text-gray-900">{risk.title}</h3>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${inherentRisk.color}`}>
+                          {inherentRisk.level} Risk
+                        </span>
+                        {getAppetiteStatusBadge(risk.priority_appetite_status)}
+                        <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium capitalize">
+                          {risk.status.replace('_', ' ')}
+                        </span>
+                        {risk.owner_email && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                            📧 Notifications
+                          </span>
+                        )}
+                      </div>
+                      
+                      <p className="text-gray-600 mb-3">{risk.description}</p>
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div>
+                          <span className="text-gray-500">Category:</span>
+                          <p className="font-medium capitalize">{risk.category.replace('_', ' ')}</p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Owner:</span>
+                          <p className="font-medium">{risk.owner_name}</p>
+                          {risk.owner_email && (
+                            <p className="text-xs text-gray-500">{risk.owner_email}</p>
+                          )}
+                        </div>
+                        {risk.related_department && (
+                          <div>
+                            <span className="text-gray-500">Department:</span>
+                            <p className="font-medium">{risk.related_department}</p>
+                          </div>
+                        )}
+                        <div>
+                          <span className="text-gray-500">Inherent Score:</span>
+                          <p className="font-medium">
+                            {risk.inherent_score?.toFixed(2) || 'N/A'} (L{risk.likelihood}% × I{risk.impact} {risk.impact_unit || ''})
+                          </p>
+                        </div>
+                        {risk.residual_score && (
+                          <div>
+                            <span className="text-gray-500">Residual Score:</span>
+                            <p className="font-medium">
+                              {risk.residual_score?.toFixed(2) || 'N/A'} (L{risk.residual_likelihood}% × I{risk.residual_impact})
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {risk.tags && risk.tags.length > 0 && (
+                        <div className="mt-3">
+                          <div className="flex flex-wrap gap-1">
+                            {risk.tags.map((tag, index) => (
+                              <span key={index} className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex space-x-2 ml-4">
+                      <button
+                        onClick={() => {
+                          setEditingRisk(risk);
+                          setShowForm(true);
+                        }}
+                        className="px-3 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteRisk(risk.id)}
+                        className="px-3 py-1 text-red-600 hover:bg-red-50 rounded text-sm"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Risk Form Modal */}
+      {showForm && (
+        <RiskForm
+          risk={editingRisk}
+          onSave={handleSaveRisk}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingRisk(null);
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+// Risk Appetite Page
+const RiskAppetite = () => {
+  const [appetites, setAppetites] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [editingStatement, setEditingStatement] = useState(null);
+  const [editingKRI, setEditingKRI] = useState(null);
+
+  // Fetch risk appetite data from backend
+  useEffect(() => {
+    const fetchRiskAppetite = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
+        const data = response.data.kri_thresholds;
+        
+        // Transform backend data to match frontend structure
+        const transformedData = {};
+        Object.keys(data).forEach(categoryKey => {
+          const category = data[categoryKey];
+          transformedData[categoryKey] = {
+            low: category.score_thresholds?.low || 0,
+            medium: category.score_thresholds?.medium || 0,
+            high: category.score_thresholds?.high || 0,
+            statement: category.statement || '',
+            kris: category.kris || []
+          };
+        });
+        
+        setAppetites(transformedData);
+      } catch (error) {
+        console.error('Error fetching risk appetite:', error);
+        setError('Failed to load risk appetite data');
+        
+        // Fallback to default data if backend fails
+        setAppetites(getDefaultAppetites());
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRiskAppetite();
+  }, []);
+
+  // Default appetites for fallback
+  const getDefaultAppetites = () => ({
+    financial: { 
+      low: 8, medium: 15, high: 25,
+      statement: "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
+      kris: [
+        { id: 1, name: "Return on Equity (ROE)", target: 15, unit: "%", threshold_green: 15, threshold_amber: 10, threshold_red: 5 },
+        { id: 2, name: "Cost of Risk", target: 50, unit: "basis points", threshold_green: 50, threshold_amber: 75, threshold_red: 100 }
+      ]
+    },
+    operational: { 
+      low: 6, medium: 10, high: 16,
+      statement: "We maintain a low appetite for operational risks that could impact service delivery, data security, or regulatory compliance.",
+      kris: [
+        { id: 1, name: "System Uptime", target: 99.9, current: 99.5, unit: "%", threshold_green: 99.5, threshold_amber: 99.0, threshold_red: 98.0 },
+        { id: 2, name: "Process Error Rate", target: 0.1, current: 0.15, unit: "%", threshold_green: 0.1, threshold_amber: 0.2, threshold_red: 0.5 }
+      ]
+    },
+    market: { 
+      low: 8, medium: 14, high: 22,
+      statement: "We accept moderate market risk exposure in line with our diversification strategy and market position.",
+      kris: [
+        { id: 1, name: "Market Share", target: 25, current: 22, unit: "%", threshold_green: 25, threshold_amber: 20, threshold_red: 15 },
+        { id: 2, name: "Revenue Volatility", target: 10, current: 12, unit: "%", threshold_green: 10, threshold_amber: 15, threshold_red: 20 }
+      ]
+    },
+    compliance_reputational: { 
+      low: 4, medium: 8, high: 12,
+      statement: "We have zero tolerance for compliance breaches and maintain strict controls to protect our reputation and regulatory standing.",
+      kris: [
+        { id: 1, name: "Regulatory Violations", target: 0, current: 0, unit: "count", threshold_green: 0, threshold_amber: 1, threshold_red: 2 },
+        { id: 2, name: "Customer Complaints", target: 2, current: 3.5, unit: "per 1000", threshold_green: 2, threshold_amber: 5, threshold_red: 10 }
+      ]
+    },
+    strategic: { 
+      low: 8, medium: 12, high: 20,
+      statement: "We accept strategic risks that align with our long-term objectives and provide sustainable competitive advantage.",
+      kris: [
+        { id: 1, name: "Strategic Initiative Success Rate", target: 80, current: 75, unit: "%", threshold_green: 80, threshold_amber: 70, threshold_red: 60 },
+        { id: 2, name: "Innovation Investment", target: 15, current: 12, unit: "% of revenue", threshold_green: 15, threshold_amber: 10, threshold_red: 5 }
+      ]
+    },
+    external: { 
+      low: 10, medium: 16, high: 25,
+      statement: "We monitor and prepare for external risks while accepting that some environmental and systemic risks are beyond our direct control.",
+      kris: [
+        { id: 1, name: "Supply Chain Disruption", target: 2, current: 4, unit: "days per year", threshold_green: 2, threshold_amber: 5, threshold_red: 10 },
+        { id: 2, name: "ESG Score", target: 85, current: 78, unit: "score", threshold_green: 85, threshold_amber: 75, threshold_red: 65 }
+      ]
+    }
+  });
+
+  const categories = [
+    { key: 'financial', name: 'Financial', description: 'Financial and budget-related risks' },
+    { key: 'operational', name: 'Operational', description: 'Day-to-day operational risks and processes' },
+    { key: 'market', name: 'Market', description: 'Market conditions and competitive risks' },
+    { key: 'compliance_reputational', name: 'Compliance/Reputational', description: 'Regulatory compliance and reputation risks' },
+    { key: 'strategic', name: 'Strategic', description: 'Risks affecting long-term strategy and objectives' },
+    { key: 'external', name: 'External', description: 'External environmental and systemic risks' }
+  ];
+
+  const handleSave = (category) => {
+    setEditing(null);
+    // In a real app, this would save to backend
+    console.log('Saved appetite for', category, appetites[category]);
+  };
+
+  const handleStatementSave = async (category) => {
+    try {
+      // Transform current appetites back to backend format
+      const backendData = {};
+      Object.keys(appetites).forEach(categoryKey => {
+        const appetite = appetites[categoryKey];
+        backendData[categoryKey] = {
+          statement: appetite.statement,
+          score_thresholds: {
+            low: appetite.low,
+            medium: appetite.medium,
+            high: appetite.high
+          },
+          kris: appetite.kris
+        };
+      });
+      
+      // Send the updated appetites to the backend
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
+      
+      setEditingStatement(null);
+      
+      // Show success message
+      const successMessage = document.createElement('div');
+      successMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      successMessage.textContent = 'Risk appetite statement saved successfully';
+      document.body.appendChild(successMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(successMessage)) {
+          document.body.removeChild(successMessage);
+        }
+      }, 3000);
+      
+      console.log('Saved statement for', category);
+    } catch (error) {
+      console.error('Error saving statement:', error);
+      
+      // Show error message
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      errorMessage.textContent = 'Error saving risk appetite statement. Please try again.';
+      document.body.appendChild(errorMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(errorMessage)) {
+          document.body.removeChild(errorMessage);
+        }
+      }, 3000);
+    }
+  };
+
+  const handleKRISave = async (category) => {
+    try {
+      // Transform current appetites back to backend format
+      const backendData = {};
+      Object.keys(appetites).forEach(categoryKey => {
+        const appetite = appetites[categoryKey];
+        backendData[categoryKey] = {
+          statement: appetite.statement,
+          score_thresholds: {
+            low: appetite.low,
+            medium: appetite.medium,
+            high: appetite.high
+          },
+          kris: appetite.kris
+        };
+      });
+      
+      // Send the updated appetites to the backend
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
+      
+      setEditingKRI(null);
+      
+      // Show success message
+      const successMessage = document.createElement('div');
+      successMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      successMessage.textContent = 'KRI thresholds saved successfully';
+      document.body.appendChild(successMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(successMessage)) {
+          document.body.removeChild(successMessage);
+        }
+      }, 3000);
+      
+      console.log('Saved KRIs for', category);
+    } catch (error) {
+      console.error('Error saving KRIs:', error);
+      
+      // Show error message
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      errorMessage.textContent = 'Error saving KRI thresholds. Please try again.';
+      document.body.appendChild(errorMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(errorMessage)) {
+          document.body.removeChild(errorMessage);
+        }
+      }, 3000);
+    }
+  };
+
+  const handleChange = (category, level, value) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        [level]: parseInt(value)
+      }
+    }));
+  };
+
+  const handleStatementChange = (category, value) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        statement: value
+      }
+    }));
+  };
+
+  const handleKRIChange = (category, kriIndex, field, value) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        kris: prev[category].kris.map((kri, index) => 
+          index === kriIndex ? { ...kri, [field]: value } : kri
+        )
+      }
+    }));
+  };
+
+  const addNewKRI = (category) => {
+    const newKRI = {
+      id: Date.now(),
+      name: "New KRI",
+      target: 0,
+      current: 0,
+      unit: "%",
+      threshold_green: 0,
+      threshold_amber: 0,
+      threshold_red: 0
+    };
+    
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        kris: [...prev[category].kris, newKRI]
+      }
+    }));
+  };
+
+  const removeKRI = (category, kriIndex) => {
+    setAppetites(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        kris: prev[category].kris.filter((_, index) => index !== kriIndex)
+      }
+    }));
+  };
+
+  const getKRIStatus = (current, thresholds) => {
+    if (current <= thresholds.threshold_green) return { status: 'green', label: 'On Target' };
+    if (current <= thresholds.threshold_amber) return { status: 'amber', label: 'Within Tolerance' };
+    return { status: 'red', label: 'Out of Tolerance' };
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'green': return 'bg-green-100 text-green-800 border-green-200';
+      case 'amber': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'red': return 'bg-red-100 text-red-800 border-red-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Risk Appetite Framework</h1>
+          <p className="text-gray-600 mt-1">Define risk appetite statements, thresholds, and key risk indicators for each category</p>
+        </div>
+
+        {/* Loading State */}
+        {loading && (
+          <div className="flex justify-center items-center py-12">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-gray-600">Loading risk appetite data...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <span className="text-red-400">⚠️</span>
+              </div>
+              <div className="ml-3">
+                <h3 className="text-sm font-medium text-red-800">Error Loading Risk Appetite</h3>
+                <div className="mt-2 text-sm text-red-700">
+                  <p>{error}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Content */}
+        {!loading && Object.keys(appetites).length > 0 && (
+          <div className="space-y-8">
+            {categories.map((category) => (
+              <div key={category.key} className="bg-white rounded-lg shadow-sm overflow-hidden">
+                {/* Category Header */}
+                <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h2 className="text-xl font-semibold text-gray-900">{category.name} Risk</h2>
+                      <p className="text-sm text-gray-600 mt-1">{category.description}</p>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => setEditingStatement(editingStatement === category.key ? null : category.key)}
+                        className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        {editingStatement === category.key ? 'Cancel' : 'Edit Statement'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 space-y-6">
+                {/* Risk Appetite Statement */}
+                <div>
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-lg font-medium text-gray-900">Risk Appetite Statement</h3>
+                  </div>
+                  
+                  {editingStatement === category.key ? (
+                    <div>
+                      <textarea
+                        value={appetites[category.key].statement}
+                        onChange={(e) => handleStatementChange(category.key, e.target.value)}
+                        rows="4"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter risk appetite statement..."
+                      />
+                      <div className="flex justify-end mt-3 space-x-2">
+                        <button
+                          onClick={() => setEditingStatement(null)}
+                          className="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded text-sm"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleStatementSave(category.key)}
+                          className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                        >
+                          Save Statement
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <p className="text-blue-900 leading-relaxed">
+                        {appetites[category.key].statement}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Key Risk Indicators */}
+                <div>
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-medium text-gray-900">Key Risk Indicators (KRIs)</h3>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => addNewKRI(category.key)}
+                        className="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700"
+                      >
+                        + Add KRI
+                      </button>
+                      <button
+                        onClick={() => setEditingKRI(editingKRI === category.key ? null : category.key)}
+                        className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        {editingKRI === category.key ? 'Finish Editing' : 'Edit KRIs'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {appetites[category.key].kris.map((kri, kriIndex) => {
+                      const status = getKRIStatus(kri.current, kri);
+                      
+                      return (
+                        <div key={kri.id} className="border border-gray-200 rounded-lg p-4">
+                          {editingKRI === category.key ? (
+                            <div className="space-y-4">
+                              <div className="flex justify-between items-start">
+                                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">KRI Name</label>
+                                    <input
+                                      type="text"
+                                      value={kri.name}
+                                      onChange={(e) => handleKRIChange(category.key, kriIndex, 'name', e.target.value)}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Unit</label>
+                                    <select
+                                      value={kri.unit}
+                                      onChange={(e) => handleKRIChange(category.key, kriIndex, 'unit', e.target.value)}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                    >
+                                      <option value="%">Percentage (%)</option>
+                                      <option value="amount">Amount</option>
+                                      <option value="amount_usd">US Dollar ($)</option>
+                                      <option value="amount_eur">Euro (€)</option>
+                                      <option value="amount_tl">Turkish Lira (₺)</option>
+                                      <option value="amount_rub">Russian Ruble (₽)</option>
+                                      <option value="count">Count</option>
+                                      <option value="days">Days</option>
+                                      <option value="basis points">Basis Points</option>
+                                      <option value="score">Score</option>
+                                      <option value="per 1000">Per 1000</option>
+                                      <option value="% of revenue">% of Revenue</option>
+                                      <option value="days per year">Days per Year</option>
+                                    </select>
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => removeKRI(category.key, kriIndex)}
+                                  className="ml-4 px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                              
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">Target</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.target}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'target', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-green-700 mb-1">Target ≤</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.threshold_green}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'threshold_green', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-yellow-700 mb-1">Risk Tolerance ≤</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.threshold_amber}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'threshold_amber', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-yellow-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-red-700 mb-1">Out of Tolerance &gt;</label>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={kri.threshold_red}
+                                    onChange={(e) => handleKRIChange(category.key, kriIndex, 'threshold_red', parseFloat(e.target.value))}
+                                    className="w-full px-3 py-2 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between items-center">
+                              <div className="flex-1">
+                                <div className="flex items-center space-x-4 mb-2">
+                                  <h4 className="font-medium text-gray-900">{kri.name}</h4>
+                                  <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(status.status)}`}>
+                                    {status.label}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-4 text-sm">
+                                  <div>
+                                    <span className="text-gray-500">Target:</span>
+                                    <p className="font-medium">{kri.target} {kri.unit}</p>
+                                  </div>
+                                  <div>
+                                    <span className="text-gray-500">Risk Tolerance:</span>
+                                    <p className="font-medium text-yellow-600">≤ {kri.threshold_amber} {kri.unit}</p>
+                                  </div>
+                                  <div>
+                                    <span className="text-gray-500">Out of Tolerance:</span>
+                                    <p className="font-medium text-red-600">&gt; {kri.threshold_red} {kri.unit}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {editingKRI === category.key && (
+                    <div className="flex justify-end mt-4 space-x-2">
+                      <button
+                        onClick={() => setEditingKRI(null)}
+                        className="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded text-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => handleKRISave(category.key)}
+                        className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                      >
+                        Save KRIs
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        )}
+
+        {/* Risk Appetite Summary */}
+        <div className="mt-8 bg-white rounded-lg shadow-sm p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Risk Appetite Framework Summary</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-gray-600">
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Risk Appetite Statements</h4>
+              <p>Qualitative expressions of the level and type of risk an organization is willing to accept in pursuit of its objectives.</p>
+            </div>
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Risk Thresholds</h4>
+              <p>Quantitative measures that define acceptable risk levels and trigger management action when exceeded.</p>
+            </div>
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Key Risk Indicators</h4>
+              <p>Metrics that provide early warning signals about emerging risks and monitor risk performance against targets.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Action Management Page (Enhanced with email notifications)
+const ActionManagement = () => {
+  const [actions, setActions] = useState([]);
+  const [risks, setRisks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingAction, setEditingAction] = useState(null);
+  const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [actionsResponse, risksResponse] = await Promise.all([
+        axios.get(`${API}/actions`),
+        axios.get(`${API}/risks`)
+      ]);
+      setActions(actionsResponse.data);
+      setRisks(risksResponse.data);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      setLoading(false);
+    }
+  };
+
+  const handleSaveAction = async (actionData) => {
+    try {
+      let response;
+      if (editingAction) {
+        response = await axios.put(`${API}/actions/${editingAction.id}`, actionData);
+      } else {
+        response = await axios.post(`${API}/actions`, actionData);
+      }
+      setShowForm(false);
+      setEditingAction(null);
+      fetchData();
+    } catch (error) {
+      console.error('Error saving action:', error);
+      
+      // More specific error handling
+      if (error.response) {
+        // Server responded with error status
+        const status = error.response.status;
+        const message = error.response.data?.detail || error.response.data?.message || 'Unknown server error';
+        
+        if (status === 401) {
+          alert('Authentication failed. Please log in again.');
+        } else if (status === 403) {
+          alert('You do not have permission to perform this action.');
+        } else if (status === 422) {
+          alert(`Validation error: ${message}`);
+        } else {
+          alert(`Server error (${status}): ${message}`);
+        }
+      } else if (error.request) {
+        // Network error
+        alert('Network error. Please check your connection and try again.');
+      } else {
+        // Other error
+        alert('Error saving action. Please try again.');
+      }
+    }
+  };
+
+  const handleAddComment = async (actionId, comment) => {
+    try {
+      await axios.post(`${API}/actions/${actionId}/comments`, { comment });
+      fetchData();
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      alert('Error adding comment. Please try again.');
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'not_started': return 'bg-gray-100 text-gray-800';
+      case 'in_progress': return 'bg-blue-100 text-blue-800';
+      case 'completed': return 'bg-green-100 text-green-800';
+      case 'overdue': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const isOverdue = (dueDate, status) => {
+    return new Date(dueDate) < new Date() && status !== 'completed';
+  };
+
+  const filteredActions = actions.filter(action => {
+    if (filter === 'all') return true;
+    if (filter === 'overdue') return isOverdue(action.due_date, action.status);
+    return action.status === filter;
+  });
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading actions...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Action Management</h1>
+              <p className="text-gray-600 mt-1">Track risk mitigation actions with email notifications</p>
+            </div>
+            <button
+              onClick={() => setShowForm(true)}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+            >
+              <span className="mr-2">+</span>
+              Add New Action
+            </button>
+          </div>
+
+          {/* Filters */}
+          <div className="flex space-x-2 mb-6">
+            {[
+              { key: 'all', label: 'All Actions' },
+              { key: 'not_started', label: 'Not Started' },
+              { key: 'in_progress', label: 'In Progress' },
+              { key: 'completed', label: 'Completed' },
+              { key: 'overdue', label: 'Overdue' }
+            ].map(filterOption => (
+              <button
+                key={filterOption.key}
+                onClick={() => setFilter(filterOption.key)}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  filter === filterOption.key
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                {filterOption.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Actions List */}
+        <div className="space-y-4">
+          {filteredActions.length === 0 ? (
+            <div className="bg-white p-8 rounded-lg shadow-sm text-center">
+              <div className="text-gray-400 text-4xl mb-4">✅</div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No actions found</h3>
+              <p className="text-gray-600 mb-4">
+                {actions.length === 0 
+                  ? "Start by creating your first mitigation action."
+                  : "No actions match the current filter."
+                }
+              </p>
+              {actions.length === 0 && (
+                <button
+                  onClick={() => setShowForm(true)}
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                >
+                  Create First Action
+                </button>
+              )}
+            </div>
+          ) : (
+            filteredActions.map((action) => {
+              const risk = risks.find(r => r.id === action.risk_id);
+              const overdue = isOverdue(action.due_date, action.status);
+              
+              return (
+                <div key={action.id} className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h3 className="text-lg font-semibold text-gray-900">{action.title}</h3>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(overdue ? 'overdue' : action.status)}`}>
+                          {overdue ? 'Overdue' : action.status.replace('_', ' ')}
+                        </span>
+                        {action.owner_email && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                            📧 Notifications
+                          </span>
+                        )}
+                      </div>
+                      
+                      <p className="text-gray-600 mb-3">{action.description}</p>
+                      
+                      {risk && (
+                        <div className="mb-3">
+                          <span className="text-sm text-gray-500">Related Risk: </span>
+                          <span className="text-sm font-medium text-blue-600">{risk.title}</span>
+                        </div>
+                      )}
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
+                        <div>
+                          <span className="text-gray-500">Owner:</span>
+                          <p className="font-medium">{action.owner_name}</p>
+                          {action.owner_email && (
+                            <p className="text-xs text-gray-500">{action.owner_email}</p>
+                          )}
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Due Date:</span>
+                          <p className={`font-medium ${overdue ? 'text-red-600' : ''}`}>
+                            {new Date(action.due_date).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Progress:</span>
+                          <p className="font-medium">{action.progress_percentage}%</p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Status:</span>
+                          <p className="font-medium capitalize">{action.status.replace('_', ' ')}</p>
+                        </div>
+                      </div>
+                      
+                      {/* Progress Bar */}
+                      <div className="mb-4">
+                        <div className="flex justify-between text-sm text-gray-600 mb-1">
+                          <span>Progress</span>
+                          <span>{action.progress_percentage}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${action.progress_percentage}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                      
+                      {/* Comments */}
+                      {action.comments && action.comments.length > 0 && (
+                        <div className="border-t border-gray-200 pt-3">
+                          <div className="text-sm font-medium text-gray-700 mb-2">Recent Comments:</div>
+                          <div className="space-y-1">
+                            {action.comments.slice(-2).map((comment, index) => (
+                              <div key={index} className="text-sm text-gray-600 bg-gray-50 p-2 rounded">
+                                {comment}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex space-x-2 ml-4">
+                      <button
+                        onClick={() => {
+                          setEditingAction(action);
+                          setShowForm(true);
+                        }}
+                        className="px-3 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => {
+                          const comment = prompt('Add a comment:');
+                          if (comment) {
+                            handleAddComment(action.id, comment);
+                          }
+                        }}
+                        className="px-3 py-1 text-green-600 hover:bg-green-50 rounded text-sm"
+                      >
+                        Comment
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Action Form Modal */}
+      {showForm && (
+        <ActionForm
+          action={editingAction}
+          risks={risks}
+          onSave={handleSaveAction}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingAction(null);
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+// Enhanced Action Form Component with Email
+const ActionForm = ({ action, risks, onSave, onCancel }) => {
+  const { user } = useAuth();
+  
+  // Early return if user is not available
+  if (!user) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 text-center">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Authentication Required</h2>
+          <p className="text-gray-600 mb-4">Please log in to create or edit actions.</p>
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
+  const [formData, setFormData] = useState({
+    risk_id: action?.risk_id || '',
+    title: action?.title || '',
+    description: action?.description || '',
+    due_date: action?.due_date ? new Date(action.due_date).toISOString().split('T')[0] : '',
+    status: action?.status || 'not_started',
+    progress_percentage: action?.progress_percentage || 0,
+    owner_email: action?.owner_email || user?.email || ''
+  });
+
+  const statuses = [
+    { value: 'not_started', label: 'Not Started' },
+    { value: 'in_progress', label: 'In Progress' },
+    { value: 'completed', label: 'Completed' }
+  ];
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Validate user is available
+    if (!user || !user.id || !user.full_name) {
+      alert('User session expired. Please log in again.');
+      return;
+    }
+    
+    try {
+      const actionData = {
+        ...formData,
+        owner_id: user.id,
+        owner_name: user.full_name,
+        due_date: new Date(formData.due_date).toISOString(),
+        progress_percentage: parseInt(formData.progress_percentage) || 0
+      };
+
+      // Validate due date
+      if (!formData.due_date || isNaN(new Date(formData.due_date))) {
+        alert('Please select a valid due date.');
+        return;
+      }
+
+      await onSave(actionData);
+    } catch (error) {
+      console.error('Error submitting action form:', error);
+      alert('Error saving action. Please try again.');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6 border-b border-gray-200">
+          <h2 className="text-2xl font-bold text-gray-900">
+            {action ? 'Edit Action' : 'Add New Action'}
+          </h2>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Related Risk</label>
+            <select
+              value={formData.risk_id}
+              onChange={(e) => setFormData({...formData, risk_id: e.target.value})}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            >
+              <option value="">Select a risk</option>
+              {risks.map(risk => (
+                <option key={risk.id} value={risk.id}>{risk.title}</option>
+              ))}
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Action Title</label>
+            <input
+              type="text"
+              value={formData.title}
+              onChange={(e) => setFormData({...formData, title: e.target.value})}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({...formData, description: e.target.value})}
+              rows="3"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Action Owner Email 📧
+              <span className="text-xs text-gray-500 ml-1">(for notifications)</span>
+            </label>
+            <input
+              type="email"
+              value={formData.owner_email}
+              onChange={(e) => setFormData({...formData, owner_email: e.target.value})}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+              <input
+                type="date"
+                value={formData.due_date}
+                onChange={(e) => setFormData({...formData, due_date: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select
+                value={formData.status}
+                onChange={(e) => setFormData({...formData, status: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {statuses.map(status => (
+                  <option key={status.value} value={status.value}>{status.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Progress Percentage ({formData.progress_percentage}%)
+            </label>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={formData.progress_percentage}
+              onChange={(e) => setFormData({...formData, progress_percentage: e.target.value})}
+              className="w-full"
+            />
+            <div className="flex justify-between text-xs text-gray-500 mt-1">
+              <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+            </div>
+          </div>
+
+          {/* Email Notification Info */}
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+            <div className="flex items-center">
+              <span className="text-blue-600 mr-2">📧</span>
+              <div>
+                <h4 className="text-sm font-medium text-blue-900">Email Notifications</h4>
+                <p className="text-sm text-blue-700">
+                  Notifications will be sent to <span className="font-medium">{formData.owner_email}</span> for:
+                  <br />• Due date reminders • Overdue alerts • Action updates
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            >
+              {action ? 'Update Action' : 'Create Action'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// Notifications Page
+const NotificationsPage = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Notifications & Testing</h1>
+          <p className="text-gray-600 mt-1">Configure and test email notification system</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <NotificationSettings />
+          <NotificationTest />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Settings Page
+const SettingsPage = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">System Settings</h1>
+          <p className="text-gray-600 mt-1">Configure system preferences and integrations</p>
+        </div>
+
+        <div className="space-y-8">
+          <NotificationSettings />
+          <AzureADUsers />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Dashboard Component (Updated with navigation)
+const Dashboard = () => {
+  const [stats, setStats] = useState(null);
+  const [departmentBreakdown, setDepartmentBreakdown] = useState(null);
+  const [currentPage, setCurrentPage] = useState('dashboard');
+
+  useEffect(() => {
+    if (currentPage === 'dashboard') {
+      fetchDashboardData();
+    }
+  }, [currentPage]);
+
+  const fetchDashboardData = async () => {
+    try {
+      const [statsResponse, departmentResponse] = await Promise.all([
+        axios.get(`${API}/dashboard/stats`),
+        axios.get(`${API}/dashboard/department-breakdown`)
+      ]);
+      setStats(statsResponse.data);
+      setDepartmentBreakdown(departmentResponse.data);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+    }
+  };
+
+  const renderCurrentPage = () => {
+    switch (currentPage) {
+      case 'risks':
+        return <RiskRegister />;
+      case 'appetite':
+        return <RiskAppetite />;
+      case 'actions':
+        return <ActionManagement />;
+      case 'notifications':
+        return <NotificationsPage />;
+      case 'settings':
+        return <SettingsPage />;
+      default:
+        return <DashboardContent stats={stats} departmentBreakdown={departmentBreakdown} />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
+      {renderCurrentPage()}
+    </div>
+  );
+};
+
+// Dashboard Content Component
