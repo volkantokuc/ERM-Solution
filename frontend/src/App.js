@@ -3514,8 +3514,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
       
       return filteredData;
-      
-      return Array.from(riskMap.values());
     };
     
     const filteredHeatmapData = getProcessedHeatmapData();
