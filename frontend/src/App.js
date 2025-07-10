@@ -3074,8 +3074,6 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
 
   if (!stats) {
     return (
-    // Debug: Log heatmap data
-    console.log('HeatMap received data:', heatmapData.length, 'risks');
     
     // Fetch appetite thresholds
     useEffect(() => {
