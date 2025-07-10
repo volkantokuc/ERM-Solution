@@ -3062,3 +3062,18 @@ const Dashboard = () => {
 };
 
 // Dashboard Content Component
+  return isLogin ? 
+    <Login onToggle={() => setIsLogin(false)} /> : 
+    <Register onToggle={() => setIsLogin(true)} />;
+}
+
+// App with Provider
+function AppWithProvider() {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  );
+}
+
+export default AppWithProvider;
