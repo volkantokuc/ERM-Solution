@@ -1084,6 +1084,108 @@ async def get_heatmap_data(current_user: dict = Depends(verify_token)):
     
     return {"risks": heatmap_data}
 
+@api_router.get("/dashboard/heatmap-kri")
+async def get_heatmap_kri_data(
+    kri_category: Optional[str] = None,
+    kri_type: Optional[str] = None,
+    current_user: dict = Depends(verify_token)
+):
+    """Get heat map data with KRI filtering and related risk analysis"""
+    
+    # Build filter query
+    filter_query = {}
+    if kri_category:
+        filter_query["kri_category"] = kri_category
+    if kri_type:
+        filter_query["kri_type"] = kri_type
+    
+    risks = await db.risks.find(filter_query).to_list(1000)
+    
+    heatmap_data = []
+    kri_analysis = {
+        "total_risks": len(risks),
+        "kri_categories": {},
+        "kri_types": {},
+        "threshold_breaches": 0,
+        "risks_with_kri": 0
+    }
+    
+    for risk in risks:
+        # Check if risk has KRI data
+        has_kri = risk.get("kri_category") or risk.get("kri_type")
+        if has_kri:
+            kri_analysis["risks_with_kri"] += 1
+        
+        # Track KRI categories and types
+        if risk.get("kri_category"):
+            kri_cat = risk["kri_category"]
+            if kri_cat not in kri_analysis["kri_categories"]:
+                kri_analysis["kri_categories"][kri_cat] = 0
+            kri_analysis["kri_categories"][kri_cat] += 1
+            
+        if risk.get("kri_type"):
+            kri_typ = risk["kri_type"]
+            if kri_typ not in kri_analysis["kri_types"]:
+                kri_analysis["kri_types"][kri_typ] = 0
+            kri_analysis["kri_types"][kri_typ] += 1
+        
+        # Check for threshold breaches
+        current_val = risk.get("kri_current_value")
+        threshold_val = risk.get("kri_threshold_value")
+        if current_val is not None and threshold_val is not None and current_val > threshold_val:
+            kri_analysis["threshold_breaches"] += 1
+        
+        # Inherent risk data with KRI info
+        inherent_data = {
+            "id": risk["id"],
+            "title": risk["title"],
+            "likelihood": risk["likelihood"],
+            "impact": risk["impact"],
+            "score": risk["inherent_score"],
+            "category": risk["category"],
+            "type": "inherent",
+            "kri_category": risk.get("kri_category"),
+            "kri_type": risk.get("kri_type"),
+            "kri_current_value": risk.get("kri_current_value"),
+            "kri_threshold_value": risk.get("kri_threshold_value"),
+            "kri_unit": risk.get("kri_unit"),
+            "kri_description": risk.get("kri_description"),
+            "has_kri": has_kri,
+            "threshold_breach": current_val is not None and threshold_val is not None and current_val > threshold_val
+        }
+        heatmap_data.append(inherent_data)
+        
+        # Residual risk data with KRI info (if available)
+        if risk.get("residual_likelihood") and risk.get("residual_impact") and risk.get("residual_score"):
+            residual_data = {
+                "id": f"{risk['id']}_residual",
+                "original_id": risk["id"],
+                "title": f"{risk['title']} (Residual)",
+                "likelihood": risk["residual_likelihood"],
+                "impact": risk["residual_impact"],
+                "score": risk["residual_score"],
+                "category": risk["category"],
+                "type": "residual",
+                "kri_category": risk.get("kri_category"),
+                "kri_type": risk.get("kri_type"),
+                "kri_current_value": risk.get("kri_current_value"),
+                "kri_threshold_value": risk.get("kri_threshold_value"),
+                "kri_unit": risk.get("kri_unit"),
+                "kri_description": risk.get("kri_description"),
+                "has_kri": has_kri,
+                "threshold_breach": current_val is not None and threshold_val is not None and current_val > threshold_val
+            }
+            heatmap_data.append(residual_data)
+    
+    return {
+        "risks": heatmap_data,
+        "kri_analysis": kri_analysis,
+        "filter_applied": {
+            "kri_category": kri_category,
+            "kri_type": kri_type
+        }
+    }
+
 @api_router.get("/dashboard/department-breakdown")
 async def get_department_breakdown(current_user: dict = Depends(verify_token)):
     """Get risk score breakdown by department for amount unit risks"""
