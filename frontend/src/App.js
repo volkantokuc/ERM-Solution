@@ -3745,6 +3745,28 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             )}
           </div>
           
+          {/* KRI Indicators Legend */}
+          {showKriFilters && (
+            <div className="flex items-center space-x-4 text-sm">
+              <div className="flex items-center">
+                <span className="mr-1">📊</span>
+                <span className="text-gray-600">Has KRI</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-1 text-red-600 font-bold">⚠️</span>
+                <span className="text-gray-600">Threshold Breach</span>
+              </div>
+              {kriAnalysis && (
+                <div className="text-xs text-gray-500 ml-4">
+                  {kriAnalysis.risks_with_kri}/{kriAnalysis.total_risks} risks with KRI
+                  {kriAnalysis.threshold_breaches > 0 && (
+                    <span className="text-red-600 ml-2">{kriAnalysis.threshold_breaches} breaches</span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          
           {showKriFilters && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               {/* KRI Category Filter */}
