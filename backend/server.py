@@ -380,9 +380,6 @@ class Risk(BaseModel):
     kri_unit: Optional[str] = Field(default=None)
     kri_target_frequency: Optional[str] = Field(default=None)
     kri_description: Optional[str] = Field(default=None)
-    # KRI Integration Fields
-    kri_category: Optional[KRICategory] = Field(default=None)  # Primary KRI category for this risk
-    kri_type: Optional[KRIType] = Field(default=None)  # Specific KRI type
     kri_threshold_value: Optional[float] = Field(default=None)  # Threshold value for KRI monitoring
     kri_current_value: Optional[float] = Field(default=None)  # Current KRI value
     kri_unit: Optional[str] = Field(default=None)  # Unit for KRI measurement (%, count, amount, etc.)
