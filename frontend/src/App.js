@@ -1761,44 +1761,6 @@ const PieChart = ({ departments, total }) => {
   );
 };
 
-  const handleSaveRisk = async (riskData) => {
-    try {
-      let response;
-      if (editingRisk) {
-        response = await axios.put(`${API}/risks/${editingRisk.id}`, riskData);
-      } else {
-        response = await axios.post(`${API}/risks`, riskData);
-      }
-      setShowForm(false);
-      setEditingRisk(null);
-      fetchRisks();
-    } catch (error) {
-      console.error('Error saving risk:', error);
-      
-      // More specific error handling
-      if (error.response) {
-        // Server responded with error status
-        const status = error.response.status;
-        const message = error.response.data?.detail || error.response.data?.message || 'Unknown server error';
-        
-        if (status === 401) {
-          alert('Authentication failed. Please log in again.');
-        } else if (status === 403) {
-          alert('You do not have permission to perform this action.');
-        } else if (status === 422) {
-          alert(`Validation error: ${message}`);
-        } else {
-          alert(`Server error (${status}): ${message}`);
-        }
-      } else if (error.request) {
-        // Network error
-        alert('Network error. Please check your connection and try again.');
-      } else {
-        // Other error
-        alert('Error saving risk. Please try again.');
-      }
-    }
-  };
 
   const handleDeleteRisk = async (riskId) => {
     if (window.confirm('Are you sure you want to delete this risk?')) {
