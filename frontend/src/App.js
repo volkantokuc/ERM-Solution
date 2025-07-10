@@ -3924,6 +3924,13 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                               {viewMode === 'residual_priority' && risk.type === 'residual' && (
                                 <span className="text-green-300 ml-1">(Controlled)</span>
                               )}
+                              {/* KRI Indicators */}
+                              {risk.has_kri && (
+                                <span className="text-purple-300 ml-1">📊</span>
+                              )}
+                              {risk.threshold_breach && (
+                                <span className="text-red-300 ml-1 font-bold">⚠️</span>
+                              )}
                             </div>
                           ))}
                           {cell.risks.length > 3 && (
