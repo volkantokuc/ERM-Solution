@@ -4026,19 +4026,6 @@ function App() {
     <Register onToggle={() => setIsLogin(true)} />;
 }
 
-}
-
-// App with Provider
-function AppWithProvider() {
-  return (
-    <AuthProvider>
-      <App />
-    </AuthProvider>
-  );
-}
-
-}
-
 // App with Provider
 function AppWithProvider() {
   return (
