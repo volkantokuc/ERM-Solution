@@ -3710,6 +3710,114 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
           )}
         </div>
+        
+        {/* KRI Integration Controls */}
+        <div className="mb-4 bg-purple-50 p-3 rounded-lg">
+          <div className="flex justify-between items-center mb-3">
+            <div className="flex items-center space-x-4">
+              <label className="flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showKriFilters}
+                  onChange={(e) => setShowKriFilters(e.target.checked)}
+                  className="sr-only"
+                />
+                <div className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors focus:outline-none ${
+                  showKriFilters ? 'bg-purple-600' : 'bg-gray-200'
+                }`}>
+                  <span className={`inline-block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
+                    showKriFilters ? 'translate-x-6' : 'translate-x-1'
+                  }`} />
+                </div>
+                <span className="ml-3 text-sm font-medium text-gray-700">
+                  📊 KRI-Based Filtering
+                </span>
+              </label>
+            </div>
+            
+            {showKriFilters && (
+              <button
+                onClick={clearKriFilters}
+                className="px-3 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+          
+          {showKriFilters && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              {/* KRI Category Filter */}
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">KRI Category</label>
+                <select
+                  value={kriFilters.category}
+                  onChange={(e) => setKriFilters({...kriFilters, category: e.target.value, type: ''})}
+                  className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-purple-500"
+                >
+                  <option value="">All Categories</option>
+                  {kriOptions.categories?.map(category => (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* KRI Type Filter */}
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">KRI Type</label>
+                <select
+                  value={kriFilters.type}
+                  onChange={(e) => setKriFilters({...kriFilters, type: e.target.value})}
+                  className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-purple-500"
+                  disabled={!kriFilters.category}
+                >
+                  <option value="">All Types</option>
+                  {kriFilters.category && kriOptions.types?.[kriFilters.category]?.map(type => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* Additional KRI Filters */}
+              <div className="flex flex-col space-y-2">
+                <label className="flex items-center text-xs">
+                  <input
+                    type="checkbox"
+                    checked={kriFilters.showOnlyWithKRI}
+                    onChange={(e) => setKriFilters({...kriFilters, showOnlyWithKRI: e.target.checked})}
+                    className="mr-2 h-3 w-3 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                  />
+                  Only risks with KRI
+                </label>
+                <label className="flex items-center text-xs">
+                  <input
+                    type="checkbox"
+                    checked={kriFilters.showThresholdBreaches}
+                    onChange={(e) => setKriFilters({...kriFilters, showThresholdBreaches: e.target.checked})}
+                    className="mr-2 h-3 w-3 text-red-600 focus:ring-red-500 border-gray-300 rounded"
+                  />
+                  Threshold breaches only
+                </label>
+              </div>
+              
+              {/* KRI Analysis Summary */}
+              {kriAnalysis && (
+                <div className="text-xs">
+                  <div className="font-medium text-purple-700 mb-1">KRI Analysis:</div>
+                  <div className="space-y-1">
+                    <div>Total: {kriAnalysis.total_risks}</div>
+                    <div>With KRI: {kriAnalysis.risks_with_kri}</div>
+                    <div className="text-red-600">⚠️ Breaches: {kriAnalysis.threshold_breaches}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
           
           {/* View Mode Toggle */}
           <div className="flex bg-gray-100 rounded-lg p-1">
