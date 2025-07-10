@@ -1650,6 +1650,94 @@ const RiskRegister = () => {
 
     return filtered;
   };
+  const handleSaveRisk = async (riskData) => {
+    try {
+      let response;
+      if (editingRisk) {
+        response = await axios.put(`${API}/risks/${editingRisk.id}`, riskData);
+      } else {
+        response = await axios.post(`${API}/risks`, riskData);
+      }
+      setShowForm(false);
+      setEditingRisk(null);
+      fetchRisks();
+    } catch (error) {
+      console.error('Error saving risk:', error);
+      alert('Error saving risk. Please try again.');
+    }
+  };
+
+  const handleDeleteRisk = async (riskId) => {
+    if (window.confirm('Are you sure you want to delete this risk?')) {
+      try {
+        await axios.delete(`${API}/risks/${riskId}`);
+        fetchRisks();
+      } catch (error) {
+        console.error('Error deleting risk:', error);
+        alert('Error deleting risk. Please try again.');
+      }
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setExporting('pdf');
+    try {
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.status) params.append('status', filters.status);
+      if (filters.search) params.append('search', filters.search);
+      
+      const response = await axios.get(`${API}/reports/pdf?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'risks_report.pdf');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error('Error generating PDF report:', error);
+      alert('Error generating PDF report. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExporting('excel');
+    try {
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.status) params.append('status', filters.status);
+      if (filters.search) params.append('search', filters.search);
+      
+      const response = await axios.get(`${API}/reports/excel?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'risks_report.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error('Error generating Excel report:', error);
+      alert('Error generating Excel report. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const getRiskLevel = (score) => {
+    if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100', bgColor: 'bg-red-500' };
+    if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100', bgColor: 'bg-yellow-500' };
+    return { level: 'Low', color: 'text-green-600 bg-green-100', bgColor: 'bg-green-500' };
+  };
 
 // Color helper function for department pie chart
 const getDepartmentColor = (index) => {
