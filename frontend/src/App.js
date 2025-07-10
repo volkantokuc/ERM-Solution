@@ -3492,22 +3492,28 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       } else if (viewMode === 'both') {
         filteredData = sourceData; // Show all inherent and residual
       }
+      else if (viewMode === 'residual_priority') {
+        // Show residual risks where available, otherwise inherent
+        const residualRisks = sourceData.filter(risk => risk.type === 'residual');
+        const inherentRisks = sourceData.filter(risk => 
+          risk.type === 'inherent' && !residualRisks.some(r => r.original_id === risk.id)
+        );
+        filteredData = [...residualRisks, ...inherentRisks];
+      } else {
+        filteredData = sourceData;
+      }
       
-      // 'residual_priority' mode: Show residual when available, otherwise inherent
-      const riskMap = new Map();
+      // Apply additional KRI filters if KRI mode is active
+      if (showKriFilters) {
+        if (kriFilters.showOnlyWithKRI) {
+          filteredData = filteredData.filter(risk => risk.has_kri);
+        }
+        if (kriFilters.showThresholdBreaches) {
+          filteredData = filteredData.filter(risk => risk.threshold_breach);
+        }
+      }
       
-      // First, add all inherent risks
-      heatmapData.filter(risk => risk.type === 'inherent').forEach(risk => {
-        riskMap.set(risk.id, risk);
-      });
-      
-      // Then, overwrite with residual risks where available
-      heatmapData.filter(risk => risk.type === 'residual').forEach(risk => {
-        const originalId = risk.original_id || risk.id.replace('_residual', '');
-        riskMap.set(originalId, {
-          ...risk,
-          id: originalId, // Use original ID for consistency
-          title: risk.title.replace(' (Residual)', ''), // Clean title
+      return filteredData;
           type: 'residual'
         });
       });
