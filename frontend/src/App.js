@@ -3014,7 +3014,6 @@ const SettingsPage = () => {
 // Dashboard Component (Updated with navigation)
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
-  const [heatmapData, setHeatmapData] = useState([]);
   const [departmentBreakdown, setDepartmentBreakdown] = useState(null);
   const [currentPage, setCurrentPage] = useState('dashboard');
 
