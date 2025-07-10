@@ -3074,15 +3074,14 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
 
   if (!stats) {
     return (
-      const fetchAppetiteThresholds = async () => {
-        try {
-          const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
-          setAppetiteThresholds(response.data.kri_thresholds);
-        } catch (error) {
-          console.error('Error fetching appetite thresholds:', error);
-        }
-      };
-      fetchAppetiteThresholds();
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
     }, []);
     
     // Process heat map data based on view mode
