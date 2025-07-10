@@ -1595,7 +1595,7 @@ const RiskRegister = () => {
       );
     }
 
-    return filtered;
+    setFilteredRisks(filtered);
   };
 
   const handleSaveRisk = async (riskData) => {
