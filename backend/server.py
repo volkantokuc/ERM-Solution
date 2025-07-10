@@ -72,9 +72,58 @@ class RiskCategory(str, Enum):
 
 class RiskStatus(str, Enum):
     ACTIVE = "active"
+    REVIEWING = "reviewing"
     MITIGATED = "mitigated"
     CLOSED = "closed"
-    MONITORING = "monitoring"
+
+class KRICategory(str, Enum):
+    FINANCIAL = "financial"
+    OPERATIONAL = "operational"
+    COMPLIANCE = "compliance"
+    STRATEGIC = "strategic"
+    REPUTATION = "reputation"
+    CUSTOMER = "customer"
+    EMPLOYEE = "employee"
+    TECHNOLOGY = "technology"
+    SUPPLIER = "supplier"
+    ENVIRONMENTAL = "environmental"
+
+class KRIType(str, Enum):
+    # Financial KRIs
+    REVENUE_IMPACT = "revenue_impact"
+    COST_INCREASE = "cost_increase"
+    BUDGET_VARIANCE = "budget_variance"
+    CASH_FLOW_IMPACT = "cash_flow_impact"
+    PROFITABILITY_IMPACT = "profitability_impact"
+    
+    # Operational KRIs
+    PROCESS_EFFICIENCY = "process_efficiency"
+    DOWNTIME_HOURS = "downtime_hours"
+    ERROR_RATE = "error_rate"
+    QUALITY_METRICS = "quality_metrics"
+    PRODUCTIVITY_LOSS = "productivity_loss"
+    
+    # Compliance KRIs
+    REGULATORY_BREACHES = "regulatory_breaches"
+    AUDIT_FINDINGS = "audit_findings"
+    POLICY_VIOLATIONS = "policy_violations"
+    LEGAL_ISSUES = "legal_issues"
+    
+    # Strategic KRIs
+    MARKET_SHARE = "market_share"
+    COMPETITIVE_POSITION = "competitive_position"
+    STRATEGIC_OBJECTIVES = "strategic_objectives"
+    INNOVATION_IMPACT = "innovation_impact"
+    
+    # Customer KRIs
+    CUSTOMER_SATISFACTION = "customer_satisfaction"
+    CUSTOMER_RETENTION = "customer_retention"
+    SERVICE_QUALITY = "service_quality"
+    
+    # Technology KRIs
+    SYSTEM_AVAILABILITY = "system_availability"
+    SECURITY_INCIDENTS = "security_incidents"
+    DATA_QUALITY = "data_quality"
 
 class UserRole(str, Enum):
     ADMIN = "admin"
