@@ -3062,22 +3062,7 @@ const Dashboard = () => {
 };
 
 // Dashboard Content Component
-  return isLogin ? 
-    <Login onToggle={() => setIsLogin(false)} /> : 
-    <Register onToggle={() => setIsLogin(true)} />;
-}
-
-// App with Provider
-function AppWithProvider() {
-  return (
-    <AuthProvider>
-      <App />
-    </AuthProvider>
-  );
-}
-
-export default AppWithProvider;// Clean Dashboard Component without heat map
-const DashboardContentClean = ({ stats, departmentBreakdown }) => {
+const DashboardContent = ({ stats, departmentBreakdown }) => {
   const getRiskLevelColor = (level) => {
     switch (level) {
       case 'high': return 'bg-red-500';
@@ -3085,6 +3070,421 @@ const DashboardContentClean = ({ stats, departmentBreakdown }) => {
       case 'low': return 'bg-green-500';
       default: return 'bg-gray-500';
     }
+  };
+
+  if (!stats) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+        return heatmapData; // Show all inherent and residual
+      }
+      
+      // 'residual_priority' mode: Show residual when available, otherwise inherent
+      const riskMap = new Map();
+      
+      // First, add all inherent risks
+      heatmapData.filter(risk => risk.type === 'inherent').forEach(risk => {
+        riskMap.set(risk.id, risk);
+      });
+      
+      // Then, overwrite with residual risks where available
+      heatmapData.filter(risk => risk.type === 'residual').forEach(risk => {
+        const originalId = risk.original_id || risk.id.replace('_residual', '');
+        riskMap.set(originalId, {
+          ...risk,
+          id: originalId, // Use original ID for consistency
+          title: risk.title.replace(' (Residual)', ''), // Clean title
+          type: 'residual'
+        });
+      });
+      
+      return Array.from(riskMap.values());
+    };
+    
+    const filteredHeatmapData = getProcessedHeatmapData();
+    
+    // Debug: Log filtered data
+    console.log('Filtered heatmap data for view mode', viewMode, ':', filteredHeatmapData.length, 'risks');
+    if (filteredHeatmapData.length > 0) {
+      console.log('First 3 risks:', filteredHeatmapData.slice(0, 3).map(r => ({
+        id: r.id,
+        title: r.title,
+        likelihood: r.likelihood,
+        impact: r.impact,
+        type: r.type
+      })));
+    }
+    
+    // Get appetite zone for a given risk score and category
+    const getAppetiteZone = (score, riskCategory) => {
+      if (!appetiteThresholds || !showAppetiteOverlay) return null;
+      
+      const categoryData = appetiteThresholds[riskCategory || selectedAppetiteCategory];
+      if (!categoryData) return null;
+      
+      // Use the score_thresholds from the category (these are calculated from KRI thresholds)
+      const thresholds = categoryData.score_thresholds;
+      if (!thresholds) return null;
+      
+      if (score <= thresholds.low) return 'on_target';
+      if (score <= thresholds.medium) return 'within_tolerance'; 
+      if (score <= thresholds.high) return 'out_of_tolerance';
+      return 'critical';
+    };
+    
+    // Get appetite zone styling
+    const getAppetiteZoneStyle = (zone) => {
+      switch (zone) {
+        case 'on_target': return 'border-2 border-green-500 bg-green-100 bg-opacity-20';
+        case 'within_tolerance': return 'border-2 border-yellow-500 bg-yellow-100 bg-opacity-20';
+        case 'out_of_tolerance': return 'border-2 border-orange-500 bg-orange-100 bg-opacity-20';
+        case 'critical': return 'border-2 border-red-500 bg-red-100 bg-opacity-20';
+        default: return '';
+      }
+    };
+    
+    // Create 5x5 grid for heat map with corrected likelihood positioning
+    const grid = [];
+    for (let impact = 5; impact >= 1; impact--) {
+      for (let likelihood = 1; likelihood <= 5; likelihood++) {
+        // Convert grid position to likelihood ranges (percentage values)
+        const likelihoodMin = (likelihood - 1) * 20;
+        const likelihoodMax = likelihood * 20;
+        
+        const cellRisks = filteredHeatmapData.filter(r => {
+          const riskLikelihood = r.likelihood;
+          const riskImpact = r.impact;
+          
+          // Debug: Log risk evaluation
+          console.log(`Evaluating risk "${r.title}" - likelihood: ${riskLikelihood}, impact: ${riskImpact}, grid: likelihood=${likelihood}, impact=${impact}`);
+          
+          // Check if risk falls in this cell based on impact scale (1-5)
+          const isInImpactRange = Math.round(riskImpact) === impact || 
+                                  (impact === 1 && riskImpact >= 0.1 && riskImpact <= 1) ||
+                                  (impact === 2 && riskImpact > 1 && riskImpact <= 2) ||
+                                  (impact === 3 && riskImpact > 2 && riskImpact <= 3) ||
+                                  (impact === 4 && riskImpact > 3 && riskImpact <= 4) ||
+                                  (impact === 5 && riskImpact > 4 && riskImpact <= 5);
+          
+          // Check if risk falls in this cell based on likelihood percentage (0.1%-100%)
+          const isInLikelihoodRange = likelihood === 1 ? 
+            (riskLikelihood >= 0.1 && riskLikelihood <= likelihoodMax) :
+            (riskLikelihood > likelihoodMin && riskLikelihood <= likelihoodMax);
+          
+          const matchesCell = isInImpactRange && isInLikelihoodRange;
+          
+          console.log(`  Impact range check: ${isInImpactRange}, Likelihood range check: ${isInLikelihoodRange}, Matches cell: ${matchesCell}`);
+          
+          return matchesCell;
+        });
+        
+        const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
+        const level = score >= 15 ? 'high' : score >= 9 ? 'medium' : 'low';
+        
+        // Determine appetite zone based on the most common category in the cell
+        // or use selected category if no risks in cell
+        let appetiteZone = null;
+        if (cellRisks.length > 0) {
+          const categoryCount = {};
+          cellRisks.forEach(risk => {
+            categoryCount[risk.category] = (categoryCount[risk.category] || 0) + 1;
+          });
+          
+          const mostCommonCategory = Object.keys(categoryCount).reduce((a, b) => 
+            categoryCount[a] > categoryCount[b] ? a : b
+          );
+          
+          appetiteZone = getAppetiteZone(score, mostCommonCategory);
+        } else {
+          appetiteZone = getAppetiteZone(score, selectedAppetiteCategory);
+        }
+        
+        grid.push({
+          likelihood,
+          likelihoodRange: `${likelihoodMin + 0.1}%-${likelihoodMax}%`,
+          impact,
+          score,
+          level,
+          risks: cellRisks,
+          count: cellRisks.length,
+          appetiteZone
+        });
+        
+        // Debug: Log cell info
+        if (cellRisks.length > 0) {
+          console.log(`Grid cell [${impact}, ${likelihood}] has ${cellRisks.length} risks:`, cellRisks.map(r => r.title));
+        }
+      }
+    }
+
+    const getViewModeLabel = () => {
+      switch (viewMode) {
+        case 'inherent': return 'Inherent Risk Heat Map';
+        case 'residual': return 'Residual Risk Heat Map';
+        case 'both': return 'Combined Risk Heat Map (Inherent + Residual)';
+        case 'residual_priority': return 'Current Risk Exposure Heat Map';
+        default: return 'Risk Heat Map';
+      }
+    };
+
+    const getViewModeDescription = () => {
+      switch (viewMode) {
+        case 'inherent': return 'Showing risks before mitigation controls';
+        case 'residual': return 'Showing risks after mitigation controls';
+        case 'both': return 'Showing both inherent and residual risks';
+        case 'residual_priority': return 'Showing current risk exposure (residual when available, otherwise inherent)';
+        default: return '';
+      }
+    };
+
+    return (
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        {/* Header with Toggle */}
+        <div className="flex justify-between items-center mb-4">
+          <div>
+            <h3 className="text-lg font-semibold">{getViewModeLabel()}</h3>
+            <p className="text-sm text-gray-600">{getViewModeDescription()}</p>
+          </div>
+          
+        {/* Risk Appetite Overlay Controls */}
+        <div className="flex justify-between items-center mb-4 bg-gray-50 p-3 rounded-lg">
+          <div className="flex items-center space-x-4">
+            <label className="flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showAppetiteOverlay}
+                onChange={(e) => setShowAppetiteOverlay(e.target.checked)}
+                className="sr-only"
+              />
+              <div className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors focus:outline-none ${
+                showAppetiteOverlay ? 'bg-blue-600' : 'bg-gray-200'
+              }`}>
+                <span className={`inline-block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
+                  showAppetiteOverlay ? 'translate-x-6' : 'translate-x-1'
+                }`} />
+              </div>
+              <span className="ml-3 text-sm font-medium text-gray-700">Show Risk Appetite Zones</span>
+            </label>
+            
+            {showAppetiteOverlay && (
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-gray-600">Category:</span>
+                <select
+                  value={selectedAppetiteCategory}
+                  onChange={(e) => setSelectedAppetiteCategory(e.target.value)}
+                  className="px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="financial">Financial</option>
+                  <option value="operational">Operational</option>
+                  <option value="market">Market</option>
+                  <option value="compliance_reputational">Compliance/Reputational</option>
+                  <option value="strategic">Strategic</option>
+                  <option value="external">External</option>
+                </select>
+              </div>
+            )}
+          </div>
+          
+          {showAppetiteOverlay && appetiteThresholds && (
+            <div className="text-xs text-gray-600">
+              <span className="font-medium">Thresholds:</span>
+              <span className="ml-2 text-green-600">≤{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.low}</span>
+              <span className="ml-1 text-yellow-600">≤{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.medium}</span>
+              <span className="ml-1 text-orange-600">≤{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.high}</span>
+              <span className="ml-1 text-red-600">&gt;{appetiteThresholds[selectedAppetiteCategory]?.score_thresholds?.high}</span>
+            </div>
+          )}
+        </div>
+          
+          {/* View Mode Toggle */}
+          <div className="flex bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setViewMode('residual_priority')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'residual_priority' 
+                  ? 'bg-purple-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Current
+            </button>
+            <button
+              onClick={() => setViewMode('inherent')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'inherent' 
+                  ? 'bg-blue-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Inherent
+            </button>
+            <button
+              onClick={() => setViewMode('residual')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'residual' 
+                  ? 'bg-green-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Residual
+            </button>
+            <button
+              onClick={() => setViewMode('both')}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                viewMode === 'both' 
+                  ? 'bg-orange-600 text-white' 
+                  : 'text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Both
+            </button>
+          </div>
+        </div>
+        
+        <div className="flex items-center mb-4">
+          <div className="mr-8">
+            <div className="text-sm font-medium text-gray-700 mb-2 transform -rotate-90 origin-center absolute -ml-6 mt-12">
+              Impact
+            </div>
+          </div>
+          <div className="flex-1">
+            <div className="grid grid-cols-5 gap-1 w-80 h-80 mx-auto">
+              {grid.map((cell, index) => (
+                <div
+                  key={index}
+                  className={`${getRiskLevelColor(cell.level)} ${cell.level === 'high' ? 'bg-opacity-80' : cell.level === 'medium' ? 'bg-opacity-60' : 'bg-opacity-40'} 
+                            ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
+                            flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
+                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
+                >
+                  {cell.count > 0 && (
+                    <span className="bg-black bg-opacity-50 rounded-full w-6 h-6 flex items-center justify-center text-xs">
+                      {cell.count}
+                    </span>
+                  )}
+                  
+                  {/* Enhanced Tooltip with Risk Type Info */}
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                    <div className="whitespace-nowrap">
+                      <strong>{cell.likelihoodRange} × I{cell.impact}</strong>
+                      <br />
+                      {cell.count} risk{cell.count !== 1 ? 's' : ''}
+                      {showAppetiteOverlay && cell.appetiteZone && (
+                        <div className="mt-1 text-blue-300">
+                          <span className="text-xs">🎯 </span>
+                          {cell.appetiteZone === 'on_target' && <span className="text-green-300">On Target</span>}
+                          {cell.appetiteZone === 'within_tolerance' && <span className="text-yellow-300">Within Tolerance</span>}
+                          {cell.appetiteZone === 'out_of_tolerance' && <span className="text-orange-300">Out of Tolerance</span>}
+                          {cell.appetiteZone === 'critical' && <span className="text-red-300">Critical</span>}
+                          <span className="text-gray-400"> ({selectedAppetiteCategory})</span>
+                        </div>
+                      )}
+                      {viewMode === 'both' && cell.risks.length > 0 && (
+                        <div className="mt-1 text-gray-300">
+                          {cell.risks.filter(r => r.type === 'inherent').length} inherent, {cell.risks.filter(r => r.type === 'residual').length} residual
+                        </div>
+                      )}
+                      {viewMode === 'residual_priority' && cell.risks.length > 0 && (
+                        <div className="mt-1 text-gray-300">
+                          {cell.risks.filter(r => r.type === 'residual').length} residual, {cell.risks.filter(r => r.type === 'inherent').length} inherent
+                        </div>
+                      )}
+                      {cell.risks.length > 0 && (
+                        <div className="mt-1 border-t border-gray-600 pt-1">
+                          {cell.risks.slice(0, 3).map(risk => (
+                            <div key={risk.id} className="truncate max-w-48">
+                              {viewMode === 'residual_priority' ? 
+                                (risk.type === 'residual' ? '🎯 ' : '⚠️ ') : 
+                                (risk.type === 'residual' ? '🔄 ' : '⚠️ ')
+                              }
+                              {risk.title}
+                              {viewMode === 'residual_priority' && risk.type === 'residual' && (
+                                <span className="text-green-300 ml-1">(Controlled)</span>
+                              )}
+                            </div>
+                          ))}
+                          {cell.risks.length > 3 && (
+                            <div className="text-gray-400">... and {cell.risks.length - 3} more</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="text-center mt-4 text-sm font-medium text-gray-700">
+              Likelihood (%) →
+            </div>
+            <div className="flex justify-between text-xs text-gray-500 mt-1 w-80 mx-auto">
+              <span>0.1-20%</span><span>20.1-40%</span><span>40.1-60%</span><span>60.1-80%</span><span>80.1-100%</span>
+            </div>
+          </div>
+        </div>
+        
+        {/* Enhanced Legend with View Mode Info */}
+        <div className="flex justify-between items-center mt-4">
+          {/* Risk Appetite Zone Indicators */}
+          {showAppetiteOverlay && (
+            <div className="flex items-center space-x-4 text-xs">
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-green-500 bg-green-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">On Target</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-yellow-500 bg-yellow-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">Within Tolerance</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-orange-500 bg-orange-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">Out of Tolerance</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-4 h-4 border-2 border-red-500 bg-red-100 bg-opacity-20 mr-1"></div>
+                <span className="text-gray-600">Critical</span>
+              </div>
+            </div>
+          )}
+          
+          {/* Risk Type Indicators */}
+          {viewMode === 'both' && !showAppetiteOverlay && (
+            <div className="flex items-center space-x-4 text-sm">
+              <div className="flex items-center">
+                <span className="mr-1">⚠️</span>
+                <span className="text-gray-600">Inherent</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-1">🔄</span>
+                <span className="text-gray-600">Residual</span>
+              </div>
+            </div>
+          )}
+          {viewMode === 'residual_priority' && !showAppetiteOverlay && (
+            <div className="flex items-center space-x-4 text-sm">
+              <div className="flex items-center">
+                <span className="mr-1">🎯</span>
+                <span className="text-gray-600">Controlled (Residual)</span>
+              </div>
+              <div className="flex items-center">
+                <span className="mr-1">⚠️</span>
+                <span className="text-gray-600">Uncontrolled (Inherent)</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   };
 
   if (!stats) {
@@ -3182,181 +3582,191 @@ const DashboardContentClean = ({ stats, departmentBreakdown }) => {
                       'amount_eur': 'EUR', 
                       'amount_tl': 'TL',
                       'amount_rub': 'RUB',
-                      'amount': ''
+                      'amount': 'Generic'
                     };
                     return (
-                      <div key={currency} className="text-sm">
-                        <span className="font-medium text-purple-600">
-                          {currencySymbols[currency]}{amount.toLocaleString()} {currencyNames[currency]}
+                      <div key={currency} className="flex items-center space-x-1">
+                        <span className="text-lg font-bold text-gray-900">
+                          {currencySymbols[currency]}{amount.toLocaleString('en-US', {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0
+                          })} {currencyNames[currency]}
                         </span>
                       </div>
                     );
                   }
                   return null;
-                })}
-                {(!stats.aggregate_by_currency || Object.values(stats.aggregate_by_currency).every(v => v === 0)) && (
-                  <div className="text-sm text-gray-500">
-                    No amount-based risks
-                  </div>
+                }).filter(Boolean)}
+                {(!stats.aggregate_by_currency || Object.values(stats.aggregate_by_currency).every(amount => amount === 0)) && (
+                  <p className="text-lg font-bold text-gray-900">No amount-based risks</p>
                 )}
               </div>
-              <p className="text-xs text-gray-400 mt-1">Amount-based exposure by currency</p>
+              <p className="text-xs text-gray-400 mt-1">Amount unit risk scores by currency</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Risks by Category */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Risks by Category</h3>
-          <div className="space-y-2">
-            {[
-              { name: 'Financial', count: stats.risks_by_category.financial, color: 'bg-blue-500' },
-              { name: 'Operational', count: stats.risks_by_category.operational, color: 'bg-green-500' },
-              { name: 'Market', count: stats.risks_by_category.market, color: 'bg-yellow-500' },
-              { name: 'Compliance Reputational', count: stats.risks_by_category.compliance_reputational, color: 'bg-red-500' },
-              { name: 'Strategic', count: stats.risks_by_category.strategic, color: 'bg-purple-500' },
-              { name: 'External', count: stats.risks_by_category.external, color: 'bg-gray-500' }
-            ].map((category) => (
-              <div key={category.name} className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className={`w-3 h-3 rounded-full ${category.color} mr-3`}></div>
-                  <span className="text-sm text-gray-600">{category.name}</span>
-                </div>
-                <span className="text-sm font-medium text-gray-900">{category.count}</span>
-              </div>
-            ))}
+      {/* Enhanced Features Banner */}
+      <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-6 mb-8 text-white">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold">Enhanced ERM System v2.0</h2>
+            <p className="text-blue-100">Now with Email Notifications & Azure AD Integration</p>
           </div>
-        </div>
-
-        {/* Risks by Status */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Risks by Status</h3>
-          <div className="space-y-2">
-            {[
-              { name: 'Active', count: stats.risks_by_status.active, color: 'bg-red-500' },
-              { name: 'Mitigated', count: stats.risks_by_status.mitigated, color: 'bg-yellow-500' },
-              { name: 'Closed', count: stats.risks_by_status.closed, color: 'bg-green-500' },
-              { name: 'Monitoring', count: stats.risks_by_status.monitoring, color: 'bg-blue-500' }
-            ].map((status) => (
-              <div key={status.name} className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className={`w-3 h-3 rounded-full ${status.color} mr-3`}></div>
-                  <span className="text-sm text-gray-600">{status.name}</span>
-                </div>
-                <span className="text-sm font-medium text-gray-900">{status.count}</span>
-              </div>
-            ))}
+          <div className="flex space-x-4">
+            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
+              <div className="text-2xl mb-1">📧</div>
+              <div className="text-sm">Email Alerts</div>
+            </div>
+            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
+              <div className="text-2xl mb-1">🔐</div>
+              <div className="text-sm">Azure AD</div>
+            </div>
+            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
+              <div className="text-2xl mb-1">📊</div>
+              <div className="text-sm">Real-time</div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Department Breakdown */}
-      {departmentBreakdown && departmentBreakdown.departments && departmentBreakdown.departments.length > 0 && (
-        <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-gray-800">Risk Score Breakdown by Department</h3>
-            <p className="text-sm text-gray-600 mt-1">Data sourced from Risk Register using "Related Department" field</p>
-            <div className="mt-2 flex items-center">
-              <span className="text-sm font-medium text-purple-600">
-                Total Aggregate Score: {departmentBreakdown.total_aggregate_score.toFixed(1)}
-              </span>
-              <span className="ml-2 text-xs text-gray-500">
-                ({departmentBreakdown.total_departments} departments)
-              </span>
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {departmentBreakdown.departments.map((dept, index) => (
-              <div key={index} className="border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-medium text-gray-800 truncate">{dept.department}</h4>
-                  <span className="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">
-                    {dept.risk_count} risks
-                  </span>
-                </div>
-                
-                <div className="mb-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Total Score</span>
-                    <span className="font-medium text-gray-900">{dept.total_score.toFixed(2)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        {/* Risk by Category */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h3 className="text-lg font-semibold mb-4">Risks by Category</h3>
+          <div className="space-y-3">
+            {Object.entries(stats.risks_by_category).map(([category, count]) => (
+              <div key={category} className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-700 capitalize">
+                  {category.replace('_', ' ')}
+                </span>
+                <div className="flex items-center">
+                  <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
                     <div 
-                      className="bg-purple-600 h-2 rounded-full" 
-                      style={{ width: `${dept.percentage}%` }}
+                      className="bg-blue-600 h-2 rounded-full" 
+                      style={{ width: `${stats.total_risks > 0 ? (count / stats.total_risks) * 100 : 0}%` }}
                     ></div>
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">{dept.percentage.toFixed(1)}% of total</div>
+                  <span className="text-sm font-bold text-gray-900 w-8">{count}</span>
                 </div>
-                
-                {dept.risks && dept.risks.length > 0 && (
-                  <div className="space-y-1">
-                    <h5 className="text-xs font-medium text-gray-700">Risks:</h5>
-                    {dept.risks.slice(0, 6).map((risk, riskIndex) => (
-                      <div key={riskIndex} className="flex items-center justify-between text-xs">
-                        <span className="text-gray-600 truncate flex-1 mr-2">{risk.title}</span>
-                        <span className="text-gray-900 font-medium">{risk.score.toFixed(1)}</span>
-                      </div>
-                    ))}
-                    {dept.risks.length > 6 && (
-                      <div className="text-xs text-gray-500">
-                        +{dept.risks.length - 6} more risks
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
           </div>
         </div>
-      )}
 
-      {departmentBreakdown && (!departmentBreakdown.departments || departmentBreakdown.departments.length === 0) && (
-        <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-gray-800">Risk Score Breakdown by Department</h3>
-            <p className="text-sm text-gray-600 mt-1">Data sourced from Risk Register using "Related Department" field</p>
-            <div className="mt-2">
-              <span className="text-sm text-gray-500">Total Aggregate Score: 0.0 (0 departments)</span>
-            </div>
+        {/* Risk by Status */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h3 className="text-lg font-semibold mb-4">Risks by Status</h3>
+          <div className="space-y-3">
+            {Object.entries(stats.risks_by_status).map(([status, count]) => (
+              <div key={status} className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-700 capitalize">
+                  {status.replace('_', ' ')}
+                </span>
+                <div className="flex items-center">
+                  <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
+                    <div 
+                      className="bg-green-600 h-2 rounded-full" 
+                      style={{ width: `${stats.total_risks > 0 ? (count / stats.total_risks) * 100 : 0}%` }}
+                    ></div>
+                  </div>
+                  <span className="text-sm font-bold text-gray-900 w-8">{count}</span>
+                </div>
+              </div>
+            ))}
           </div>
-          
-          <div className="text-center py-8">
-            <div className="text-4xl mb-2">📊</div>
-            <p>No amount-based risks with departments found</p>
-            <p className="text-sm">Add risks with amount impact units and assign departments to see breakdown</p>
-          </div>
-        </div>
-      )}
-
-      {/* Heat Map section has been removed */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <div className="text-center py-8">
-          <div className="text-4xl mb-2">📊</div>
-          <p className="text-lg font-semibold text-gray-800">Heat Map Functionality Removed</p>
-          <p className="text-sm text-gray-600">Heat map visualization has been removed from the system</p>
         </div>
       </div>
-      
+
+      {/* Department Risk Breakdown */}
+      {departmentBreakdown && (
+        <div className="mb-8">
+          <div className="bg-white p-6 rounded-lg shadow-md">
+            <h3 className="text-lg font-semibold mb-2">Risk Score Breakdown by Department</h3>
+            <p className="text-xs text-gray-500 mb-4">
+              Data sourced from Risk Register using "Related Department" field
+            </p>
+            <p className="text-sm text-gray-600 mb-4">
+              Total Aggregate Score: <span className="font-bold text-purple-600">{departmentBreakdown.total_aggregate_score.toFixed(1)}</span> 
+              {" "}({departmentBreakdown.department_count} departments)
+            </p>
+            
+            {departmentBreakdown.departments.length > 0 ? (
+              <div className="space-y-4">
+                {departmentBreakdown.departments.map((dept, index) => (
+                  <div key={dept.department} className="border-l-4 border-purple-500 pl-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center">
+                        <h4 className="font-medium text-gray-900">{dept.department}</h4>
+                        <span className="ml-2 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
+                          {dept.risk_count} risks
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-lg">{dept.total_score.toFixed(1)}</div>
+                        <div className="text-sm text-gray-500">{dept.percentage}%</div>
+                      </div>
+                    </div>
+                    
+                    {/* Progress bar */}
+                    <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                      <div 
+                        className="bg-purple-600 h-2 rounded-full" 
+                        style={{ width: `${dept.percentage}%` }}
+                      ></div>
+                    </div>
+                    
+                    {/* Risk details */}
+                    <div className="text-xs text-gray-600">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
+                        {dept.risks.slice(0, 6).map((risk) => (
+                          <div key={risk.id} className="bg-gray-50 p-2 rounded">
+                            <div className="font-medium truncate">{risk.title}</div>
+                            <div className="text-xs text-gray-500">
+                              {risk.category} • Score: {risk.score.toFixed(1)} • {risk.impact_unit}
+                            </div>
+                          </div>
+                        ))}
+                        {dept.risks.length > 6 && (
+                          <div className="bg-gray-50 p-2 rounded flex items-center justify-center text-gray-500">
+                            +{dept.risks.length - 6} more
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <div className="text-4xl mb-2">📊</div>
+                <p>No amount-based risks with departments found</p>
+                <p className="text-sm">Add risks with amount impact units and assign departments to see breakdown</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Heat Map section removed */}
     </main>
   );
 };
+
 // Main App Component
 function App() {
   const [isLogin, setIsLogin] = useState(true);
   const { token } = useAuth();
 
-  useEffect(() => {
-    if (token) {
-      setIsLogin(false);
-    }
-  }, [token]);
+  if (token) {
+    return <Dashboard />;
+  }
 
-  return isLogin ? <LoginForm /> : <Dashboard />;
+  return isLogin ? 
+    <Login onToggle={() => setIsLogin(false)} /> : 
+    <Register onToggle={() => setIsLogin(true)} />;
 }
 
 // App with Provider
