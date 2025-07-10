@@ -3479,16 +3479,18 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       });
     };
     
-    // Process heat map data based on view mode
+    // Process heat map data based on view mode and KRI filters
     const getProcessedHeatmapData = () => {
+      // Use KRI-filtered data if KRI filters are active
+      const sourceData = showKriFilters ? kriHeatmapData : heatmapData;
+      
+      let filteredData;
       if (viewMode === 'inherent') {
-        return heatmapData.filter(risk => risk.type === 'inherent');
-      }
-      if (viewMode === 'residual') {
-        return heatmapData.filter(risk => risk.type === 'residual');
-      }
-      if (viewMode === 'both') {
-        return heatmapData; // Show all inherent and residual
+        filteredData = sourceData.filter(risk => risk.type === 'inherent');
+      } else if (viewMode === 'residual') {
+        filteredData = sourceData.filter(risk => risk.type === 'residual');
+      } else if (viewMode === 'both') {
+        filteredData = sourceData; // Show all inherent and residual
       }
       
       // 'residual_priority' mode: Show residual when available, otherwise inherent
