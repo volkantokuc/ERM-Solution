@@ -3514,9 +3514,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
       
       return filteredData;
-          type: 'residual'
-        });
-      });
       
       return Array.from(riskMap.values());
     };
