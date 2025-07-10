@@ -728,6 +728,67 @@ async def get_risk(risk_id: str, current_user: dict = Depends(verify_token)):
         raise HTTPException(status_code=404, detail="Risk not found")
     return Risk(**risk)
 
+@api_router.get("/kri-options")
+async def get_kri_options(current_user: dict = Depends(verify_token)):
+    """Get available KRI categories and types for risk assignment"""
+    return {
+        "categories": [{"value": item.value, "label": item.value.replace("_", " ").title()} for item in KRICategory],
+        "types": {
+            "financial": [
+                {"value": "revenue_impact", "label": "Revenue Impact"},
+                {"value": "cost_increase", "label": "Cost Increase"},
+                {"value": "budget_variance", "label": "Budget Variance"},
+                {"value": "cash_flow_impact", "label": "Cash Flow Impact"},
+                {"value": "profitability_impact", "label": "Profitability Impact"}
+            ],
+            "operational": [
+                {"value": "process_efficiency", "label": "Process Efficiency"},
+                {"value": "downtime_hours", "label": "Downtime Hours"},
+                {"value": "error_rate", "label": "Error Rate"},
+                {"value": "quality_metrics", "label": "Quality Metrics"},
+                {"value": "productivity_loss", "label": "Productivity Loss"}
+            ],
+            "compliance": [
+                {"value": "regulatory_breaches", "label": "Regulatory Breaches"},
+                {"value": "audit_findings", "label": "Audit Findings"},
+                {"value": "policy_violations", "label": "Policy Violations"},
+                {"value": "legal_issues", "label": "Legal Issues"}
+            ],
+            "strategic": [
+                {"value": "market_share", "label": "Market Share"},
+                {"value": "competitive_position", "label": "Competitive Position"},
+                {"value": "strategic_objectives", "label": "Strategic Objectives"},
+                {"value": "innovation_impact", "label": "Innovation Impact"}
+            ],
+            "customer": [
+                {"value": "customer_satisfaction", "label": "Customer Satisfaction"},
+                {"value": "customer_retention", "label": "Customer Retention"},
+                {"value": "service_quality", "label": "Service Quality"}
+            ],
+            "technology": [
+                {"value": "system_availability", "label": "System Availability"},
+                {"value": "security_incidents", "label": "Security Incidents"},
+                {"value": "data_quality", "label": "Data Quality"}
+            ]
+        },
+        "frequencies": [
+            {"value": "daily", "label": "Daily"},
+            {"value": "weekly", "label": "Weekly"},
+            {"value": "monthly", "label": "Monthly"},
+            {"value": "quarterly", "label": "Quarterly"},
+            {"value": "annually", "label": "Annually"}
+        ],
+        "units": [
+            {"value": "percentage", "label": "Percentage (%)"},
+            {"value": "count", "label": "Count"},
+            {"value": "amount", "label": "Amount"},
+            {"value": "hours", "label": "Hours"},
+            {"value": "days", "label": "Days"},
+            {"value": "score", "label": "Score (1-10)"},
+            {"value": "rating", "label": "Rating (1-5)"}
+        ]
+    }
+
 @api_router.put("/risks/{risk_id}", response_model=Risk)
 async def update_risk(risk_id: str, risk_update: RiskUpdate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
     risk = await db.risks.find_one({"id": risk_id})
