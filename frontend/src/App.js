@@ -3049,7 +3049,7 @@ const Dashboard = () => {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <DashboardContent stats={stats} heatmapData={heatmapData} departmentBreakdown={departmentBreakdown} />;
+        return <DashboardContent stats={stats} departmentBreakdown={departmentBreakdown} />;
     }
   };
 
