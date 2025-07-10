@@ -1091,7 +1091,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Impact Value 
                 <span className="text-xs text-gray-500 ml-1">
-                  ({availableKRIs.find(kri => kri.unit === formData.impact_unit)?.label || 'Custom Value'})
+                  ({kriOptions.units?.find(kri => kri.unit === formData.impact_unit)?.label || 'Custom Value'})
                 </span>
               </label>
               
