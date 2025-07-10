@@ -3345,3 +3345,27 @@ const DashboardContentClean = ({ stats, departmentBreakdown }) => {
     </main>
   );
 };
+// Main App Component
+function App() {
+  const [isLogin, setIsLogin] = useState(true);
+  const { token } = useAuth();
+
+  useEffect(() => {
+    if (token) {
+      setIsLogin(false);
+    }
+  }, [token]);
+
+  return isLogin ? <LoginForm /> : <Dashboard />;
+}
+
+// App with Provider
+function AppWithProvider() {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  );
+}
+
+export default AppWithProvider;
