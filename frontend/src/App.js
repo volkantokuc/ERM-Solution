@@ -3084,7 +3084,6 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
   }
 
   return (
-      const fetchAppetiteThresholds = async () => {
         try {
           const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
           setAppetiteThresholds(response.data.kri_thresholds);
