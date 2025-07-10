@@ -5,6 +5,119 @@ import axios from "axios";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Color helper function for department pie chart
+const getDepartmentColor = (index) => {
+  const colors = [
+    '#8B5CF6', // Purple
+    '#3B82F6', // Blue  
+    '#10B981', // Green
+    '#F59E0B', // Yellow
+    '#EF4444', // Red
+    '#6B7280', // Gray
+    '#EC4899', // Pink
+    '#14B8A6', // Teal
+    '#F97316', // Orange
+    '#84CC16', // Lime
+  ];
+  return colors[index % colors.length];
+};
+
+// Simple Pie Chart Component
+const PieChart = ({ departments, total }) => {
+  const size = 200;
+  const center = size / 2;
+  const radius = 80;
+  
+  if (!departments || departments.length === 0 || !total || total <= 0) {
+    return (
+      <div className="relative">
+        <svg width={size} height={size} className="transform -rotate-90">
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="#E5E7EB"
+            stroke="#D1D5DB"
+            strokeWidth="2"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-center">
+            <div className="text-lg font-bold text-gray-400">No Data</div>
+            <div className="text-xs text-gray-400">No risks found</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  let currentAngle = 0;
+
+  const paths = departments.map((dept, index) => {
+    const percentage = (dept.aggregate_score || 0) / total;
+    const angle = percentage * 2 * Math.PI;
+    
+    if (angle === 0) return null;
+
+    const startAngle = currentAngle;
+    const endAngle = currentAngle + angle;
+    currentAngle += angle;
+
+    const x1 = center + radius * Math.cos(startAngle);
+    const y1 = center + radius * Math.sin(startAngle);
+    const x2 = center + radius * Math.cos(endAngle);
+    const y2 = center + radius * Math.sin(endAngle);
+
+    const largeArcFlag = angle > Math.PI ? 1 : 0;
+
+    const pathData = [
+      `M ${center} ${center}`,
+      `L ${x1} ${y1}`,
+      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+      'Z'
+    ].join(' ');
+
+    return {
+      pathData,
+      department: dept.department,
+      score: dept.aggregate_score,
+      percentage: (percentage * 100).toFixed(1)
+    };
+  }).filter(Boolean);
+
+  return (
+    <div className="relative">
+      <svg width={size} height={size} className="transform -rotate-90">
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="#E5E7EB"
+          stroke="#fff"
+          strokeWidth="2"
+        />
+        {paths.map((path, index) => (
+          <path
+            key={path.department || `dept-${index}`}
+            d={path.pathData}
+            fill={getDepartmentColor(index)}
+            stroke="#fff"
+            strokeWidth="2"
+            className="hover:opacity-80 transition-opacity cursor-pointer"
+            title={`${path.department}: ${path.score} (${path.percentage}%)`}
+          />
+        ))}
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-lg font-bold text-gray-900">{(total || 0).toFixed(1)}</div>
+          <div className="text-xs text-gray-500">Total Score</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Auth Context
 const AuthContext = createContext();
 
