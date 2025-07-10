@@ -3082,12 +3082,8 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
       </div>
     );
   }
-    
-    // Debug: Log heatmap data
-    console.log('HeatMap received data:', heatmapData.length, 'risks');
-    
-    // Fetch appetite thresholds
-    useEffect(() => {
+
+  return (
       const fetchAppetiteThresholds = async () => {
         try {
           const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
