@@ -1595,6 +1595,172 @@ const PieChart = ({ departments, total }) => {
   );
 };
 
+// Risk Register Page
+const RiskRegister = () => {
+  const [risks, setRisks] = useState([]);
+  const [filteredRisks, setFilteredRisks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingRisk, setEditingRisk] = useState(null);
+  const [exporting, setExporting] = useState(null); // 'pdf', 'excel', or null
+  const [filters, setFilters] = useState({
+    category: '',
+    status: '',
+    search: ''
+  });
+
+  useEffect(() => {
+    fetchRisks();
+  }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [risks, filters]);
+
+  const fetchRisks = async () => {
+    try {
+      const response = await axios.get(`${API}/risks-with-appetite-status`);
+      setRisks(response.data.risks);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching risks:', error);
+      setLoading(false);
+    }
+  };
+
+  const applyFilters = () => {
+    let filtered = risks;
+
+    if (filters.category) {
+      filtered = filtered.filter(risk => risk.category === filters.category);
+    }
+
+    if (filters.status) {
+      filtered = filtered.filter(risk => risk.status === filters.status);
+    }
+
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      filtered = filtered.filter(risk => 
+        risk.title.toLowerCase().includes(searchLower) ||
+        risk.description.toLowerCase().includes(searchLower) ||
+        risk.owner_name.toLowerCase().includes(searchLower)
+      );
+    }
+
+    return filtered;
+  };
+
+// Color helper function for department pie chart
+const getDepartmentColor = (index) => {
+  const colors = [
+    '#8B5CF6', // Purple
+    '#3B82F6', // Blue  
+    '#10B981', // Green
+    '#F59E0B', // Yellow
+    '#EF4444', // Red
+    '#6B7280', // Gray
+    '#EC4899', // Pink
+    '#14B8A6', // Teal
+    '#F97316', // Orange
+    '#84CC16', // Lime
+  ];
+  return colors[index % colors.length];
+};
+
+// Simple Pie Chart Component
+const PieChart = ({ departments, total }) => {
+  const size = 200;
+  const center = size / 2;
+  const radius = 80;
+  
+  // Safety checks
+  if (!departments || departments.length === 0 || !total || total <= 0) {
+    return (
+      <div className="relative">
+        <svg width={size} height={size}>
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="#E5E7EB"
+            stroke="#fff"
+            strokeWidth="2"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-center">
+            <div className="text-lg font-bold text-gray-900">0</div>
+            <div className="text-xs text-gray-500">No Data</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  let currentAngle = 0;
+  
+  const paths = departments.map((dept, index) => {
+    const deptScore = dept.total_score || 0;
+    const percentage = total > 0 ? (deptScore / total) * 100 : 0;
+    const angle = (percentage / 100) * 2 * Math.PI;
+    
+    // Skip if angle is too small or invalid
+    if (angle <= 0 || isNaN(angle)) {
+      return null;
+    }
+    
+    // Calculate path for pie slice
+    const x1 = center + radius * Math.cos(currentAngle);
+    const y1 = center + radius * Math.sin(currentAngle);
+    const x2 = center + radius * Math.cos(currentAngle + angle);
+    const y2 = center + radius * Math.sin(currentAngle + angle);
+    
+    // Check for NaN values
+    if (isNaN(x1) || isNaN(y1) || isNaN(x2) || isNaN(y2)) {
+      return null;
+    }
+    
+    const largeArcFlag = angle > Math.PI ? 1 : 0;
+    
+    const pathData = [
+      `M ${center} ${center}`, // Move to center
+      `L ${x1.toFixed(2)} ${y1.toFixed(2)}`, // Line to start point
+      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`, // Arc
+      'Z' // Close path
+    ].join(' ');
+    
+    currentAngle += angle;
+    
+    return (
+      <path
+        key={dept.department || `dept-${index}`}
+        d={pathData}
+        fill={getDepartmentColor(index)}
+        stroke="#fff"
+        strokeWidth="2"
+        className="hover:opacity-80 transition-opacity cursor-pointer"
+        title={`${dept.department || 'Unknown'}: ${deptScore.toFixed(1)} (${percentage.toFixed(1)}%)`}
+      />
+    );
+  }).filter(Boolean); // Remove null entries
+  
+  return (
+    <div className="relative">
+      <svg width={size} height={size} className="transform -rotate-90">
+        {paths}
+      </svg>
+      {/* Center text */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-lg font-bold text-gray-900">{(total || 0).toFixed(1)}</div>
+          <div className="text-xs text-gray-500">Total Score</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
   const handleSaveRisk = async (riskData) => {
     try {
       let response;
