@@ -1429,7 +1429,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
   );
 };
 
-// Risk Register Page
+// Risk Appetite Page
 const RiskRegister = () => {
   const [risks, setRisks] = useState([]);
   const [filteredRisks, setFilteredRisks] = useState([]);
