@@ -380,8 +380,6 @@ class Risk(BaseModel):
     kri_unit: Optional[str] = Field(default=None)
     kri_target_frequency: Optional[str] = Field(default=None)
     kri_description: Optional[str] = Field(default=None)
-    kri_target_frequency: Optional[str] = Field(default=None)  # Monitoring frequency (daily, weekly, monthly)
-    kri_description: Optional[str] = Field(default=None)  # Description of how this KRI relates to the risk
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
