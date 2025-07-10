@@ -2095,6 +2095,58 @@ const RiskRegister = () => {
                             </p>
                           </div>
                         )}
+                        
+                        {/* KRI Information */}
+                        {(risk.kri_category || risk.kri_type) && (
+                          <div className="bg-purple-50 p-3 rounded-lg">
+                            <div className="flex items-center mb-2">
+                              <span className="text-purple-600 font-medium text-sm">📊 KRI Integration</span>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                              {risk.kri_category && (
+                                <div>
+                                  <span className="text-gray-500">Category:</span>
+                                  <span className="ml-1 font-medium capitalize">{risk.kri_category.replace('_', ' ')}</span>
+                                </div>
+                              )}
+                              {risk.kri_type && (
+                                <div>
+                                  <span className="text-gray-500">Type:</span>
+                                  <span className="ml-1 font-medium capitalize">{risk.kri_type.replace('_', ' ')}</span>
+                                </div>
+                              )}
+                              {(risk.kri_current_value !== null && risk.kri_current_value !== undefined) && (
+                                <div>
+                                  <span className="text-gray-500">Current:</span>
+                                  <span className="ml-1 font-medium">
+                                    {risk.kri_current_value} {risk.kri_unit || ''}
+                                    {risk.kri_threshold_value && risk.kri_current_value > risk.kri_threshold_value && (
+                                      <span className="ml-1 text-red-600 font-bold">⚠️ Threshold Exceeded</span>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                              {(risk.kri_threshold_value !== null && risk.kri_threshold_value !== undefined) && (
+                                <div>
+                                  <span className="text-gray-500">Threshold:</span>
+                                  <span className="ml-1 font-medium">{risk.kri_threshold_value} {risk.kri_unit || ''}</span>
+                                </div>
+                              )}
+                              {risk.kri_target_frequency && (
+                                <div>
+                                  <span className="text-gray-500">Frequency:</span>
+                                  <span className="ml-1 font-medium capitalize">{risk.kri_target_frequency}</span>
+                                </div>
+                              )}
+                            </div>
+                            {risk.kri_description && (
+                              <div className="mt-2">
+                                <span className="text-gray-500 text-xs">Description:</span>
+                                <p className="text-xs text-gray-700 mt-1">{risk.kri_description}</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                       
                       {risk.tags && risk.tags.length > 0 && (
