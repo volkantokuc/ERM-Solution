@@ -1598,11 +1598,7 @@ const RiskRegister = () => {
     return filtered;
   };
 
-// Risk Appetite Page
-
-d(1)}%)`}
-      />
-    );
+const RiskAppetite = () => {
   }).filter(Boolean); // Remove null entries
   
   return (
