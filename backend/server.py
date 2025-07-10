@@ -556,7 +556,7 @@ async def azure_login(azure_token: str):
             await db.users.insert_one(user_data)
             user = user_data
         
-        access_token = create_access_token(data={"sub": user["email"], "user_id": user["id"], "role": user["role"]})
+        access_token = create_access_token(data={"sub": user["email"], "user_id": str(user["_id"]), "role": user["role"]})
         return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
     
     except Exception as e:
