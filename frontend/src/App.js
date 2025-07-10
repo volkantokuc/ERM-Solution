@@ -1719,12 +1719,6 @@ const RiskRegister = () => {
   };
 
 
-  const getRiskLevel = (score) => {
-    if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100', bgColor: 'bg-red-500' };
-    if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100', bgColor: 'bg-yellow-500' };
-    return { level: 'Low', color: 'text-green-600 bg-green-100', bgColor: 'bg-green-500' };
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
