@@ -422,6 +422,14 @@ class RiskUpdate(BaseModel):
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)
     related_department: Optional[str] = None
+    # KRI Integration Fields
+    kri_category: Optional[KRICategory] = None
+    kri_type: Optional[KRIType] = None
+    kri_threshold_value: Optional[float] = None
+    kri_current_value: Optional[float] = None
+    kri_unit: Optional[str] = None
+    kri_target_frequency: Optional[str] = None
+    kri_description: Optional[str] = None
 
 class Action(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
