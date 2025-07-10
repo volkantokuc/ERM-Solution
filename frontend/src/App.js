@@ -3949,6 +3949,8 @@ function AppWithProvider() {
   );
 }
 
+}
+
 // App with Provider
 function AppWithProvider() {
   return (
