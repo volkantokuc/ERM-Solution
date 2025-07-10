@@ -3082,17 +3082,11 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
       </div>
     );
   }
-    }, []);
-    
-    // Process heat map data based on view mode
-    const getProcessedHeatmapData = () => {
-      if (viewMode === 'inherent') {
-        return heatmapData.filter(risk => risk.type === 'inherent');
-      }
-      if (viewMode === 'residual') {
-        return heatmapData.filter(risk => risk.type === 'residual');
-      }
-      if (viewMode === 'both') {
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         return heatmapData; // Show all inherent and residual
       }
       
