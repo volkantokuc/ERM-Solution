@@ -1598,10 +1598,7 @@ const RiskRegister = () => {
     return filtered;
   };
 
-const RiskAppetite = () => {
-  const [appetites, setAppetites] = useState(getDefaultAppetites());
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+// Heat Map Page
 
   const handleSaveRisk = async (riskData) => {
     try {
