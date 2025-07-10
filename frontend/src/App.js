@@ -1494,6 +1494,140 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
             </div>
           </div>
           
+          {/* KRI Integration Section */}
+          <div className="border-t pt-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center">
+              📊 Key Risk Indicator (KRI) Integration
+              <span className="text-xs text-gray-500 ml-2 font-normal">(Optional)</span>
+            </h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* KRI Category */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  KRI Category
+                </label>
+                <select
+                  value={formData.kri_category}
+                  onChange={(e) => setFormData({...formData, kri_category: e.target.value, kri_type: ''})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">Select KRI Category</option>
+                  {kriOptions.categories?.map(category => (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* KRI Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  KRI Type
+                </label>
+                <select
+                  value={formData.kri_type}
+                  onChange={(e) => setFormData({...formData, kri_type: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  disabled={!formData.kri_category}
+                >
+                  <option value="">Select KRI Type</option>
+                  {formData.kri_category && kriOptions.types?.[formData.kri_category]?.map(type => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* KRI Threshold Value */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Threshold Value
+                  <span className="text-xs text-gray-500 ml-1">(Alert when exceeded)</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={formData.kri_threshold_value}
+                  onChange={(e) => setFormData({...formData, kri_threshold_value: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="e.g. 100"
+                />
+              </div>
+              
+              {/* KRI Current Value */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Current Value
+                  <span className="text-xs text-gray-500 ml-1">(Latest measurement)</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={formData.kri_current_value}
+                  onChange={(e) => setFormData({...formData, kri_current_value: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="e.g. 85"
+                />
+              </div>
+              
+              {/* KRI Unit */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Measurement Unit
+                </label>
+                <select
+                  value={formData.kri_unit}
+                  onChange={(e) => setFormData({...formData, kri_unit: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">Select Unit</option>
+                  {kriOptions.units?.map(unit => (
+                    <option key={unit.value} value={unit.value}>
+                      {unit.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* KRI Monitoring Frequency */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Monitoring Frequency
+                </label>
+                <select
+                  value={formData.kri_target_frequency}
+                  onChange={(e) => setFormData({...formData, kri_target_frequency: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">Select Frequency</option>
+                  {kriOptions.frequencies?.map(freq => (
+                    <option key={freq.value} value={freq.value}>
+                      {freq.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* KRI Description */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  KRI Description
+                  <span className="text-xs text-gray-500 ml-1">(How this KRI relates to the risk)</span>
+                </label>
+                <textarea
+                  value={formData.kri_description}
+                  onChange={(e) => setFormData({...formData, kri_description: e.target.value})}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Describe how this KRI helps monitor and measure this risk..."
+                />
+              </div>
+            </div>
+          </div>
+          
           {/* Risk Score Display */}
           <div className="bg-gray-50 p-4 rounded-lg">
             <h3 className="text-sm font-medium text-gray-700 mb-3">Risk Score Calculation</h3>
