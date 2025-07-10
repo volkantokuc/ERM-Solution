@@ -861,13 +861,12 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
 
   useEffect(() => {
     fetchCategoryUnits();
+    fetchKriOptions();
   }, []);
 
   useEffect(() => {
-    // Update available KRIs when category changes
     const categoryConfig = categoryUnits[formData.category];
     if (categoryConfig) {
-      setAvailableKRIs(categoryConfig.primary_units || []);
       // Set default unit for category if not already set
       if (!risk && categoryConfig.default_unit !== formData.impact_unit) {
         setFormData(prev => ({
@@ -885,6 +884,15 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       setCategoryUnits(response.data.category_impact_units);
     } catch (error) {
       console.error('Error fetching category units:', error);
+    }
+  };
+
+  const fetchKriOptions = async () => {
+    try {
+      const response = await axios.get(`${API}/kri-options`);
+      setKriOptions(response.data);
+    } catch (error) {
+      console.error('Error fetching KRI options:', error);
     }
   };
 
