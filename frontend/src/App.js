@@ -3949,6 +3949,4 @@ function AppWithProvider() {
   );
 }
 
-}
-
 export default AppWithProvider;
