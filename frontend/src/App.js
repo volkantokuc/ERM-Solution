@@ -3436,6 +3436,49 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       fetchAppetiteThresholds();
     }, []);
     
+    // Fetch KRI options
+    useEffect(() => {
+      const fetchKriOptions = async () => {
+        try {
+          const response = await axios.get(`${API}/kri-options`);
+          setKriOptions(response.data);
+        } catch (error) {
+          console.error('Error fetching KRI options:', error);
+        }
+      };
+      fetchKriOptions();
+    }, []);
+    
+    // Fetch KRI-filtered heat map data when KRI filters change
+    useEffect(() => {
+      if (showKriFilters) {
+        fetchKriHeatmapData();
+      }
+    }, [kriFilters, showKriFilters]);
+    
+    const fetchKriHeatmapData = async () => {
+      try {
+        const params = new URLSearchParams();
+        if (kriFilters.category) params.append('kri_category', kriFilters.category);
+        if (kriFilters.type) params.append('kri_type', kriFilters.type);
+        
+        const response = await axios.get(`${API}/dashboard/heatmap-kri?${params}`);
+        setKriHeatmapData(response.data.risks);
+        setKriAnalysis(response.data.kri_analysis);
+      } catch (error) {
+        console.error('Error fetching KRI heat map data:', error);
+      }
+    };
+    
+    const clearKriFilters = () => {
+      setKriFilters({
+        category: '',
+        type: '',
+        showOnlyWithKRI: false,
+        showThresholdBreaches: false
+      });
+    };
+    
     // Process heat map data based on view mode
     const getProcessedHeatmapData = () => {
       if (viewMode === 'inherent') {
