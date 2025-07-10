@@ -3836,23 +3836,23 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                 <div className="flex-1 min-w-0">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {departmentBreakdown.departments.map((dept, index) => (
-                      <div key={dept.department} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                      <div key={dept.department || `dept-${index}`} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                         <div 
                           className="w-4 h-4 rounded-full flex-shrink-0"
                           style={{ backgroundColor: getDepartmentColor(index) }}
                         ></div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <h4 className="font-medium text-gray-900 truncate">{dept.department}</h4>
+                            <h4 className="font-medium text-gray-900 truncate">{dept.department || 'Unknown Department'}</h4>
                             <div className="flex items-center gap-2 text-sm text-gray-500">
                               <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">
-                                {dept.risk_count} risks
+                                {dept.risk_count || 0} risks
                               </span>
                             </div>
                           </div>
                           <div className="flex items-center justify-between mt-1">
-                            <span className="text-lg font-bold text-gray-900">{dept.total_score.toFixed(1)}</span>
-                            <span className="text-sm text-gray-500">{dept.percentage}%</span>
+                            <span className="text-lg font-bold text-gray-900">{(dept.total_score || 0).toFixed(1)}</span>
+                            <span className="text-sm text-gray-500">{(dept.percentage || 0).toFixed(1)}%</span>
                           </div>
                         </div>
                       </div>
