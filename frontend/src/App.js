@@ -3766,8 +3766,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         </div>
       )}
 
-      {/* Heat Map */}
-      <HeatMap heatmapData={heatmapData} />
+      {/* Heat Map section removed */}
     </main>
   );
 };
