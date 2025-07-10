@@ -3949,6 +3949,13 @@ function AppWithProvider() {
   );
 }
 
+// App with Provider
+function AppWithProvider() {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  );
 }
 
 export default AppWithProvider;
