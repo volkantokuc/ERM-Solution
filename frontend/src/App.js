@@ -3014,6 +3014,7 @@ const SettingsPage = () => {
 // Dashboard Component (Updated with navigation)
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
+  const [heatmapData, setHeatmapData] = useState([]);
   const [departmentBreakdown, setDepartmentBreakdown] = useState(null);
   const [currentPage, setCurrentPage] = useState('dashboard');
 
@@ -3025,11 +3026,13 @@ const Dashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const [statsResponse, departmentResponse] = await Promise.all([
+      const [statsResponse, heatmapResponse, departmentResponse] = await Promise.all([
         axios.get(`${API}/dashboard/stats`),
+        axios.get(`${API}/dashboard/heatmap`),
         axios.get(`${API}/dashboard/department-breakdown`)
       ]);
       setStats(statsResponse.data);
+      setHeatmapData(heatmapResponse.data.risks);
       setDepartmentBreakdown(departmentResponse.data);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
@@ -3049,7 +3052,7 @@ const Dashboard = () => {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <DashboardContent stats={stats} departmentBreakdown={departmentBreakdown} />;
+        return <DashboardContent stats={stats} heatmapData={heatmapData} departmentBreakdown={departmentBreakdown} />;
     }
   };
 
@@ -3062,7 +3065,7 @@ const Dashboard = () => {
 };
 
 // Dashboard Content Component
-const DashboardContent = ({ stats, departmentBreakdown }) => {
+const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
   const getRiskLevelColor = (level) => {
     switch (level) {
       case 'high': return 'bg-red-500';
@@ -3072,18 +3075,18 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
     }
   };
 
-  if (!stats) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
+  const HeatMap = ({ heatmapData = [] }) => {
+    const [viewMode, setViewMode] = useState('residual_priority'); // 'inherent', 'residual', 'both', 'residual_priority'
+    const [showAppetiteOverlay, setShowAppetiteOverlay] = useState(false);
+    const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
+    const [appetiteThresholds, setAppetiteThresholds] = useState(null);
+    
+    // Debug: Log heatmap data
+    console.log('HeatMap received data:', heatmapData.length, 'risks');
+    
+    // Fetch appetite thresholds
+    useEffect(() => {
+      const fetchAppetiteThresholds = async () => {
         try {
           const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
           setAppetiteThresholds(response.data.kri_thresholds);
@@ -3501,6 +3504,7 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
         </div>
       </div>
     );
+  };
 
   if (!stats) {
     return (
@@ -3765,7 +3769,8 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
         </div>
       )}
 
-      {/* Heat Map section removed */}
+      {/* Heat Map */}
+      <HeatMap heatmapData={heatmapData} />
     </main>
   );
 };
