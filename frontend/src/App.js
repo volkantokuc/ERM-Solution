@@ -3074,8 +3074,6 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
 
   if (!stats) {
     return (
-    
-    // Fetch appetite thresholds
     useEffect(() => {
       const fetchAppetiteThresholds = async () => {
         try {
