@@ -3506,7 +3506,6 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
         </div>
       </div>
     );
-  };
 
   if (!stats) {
     return (
