@@ -1485,22 +1485,7 @@ const RiskRegister = () => {
     return filtered;
   };
 
-// Color helper function for department pie chart
-const getDepartmentColor = (index) => {
-  const colors = [
-    '#8B5CF6', // Purple
-    '#3B82F6', // Blue  
-    '#10B981', // Green
-    '#F59E0B', // Yellow
-    '#EF4444', // Red
-    '#6B7280', // Gray
-    '#EC4899', // Pink
-    '#14B8A6', // Teal
-    '#F97316', // Orange
-    '#84CC16', // Lime
-  ];
-  return colors[index % colors.length];
-};
+// Risk Appetite Page
 
 // Simple Pie Chart Component
 const PieChart = ({ departments, total }) => {
