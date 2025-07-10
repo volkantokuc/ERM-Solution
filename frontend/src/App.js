@@ -840,11 +840,24 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     opportunity_description: risk?.opportunity_description || '',
     opportunity_impact: risk?.opportunity_impact || '',
     opportunity_likelihood: risk?.opportunity_likelihood || '',
-    related_department: risk?.related_department || ''
+    related_department: risk?.related_department || '',
+    // KRI Integration Fields
+    kri_category: risk?.kri_category || '',
+    kri_type: risk?.kri_type || '',
+    kri_threshold_value: risk?.kri_threshold_value || '',
+    kri_current_value: risk?.kri_current_value || '',
+    kri_unit: risk?.kri_unit || '',
+    kri_target_frequency: risk?.kri_target_frequency || '',
+    kri_description: risk?.kri_description || ''
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
-  const [availableKRIs, setAvailableKRIs] = useState([]);
+  const [kriOptions, setKriOptions] = useState({
+    categories: [],
+    types: {},
+    frequencies: [],
+    units: []
+  });
 
   useEffect(() => {
     fetchCategoryUnits();
