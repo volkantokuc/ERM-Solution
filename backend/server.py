@@ -926,41 +926,6 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
 
 @api_router.get("/dashboard/department-breakdown")
 
-@api_router.get("/dashboard/heatmap")
-async def get_heatmap_data(current_user: dict = Depends(verify_token)):
-    risks = await db.risks.find().to_list(1000)
-    
-    heatmap_data = []
-    for risk in risks:
-        # Inherent risk data
-        inherent_data = {
-            "id": risk["id"],
-            "title": risk["title"],
-            "likelihood": risk["likelihood"],
-            "impact": risk["impact"],
-            "score": risk["inherent_score"],
-            "level": get_risk_level(risk["inherent_score"]),
-            "category": risk["category"],
-            "type": "inherent"
-        }
-        heatmap_data.append(inherent_data)
-        
-        # Residual risk data (if available)
-        if risk.get("residual_likelihood") and risk.get("residual_impact") and risk.get("residual_score"):
-            residual_data = {
-                "id": risk["id"] + "_residual",
-                "original_id": risk["id"],
-                "title": risk["title"] + " (Residual)",
-                "likelihood": risk["residual_likelihood"],
-                "impact": risk["residual_impact"],
-                "score": risk["residual_score"],
-                "level": get_risk_level(risk["residual_score"]),
-                "category": risk["category"],
-                "type": "residual"
-            }
-            heatmap_data.append(residual_data)
-    
-    return {"risks": heatmap_data}
 async def get_department_breakdown(current_user: dict = Depends(verify_token)):
     """Get risk score breakdown by department for amount unit risks"""
     risks = await db.risks.find().to_list(1000)
