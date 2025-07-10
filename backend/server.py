@@ -371,7 +371,15 @@ class Risk(BaseModel):
     opportunity_description: Optional[str] = Field(default=None)  # Description of related opportunities
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)  # Potential positive impact
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage for opportunity
-    related_department: Optional[str] = Field(default=None)  # Customizable related department
+    related_department: Optional[str] = Field(default=None)
+    # KRI Integration Fields
+    kri_category: Optional[KRICategory] = Field(default=None)
+    kri_type: Optional[KRIType] = Field(default=None)
+    kri_threshold_value: Optional[float] = Field(default=None)
+    kri_current_value: Optional[float] = Field(default=None)
+    kri_unit: Optional[str] = Field(default=None)
+    kri_target_frequency: Optional[str] = Field(default=None)
+    kri_description: Optional[str] = Field(default=None)
     # KRI Integration Fields
     kri_category: Optional[KRICategory] = Field(default=None)  # Primary KRI category for this risk
     kri_type: Optional[KRIType] = Field(default=None)  # Specific KRI type
