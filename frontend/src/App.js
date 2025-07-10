@@ -3072,7 +3072,7 @@ const DashboardContent = ({ stats, departmentBreakdown }) => {
     }
   };
 
-  const HeatMap = ({ heatmapData = [] }) => {
+  if (!stats) {
     const [viewMode, setViewMode] = useState('residual_priority'); // 'inherent', 'residual', 'both', 'residual_priority'
     const [showAppetiteOverlay, setShowAppetiteOverlay] = useState(false);
     const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
