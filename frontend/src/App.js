@@ -2026,7 +2026,7 @@ const RiskRegister = () => {
                               {(risk.kri_threshold_value !== null && risk.kri_threshold_value !== undefined) && (
                                 <div>
                                   <span className="text-gray-500">Threshold:</span>
-                                  <span className="ml-1 font-medium">{risk.kri_threshold_value} {risk.kri_unit || ''}</span>
+                                  <span className="ml-1 font-medium">{formatNumber(risk.kri_threshold_value, { decimals: 2, showDecimals: true })} {risk.kri_unit || ''}</span>
                                 </div>
                               )}
                               {risk.kri_target_frequency && (
