@@ -56,11 +56,6 @@ ENABLE_EMAIL = os.environ.get("ENABLE_EMAIL_NOTIFICATIONS", "true").lower() == "
 SENDGRID_API_KEY = os.environ.get("SENDGRID_API_KEY")
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "noreply@yourcompany.com")
 
-# Azure AD Configuration
-ENABLE_AZURE_AD = os.environ.get("ENABLE_AZURE_AD", "false").lower() == "true"
-AZURE_TENANT_ID = os.environ.get("AZURE_TENANT_ID")
-AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID")
-
 # LDAPS Configuration
 ENABLE_LDAPS = os.environ.get("ENABLE_LDAPS", "false").lower() == "true"
 LDAPS_SERVER = os.environ.get("LDAPS_SERVER", "")
