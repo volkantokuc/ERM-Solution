@@ -2231,6 +2231,335 @@ class ERMBackendTest(unittest.TestCase):
         
         print("Test cleanup completed")
 
+    def test_30_smtp_configuration_system(self):
+        """Test comprehensive SMTP Configuration system"""
+        print("\n=== Testing Enterprise SMTP Configuration System ===")
+        
+        # Login as admin user for SMTP configuration access
+        login_response = requests.post(f"{BASE_URL}/auth/login", json={
+            "email": "test@company.com",
+            "password": "password123"
+        })
+        self.assertEqual(login_response.status_code, 200, f"Admin login failed: {login_response.text}")
+        
+        admin_token = login_response.json()["access_token"]
+        admin_headers = {"Authorization": f"Bearer {admin_token}"}
+        
+        print("✅ Admin authentication successful")
+        
+        # Test 1: SMTP Configuration Models Testing
+        print("\n--- Testing SMTP Configuration Models ---")
+        
+        # Test GET /api/smtp/config - Should return current SMTP configuration
+        response = requests.get(f"{BASE_URL}/smtp/config", headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"SMTP config retrieval failed: {response.text}")
+        
+        initial_config = response.json()
+        self.assertIn("enabled", initial_config, "SMTP config missing 'enabled' field")
+        self.assertIn("server", initial_config, "SMTP config missing 'server' field")
+        self.assertIn("port", initial_config, "SMTP config missing 'port' field")
+        self.assertIn("username", initial_config, "SMTP config missing 'username' field")
+        self.assertIn("password", initial_config, "SMTP config missing 'password' field")
+        self.assertIn("from_email", initial_config, "SMTP config missing 'from_email' field")
+        self.assertIn("from_name", initial_config, "SMTP config missing 'from_name' field")
+        self.assertIn("use_tls", initial_config, "SMTP config missing 'use_tls' field")
+        self.assertIn("use_ssl", initial_config, "SMTP config missing 'use_ssl' field")
+        self.assertIn("timeout", initial_config, "SMTP config missing 'timeout' field")
+        
+        # Verify password is masked in response
+        if initial_config.get("password"):
+            self.assertEqual(initial_config["password"], "***", "Password should be masked in API response")
+        
+        print("✅ SMTP configuration model structure verified")
+        
+        # Test 2: SMTP Configuration Update Testing
+        print("\n--- Testing SMTP Configuration Updates ---")
+        
+        # Test PUT /api/smtp/config - Should update SMTP configuration
+        test_config_update = {
+            "enabled": True,
+            "server": "smtp.test-server.com",
+            "port": 587,
+            "username": "test@company.com",
+            "password": "test_password_123",
+            "from_email": "noreply@company.com",
+            "from_name": "ERM Test System",
+            "use_tls": True,
+            "use_ssl": False,
+            "timeout": 45
+        }
+        
+        response = requests.put(f"{BASE_URL}/smtp/config", json=test_config_update, headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"SMTP config update failed: {response.text}")
+        
+        update_result = response.json()
+        self.assertIn("message", update_result, "Update response missing message")
+        self.assertIn("config", update_result, "Update response missing config")
+        
+        updated_config = update_result["config"]
+        self.assertEqual(updated_config["enabled"], True, "SMTP enabled flag not updated")
+        self.assertEqual(updated_config["server"], "smtp.test-server.com", "SMTP server not updated")
+        self.assertEqual(updated_config["port"], 587, "SMTP port not updated")
+        self.assertEqual(updated_config["from_email"], "noreply@company.com", "SMTP from_email not updated")
+        self.assertEqual(updated_config["from_name"], "ERM Test System", "SMTP from_name not updated")
+        self.assertEqual(updated_config["use_tls"], True, "SMTP use_tls not updated")
+        self.assertEqual(updated_config["use_ssl"], False, "SMTP use_ssl not updated")
+        self.assertEqual(updated_config["timeout"], 45, "SMTP timeout not updated")
+        
+        # Verify password is still masked in update response
+        self.assertEqual(updated_config["password"], "***", "Password should be masked in update response")
+        
+        print("✅ SMTP configuration update functionality verified")
+        
+        # Test 3: SMTP Configuration Persistence
+        print("\n--- Testing SMTP Configuration Persistence ---")
+        
+        # Retrieve config again to verify persistence
+        response = requests.get(f"{BASE_URL}/smtp/config", headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"SMTP config retrieval after update failed: {response.text}")
+        
+        persisted_config = response.json()
+        self.assertEqual(persisted_config["enabled"], True, "SMTP enabled flag not persisted")
+        self.assertEqual(persisted_config["server"], "smtp.test-server.com", "SMTP server not persisted")
+        self.assertEqual(persisted_config["port"], 587, "SMTP port not persisted")
+        self.assertEqual(persisted_config["from_email"], "noreply@company.com", "SMTP from_email not persisted")
+        
+        print("✅ SMTP configuration persistence verified")
+        
+        # Test 4: SMTP Status Endpoint Testing
+        print("\n--- Testing SMTP Status Endpoint ---")
+        
+        # Test GET /api/smtp/status - Should return SMTP service status
+        response = requests.get(f"{BASE_URL}/smtp/status", headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"SMTP status retrieval failed: {response.text}")
+        
+        status_info = response.json()
+        self.assertIn("enabled", status_info, "SMTP status missing 'enabled' field")
+        self.assertIn("configured", status_info, "SMTP status missing 'configured' field")
+        self.assertIn("server", status_info, "SMTP status missing 'server' field")
+        self.assertIn("port", status_info, "SMTP status missing 'port' field")
+        self.assertIn("from_email", status_info, "SMTP status missing 'from_email' field")
+        self.assertIn("from_name", status_info, "SMTP status missing 'from_name' field")
+        self.assertIn("use_tls", status_info, "SMTP status missing 'use_tls' field")
+        self.assertIn("use_ssl", status_info, "SMTP status missing 'use_ssl' field")
+        
+        # Verify status reflects current configuration
+        self.assertEqual(status_info["enabled"], True, "Status should show SMTP as enabled")
+        self.assertEqual(status_info["configured"], True, "Status should show SMTP as configured")
+        self.assertEqual(status_info["server"], "smtp.test-server.com", "Status server mismatch")
+        self.assertEqual(status_info["port"], 587, "Status port mismatch")
+        
+        print("✅ SMTP status endpoint functionality verified")
+        
+        # Test 5: SMTP Connection Testing
+        print("\n--- Testing SMTP Connection Testing ---")
+        
+        # Test POST /api/smtp/test-connection - Should test SMTP server connection
+        response = requests.post(f"{BASE_URL}/smtp/test-connection", headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"SMTP connection test failed: {response.text}")
+        
+        connection_result = response.json()
+        self.assertIn("success", connection_result, "Connection test response missing 'success' field")
+        self.assertIn("message", connection_result, "Connection test response missing 'message' field")
+        
+        # Since no real SMTP server is configured, expect failure but proper error handling
+        self.assertEqual(connection_result["success"], False, "Connection test should fail with mock server")
+        self.assertIn("Connection failed", connection_result["message"], "Should show connection failure message")
+        
+        print("✅ SMTP connection testing functionality verified (graceful failure)")
+        
+        # Test 6: SMTP Test Email Functionality
+        print("\n--- Testing SMTP Test Email Functionality ---")
+        
+        # Test POST /api/smtp/test-email - Should send test email via SMTP
+        test_email_request = {
+            "recipient_email": "test.recipient@company.com",
+            "subject": "SMTP Test Email from ERM System",
+            "message": "This is a test email to verify SMTP functionality in the ERM system."
+        }
+        
+        response = requests.post(f"{BASE_URL}/smtp/test-email", json=test_email_request, headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"SMTP test email failed: {response.text}")
+        
+        email_result = response.json()
+        self.assertIn("success", email_result, "Test email response missing 'success' field")
+        self.assertIn("message", email_result, "Test email response missing 'message' field")
+        
+        # Since no real SMTP server is configured, expect failure but proper error handling
+        self.assertEqual(email_result["success"], False, "Test email should fail with mock server")
+        self.assertIn("Failed to send email", email_result["message"], "Should show email failure message")
+        
+        print("✅ SMTP test email functionality verified (graceful failure)")
+        
+        # Test 7: SMTP Security and Authorization Testing
+        print("\n--- Testing SMTP Security and Authorization ---")
+        
+        # Test with non-admin user (should be denied)
+        regular_user_login = requests.post(f"{BASE_URL}/auth/login", json={
+            "email": "risk.owner@company.com",
+            "password": "secure123"
+        })
+        
+        if regular_user_login.status_code == 200:
+            regular_token = regular_user_login.json()["access_token"]
+            regular_headers = {"Authorization": f"Bearer {regular_token}"}
+            
+            # Test all SMTP endpoints with regular user (should all fail with 403)
+            endpoints_to_test = [
+                ("GET", f"{BASE_URL}/smtp/config"),
+                ("PUT", f"{BASE_URL}/smtp/config"),
+                ("POST", f"{BASE_URL}/smtp/test-connection"),
+                ("POST", f"{BASE_URL}/smtp/test-email"),
+                ("GET", f"{BASE_URL}/smtp/status")
+            ]
+            
+            for method, endpoint in endpoints_to_test:
+                if method == "GET":
+                    response = requests.get(endpoint, headers=regular_headers)
+                elif method == "PUT":
+                    response = requests.put(endpoint, json={"enabled": False}, headers=regular_headers)
+                elif method == "POST":
+                    if "test-email" in endpoint:
+                        response = requests.post(endpoint, json=test_email_request, headers=regular_headers)
+                    else:
+                        response = requests.post(endpoint, headers=regular_headers)
+                
+                self.assertEqual(response.status_code, 403, f"Non-admin user should be denied access to {endpoint}")
+            
+            print("✅ SMTP endpoints properly secured (admin-only access)")
+        else:
+            print("⚠️ Regular user not available for authorization testing")
+        
+        # Test 8: SMTP Configuration Validation Testing
+        print("\n--- Testing SMTP Configuration Validation ---")
+        
+        # Test partial configuration update
+        partial_update = {
+            "port": 465,
+            "use_ssl": True,
+            "use_tls": False
+        }
+        
+        response = requests.put(f"{BASE_URL}/smtp/config", json=partial_update, headers=admin_headers)
+        self.assertEqual(response.status_code, 200, f"Partial SMTP config update failed: {response.text}")
+        
+        # Verify partial update worked
+        response = requests.get(f"{BASE_URL}/smtp/config", headers=admin_headers)
+        updated_config = response.json()
+        self.assertEqual(updated_config["port"], 465, "Partial update port not applied")
+        self.assertEqual(updated_config["use_ssl"], True, "Partial update use_ssl not applied")
+        self.assertEqual(updated_config["use_tls"], False, "Partial update use_tls not applied")
+        
+        # Test empty update (should fail)
+        response = requests.put(f"{BASE_URL}/smtp/config", json={}, headers=admin_headers)
+        self.assertEqual(response.status_code, 400, "Empty update should be rejected")
+        
+        print("✅ SMTP configuration validation verified")
+        
+        # Test 9: SMTP Service Class Methods Testing
+        print("\n--- Testing SMTP Service Integration ---")
+        
+        # Test different port configurations
+        port_configs = [
+            {"port": 587, "use_tls": True, "use_ssl": False, "description": "TLS configuration"},
+            {"port": 465, "use_tls": False, "use_ssl": True, "description": "SSL configuration"},
+            {"port": 25, "use_tls": False, "use_ssl": False, "description": "Plain configuration"}
+        ]
+        
+        for config in port_configs:
+            response = requests.put(f"{BASE_URL}/smtp/config", json=config, headers=admin_headers)
+            self.assertEqual(response.status_code, 200, f"Failed to update {config['description']}")
+            
+            # Test connection with this configuration
+            response = requests.post(f"{BASE_URL}/smtp/test-connection", headers=admin_headers)
+            self.assertEqual(response.status_code, 200, f"Connection test failed for {config['description']}")
+            
+            result = response.json()
+            self.assertEqual(result["success"], False, f"Connection should fail for {config['description']} (no real server)")
+        
+        print("✅ SMTP service integration with different configurations verified")
+        
+        # Test 10: SMTP Error Handling and Edge Cases
+        print("\n--- Testing SMTP Error Handling ---")
+        
+        # Test with invalid email format in test email
+        invalid_email_request = {
+            "recipient_email": "invalid-email-format",
+            "subject": "Test",
+            "message": "Test message"
+        }
+        
+        response = requests.post(f"{BASE_URL}/smtp/test-email", json=invalid_email_request, headers=admin_headers)
+        self.assertEqual(response.status_code, 422, "Invalid email format should be rejected")
+        
+        # Test with disabled SMTP
+        disable_config = {"enabled": False}
+        response = requests.put(f"{BASE_URL}/smtp/config", json=disable_config, headers=admin_headers)
+        self.assertEqual(response.status_code, 200, "SMTP disable should succeed")
+        
+        # Test connection when disabled
+        response = requests.post(f"{BASE_URL}/smtp/test-connection", headers=admin_headers)
+        self.assertEqual(response.status_code, 200, "Connection test should handle disabled SMTP")
+        
+        result = response.json()
+        self.assertEqual(result["success"], False, "Connection should fail when SMTP disabled")
+        self.assertIn("SMTP is disabled", result["message"], "Should indicate SMTP is disabled")
+        
+        # Test email sending when disabled
+        response = requests.post(f"{BASE_URL}/smtp/test-email", json=test_email_request, headers=admin_headers)
+        result = response.json()
+        self.assertEqual(result["success"], False, "Email should fail when SMTP disabled")
+        self.assertIn("SMTP is disabled", result["message"], "Should indicate SMTP is disabled")
+        
+        print("✅ SMTP error handling and edge cases verified")
+        
+        # Test 11: SMTP Configuration Reset and Cleanup
+        print("\n--- Testing SMTP Configuration Management ---")
+        
+        # Reset to initial configuration
+        reset_config = {
+            "enabled": False,
+            "server": "",
+            "port": 587,
+            "username": "",
+            "password": "",
+            "from_email": "",
+            "from_name": "ERM System",
+            "use_tls": True,
+            "use_ssl": False,
+            "timeout": 30
+        }
+        
+        response = requests.put(f"{BASE_URL}/smtp/config", json=reset_config, headers=admin_headers)
+        self.assertEqual(response.status_code, 200, "SMTP config reset should succeed")
+        
+        # Verify reset
+        response = requests.get(f"{BASE_URL}/smtp/config", headers=admin_headers)
+        final_config = response.json()
+        self.assertEqual(final_config["enabled"], False, "SMTP should be disabled after reset")
+        self.assertEqual(final_config["server"], "", "SMTP server should be empty after reset")
+        
+        # Verify status reflects reset
+        response = requests.get(f"{BASE_URL}/smtp/status", headers=admin_headers)
+        status = response.json()
+        self.assertEqual(status["enabled"], False, "Status should show SMTP disabled")
+        self.assertEqual(status["configured"], False, "Status should show SMTP not configured")
+        
+        print("✅ SMTP configuration management verified")
+        
+        print("\n=== Enterprise SMTP Configuration System Testing Complete ===")
+        print("✅ All SMTP functionality tests passed successfully!")
+        print("✅ SMTP Configuration Models: Working")
+        print("✅ SMTP Service Class: Working") 
+        print("✅ SMTP API Endpoints: Working")
+        print("✅ SMTP Connection Testing: Working")
+        print("✅ SMTP Email Functionality: Working")
+        print("✅ SMTP Security & Authorization: Working")
+        print("✅ SMTP Configuration Persistence: Working")
+        print("✅ SMTP Status Management: Working")
+        print("✅ SMTP Error Handling: Working")
+        print("✅ SMTP Configuration Management: Working")
+
 if __name__ == "__main__":
     # Run tests in order
     unittest.main(verbosity=2)
