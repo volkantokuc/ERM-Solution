@@ -871,6 +871,319 @@ class SMTPService:
 # Initialize SMTP service
 smtp_service = SMTPService()
 
+# SSL Certificate Service Class
+class SSLCertificateService:
+    def __init__(self):
+        self.nginx_config_path = "/etc/nginx/sites-available/ermsystem"
+        self.cert_storage_path = "/app/ssl_certificates/"
+        
+    async def parse_certificate(self, file_content: str, cert_type: str, password: str = None) -> dict:
+        """Parse certificate file and extract information"""
+        try:
+            file_data = base64.b64decode(file_content)
+            
+            if cert_type.lower() == "pfx":
+                # Parse PFX file
+                password_bytes = password.encode() if password else None
+                private_key, certificate, additional_certificates = pkcs12.load_key_and_certificates(
+                    file_data, password_bytes
+                )
+                
+                cert_pem = certificate.public_bytes(serialization.Encoding.PEM)
+                key_pem = private_key.private_bytes(
+                    encoding=serialization.Encoding.PEM,
+                    format=serialization.PrivateFormat.PKCS8,
+                    encryption_algorithm=serialization.NoEncryption()
+                ) if private_key else None
+                
+            elif cert_type.lower() == "cer":
+                # Parse CER file
+                certificate = x509.load_pem_x509_certificate(file_data)
+                cert_pem = file_data
+                key_pem = None
+                
+            else:
+                return {"success": False, "message": "Unsupported certificate format"}
+            
+            # Extract certificate information
+            subject = certificate.subject.rfc4514_string()
+            issuer = certificate.issuer.rfc4514_string()
+            valid_from = certificate.not_valid_before
+            valid_until = certificate.not_valid_after
+            
+            # Extract domain names from certificate
+            domains = []
+            try:
+                # Get Subject Alternative Names
+                san_extension = certificate.extensions.get_extension_for_oid(x509.oid.ExtensionOID.SUBJECT_ALTERNATIVE_NAME)
+                domains = [name.value for name in san_extension.value]
+            except x509.ExtensionNotFound:
+                # Fallback to CN from subject
+                for attribute in certificate.subject:
+                    if attribute.oid == x509.NameOID.COMMON_NAME:
+                        domains.append(attribute.value)
+            
+            return {
+                "success": True,
+                "certificate_pem": base64.b64encode(cert_pem).decode(),
+                "private_key_pem": base64.b64encode(key_pem).decode() if key_pem else None,
+                "subject": subject,
+                "issuer": issuer,
+                "valid_from": valid_from,
+                "valid_until": valid_until,
+                "domains": domains,
+                "password_protected": password is not None
+            }
+            
+        except Exception as e:
+            logging.error(f"Certificate parsing failed: {str(e)}")
+            return {"success": False, "message": f"Failed to parse certificate: {str(e)}"}
+    
+    async def upload_certificate(self, upload_data: dict, user_id: str) -> dict:
+        """Upload and store SSL certificate"""
+        try:
+            # Parse the certificate first
+            parse_result = await self.parse_certificate(
+                upload_data["certificate_file"],
+                upload_data["certificate_type"],
+                upload_data.get("password")
+            )
+            
+            if not parse_result["success"]:
+                return parse_result
+            
+            # Create certificate record
+            certificate_data = {
+                "id": str(uuid.uuid4()),
+                "name": upload_data["name"],
+                "certificate_type": upload_data["certificate_type"],
+                "certificate_data": parse_result["certificate_pem"],
+                "private_key_data": parse_result["private_key_pem"],
+                "password_protected": parse_result["password_protected"],
+                "domains": parse_result["domains"],
+                "issuer": parse_result["issuer"],
+                "subject": parse_result["subject"],
+                "valid_from": parse_result["valid_from"],
+                "valid_until": parse_result["valid_until"],
+                "is_active": False,
+                "uploaded_at": datetime.utcnow(),
+                "uploaded_by": user_id
+            }
+            
+            # Store in database
+            await db.ssl_certificates.insert_one(certificate_data)
+            
+            return {
+                "success": True,
+                "message": "Certificate uploaded successfully",
+                "certificate": certificate_data
+            }
+            
+        except Exception as e:
+            logging.error(f"Certificate upload failed: {str(e)}")
+            return {"success": False, "message": f"Upload failed: {str(e)}"}
+    
+    async def get_certificates(self) -> dict:
+        """Get all uploaded certificates"""
+        try:
+            certificates = await db.ssl_certificates.find({}).sort("uploaded_at", -1).to_list(100)
+            
+            # Calculate days until expiry for each certificate
+            for cert in certificates:
+                if cert.get("valid_until"):
+                    days_until_expiry = (cert["valid_until"] - datetime.utcnow()).days
+                    cert["days_until_expiry"] = days_until_expiry
+                    cert["is_expired"] = days_until_expiry < 0
+                    cert["expires_soon"] = 0 <= days_until_expiry <= 30
+            
+            return {"success": True, "certificates": certificates}
+            
+        except Exception as e:
+            logging.error(f"Failed to retrieve certificates: {str(e)}")
+            return {"success": False, "message": f"Failed to retrieve certificates: {str(e)}"}
+    
+    async def activate_certificate(self, certificate_id: str) -> dict:
+        """Activate a certificate and generate nginx configuration"""
+        try:
+            # Get certificate
+            certificate = await db.ssl_certificates.find_one({"id": certificate_id})
+            if not certificate:
+                return {"success": False, "message": "Certificate not found"}
+            
+            # Deactivate all other certificates
+            await db.ssl_certificates.update_many({}, {"$set": {"is_active": False}})
+            
+            # Activate selected certificate
+            await db.ssl_certificates.update_one(
+                {"id": certificate_id},
+                {"$set": {"is_active": True}}
+            )
+            
+            # Generate nginx configuration
+            nginx_config = await self.generate_nginx_config(certificate)
+            
+            return {
+                "success": True,
+                "message": "Certificate activated successfully",
+                "nginx_config": nginx_config
+            }
+            
+        except Exception as e:
+            logging.error(f"Certificate activation failed: {str(e)}")
+            return {"success": False, "message": f"Activation failed: {str(e)}"}
+    
+    async def generate_nginx_config(self, certificate: dict) -> str:
+        """Generate nginx configuration for SSL certificate"""
+        try:
+            domains = " ".join(certificate["domains"]) if certificate["domains"] else "localhost"
+            
+            nginx_config = f"""
+# ERM System SSL Configuration - Generated on {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')}
+# Certificate: {certificate["name"]}
+# Valid until: {certificate["valid_until"].strftime('%Y-%m-%d')}
+
+# HTTP to HTTPS redirect
+server {{
+    listen 80;
+    server_name {domains};
+    return 301 https://$server_name$request_uri;
+}}
+
+# HTTPS server configuration
+server {{
+    listen 443 ssl http2;
+    server_name {domains};
+    
+    # SSL Certificate configuration
+    ssl_certificate /app/ssl_certificates/{certificate["id"]}.crt;
+    ssl_certificate_key /app/ssl_certificates/{certificate["id"]}.key;
+    
+    # SSL Security settings
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384;
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
+    
+    # Security headers
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    
+    # Proxy to FastAPI backend
+    location /api/ {{
+        proxy_pass http://backend:8001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+    }}
+    
+    # Serve React frontend
+    location / {{
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }}
+}}
+"""
+            return nginx_config
+            
+        except Exception as e:
+            logging.error(f"Nginx config generation failed: {str(e)}")
+            return ""
+    
+    async def deploy_certificate(self, certificate_id: str) -> dict:
+        """Deploy certificate files and restart nginx"""
+        try:
+            # Get certificate
+            certificate = await db.ssl_certificates.find_one({"id": certificate_id})
+            if not certificate:
+                return {"success": False, "message": "Certificate not found"}
+            
+            # Ensure certificate storage directory exists
+            os.makedirs(self.cert_storage_path, exist_ok=True)
+            
+            # Write certificate files
+            cert_path = f"{self.cert_storage_path}{certificate_id}.crt"
+            key_path = f"{self.cert_storage_path}{certificate_id}.key"
+            
+            # Write certificate
+            cert_data = base64.b64decode(certificate["certificate_data"])
+            with open(cert_path, 'wb') as f:
+                f.write(cert_data)
+            
+            # Write private key if available
+            if certificate.get("private_key_data"):
+                key_data = base64.b64decode(certificate["private_key_data"])
+                with open(key_path, 'wb') as f:
+                    f.write(key_data)
+                
+                # Set appropriate permissions
+                os.chmod(key_path, 0o600)
+                os.chmod(cert_path, 0o644)
+            
+            # Generate and write nginx configuration
+            nginx_config = await self.generate_nginx_config(certificate)
+            with open(self.nginx_config_path, 'w') as f:
+                f.write(nginx_config)
+            
+            # Update deployment status
+            await db.ssl_certificates.update_one(
+                {"id": certificate_id},
+                {"$set": {"last_deployed": datetime.utcnow()}}
+            )
+            
+            return {
+                "success": True,
+                "message": "Certificate deployed successfully. Please restart nginx to apply changes.",
+                "nginx_config_path": self.nginx_config_path,
+                "certificate_path": cert_path,
+                "key_path": key_path if certificate.get("private_key_data") else None
+            }
+            
+        except Exception as e:
+            logging.error(f"Certificate deployment failed: {str(e)}")
+            return {"success": False, "message": f"Deployment failed: {str(e)}"}
+    
+    async def delete_certificate(self, certificate_id: str) -> dict:
+        """Delete SSL certificate"""
+        try:
+            certificate = await db.ssl_certificates.find_one({"id": certificate_id})
+            if not certificate:
+                return {"success": False, "message": "Certificate not found"}
+            
+            if certificate.get("is_active"):
+                return {"success": False, "message": "Cannot delete active certificate. Please activate another certificate first."}
+            
+            # Delete from database
+            await db.ssl_certificates.delete_one({"id": certificate_id})
+            
+            # Clean up certificate files
+            cert_path = f"{self.cert_storage_path}{certificate_id}.crt"
+            key_path = f"{self.cert_storage_path}{certificate_id}.key"
+            
+            for file_path in [cert_path, key_path]:
+                try:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
+                except Exception as e:
+                    logging.warning(f"Failed to delete file {file_path}: {str(e)}")
+            
+            return {"success": True, "message": "Certificate deleted successfully"}
+            
+        except Exception as e:
+            logging.error(f"Certificate deletion failed: {str(e)}")
+            return {"success": False, "message": f"Deletion failed: {str(e)}"}
+
+# Initialize SSL Certificate service
+ssl_service = SSLCertificateService()
+
 # Models
 class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
