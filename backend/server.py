@@ -923,6 +923,38 @@ class ADGroupImportRequest(BaseModel):
 class ADUserImportRequest(BaseModel):
     users: List[dict]  # List of users with role assignments
 
+# SMTP Configuration Models
+class SMTPConfig(BaseModel):
+    enabled: bool = False
+    server: str = ""
+    port: int = 587
+    username: str = ""
+    password: str = ""
+    from_email: str = ""
+    from_name: str = ""
+    use_tls: bool = True
+    use_ssl: bool = False
+    timeout: int = 30
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class SMTPConfigUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    server: Optional[str] = None
+    port: Optional[int] = Field(default=None, ge=1, le=65535)
+    username: Optional[str] = None
+    password: Optional[str] = None
+    from_email: Optional[EmailStr] = None
+    from_name: Optional[str] = None
+    use_tls: Optional[bool] = None
+    use_ssl: Optional[bool] = None
+    timeout: Optional[int] = Field(default=None, ge=5, le=120)
+
+class SMTPTestRequest(BaseModel):
+    recipient_email: EmailStr
+    subject: Optional[str] = "SMTP Test Email"
+    message: Optional[str] = "This is a test email from your ERM system SMTP configuration."
+
 # Helper functions
 def calculate_risk_score(likelihood: float, impact: float, impact_unit: str = "score") -> float:
     """Calculate risk score as impact * (likelihood/100) - likelihood as percentage converted to decimal"""
