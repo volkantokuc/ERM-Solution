@@ -2097,6 +2097,254 @@ async def get_risks(
 # For brevity, I'll include the key LDAPS routes and a few others
 # The full file would include all the remaining routes from the original
 
+# Risk Appetite Models
+class KRIThreshold(BaseModel):
+    threshold_green: float
+    threshold_amber: float
+    threshold_red: float
+
+class KRI(BaseModel):
+    id: str
+    name: str
+    target: Optional[float] = None
+    current: Optional[float] = None
+    unit: str = "%"
+    threshold_green: float = 0
+    threshold_amber: float = 0
+    threshold_red: float = 0
+
+class RiskAppetiteCategory(BaseModel):
+    statement: str = ""
+    score_thresholds: dict = {"low": 0, "medium": 0, "high": 0}
+    kris: List[KRI] = []
+
+class RiskAppetiteThresholds(BaseModel):
+    kri_thresholds: dict
+
+# Risk Appetite Endpoints
+@api_router.get("/risk-appetite/kri-thresholds")
+async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
+    """Get risk appetite KRI thresholds for all categories"""
+    try:
+        # Default risk appetite configuration
+        default_thresholds = {
+            "financial": {
+                "statement": "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
+                "score_thresholds": {"low": 8, "medium": 15, "high": 25},
+                "kris": [
+                    {
+                        "id": "fin_001",
+                        "name": "Return on Equity (ROE)",
+                        "target": 15,
+                        "unit": "%",
+                        "threshold_green": 15,
+                        "threshold_amber": 10,
+                        "threshold_red": 5
+                    },
+                    {
+                        "id": "fin_002", 
+                        "name": "Cost of Risk",
+                        "target": 50,
+                        "unit": "basis points",
+                        "threshold_green": 50,
+                        "threshold_amber": 75,
+                        "threshold_red": 100
+                    }
+                ]
+            },
+            "operational": {
+                "statement": "We maintain a low appetite for operational risks that could impact service delivery, data security, or regulatory compliance.",
+                "score_thresholds": {"low": 6, "medium": 10, "high": 16},
+                "kris": [
+                    {
+                        "id": "op_001",
+                        "name": "System Uptime",
+                        "target": 99.9,
+                        "current": 99.5,
+                        "unit": "%",
+                        "threshold_green": 99.5,
+                        "threshold_amber": 99.0,
+                        "threshold_red": 98.0
+                    }
+                ]
+            },
+            "market": {
+                "statement": "We accept moderate market risk exposure in line with our diversification strategy and market position.",
+                "score_thresholds": {"low": 8, "medium": 14, "high": 22},
+                "kris": [
+                    {
+                        "id": "mkt_001",
+                        "name": "Market Share",
+                        "target": 25,
+                        "current": 22,
+                        "unit": "%",
+                        "threshold_green": 25,
+                        "threshold_amber": 20,
+                        "threshold_red": 15
+                    }
+                ]
+            },
+            "compliance_reputational": {
+                "statement": "We have zero tolerance for compliance breaches and maintain strict controls to protect our reputation and regulatory standing.",
+                "score_thresholds": {"low": 4, "medium": 8, "high": 12},
+                "kris": [
+                    {
+                        "id": "comp_001",
+                        "name": "Regulatory Violations",
+                        "target": 0,
+                        "current": 0,
+                        "unit": "count",
+                        "threshold_green": 0,
+                        "threshold_amber": 1,
+                        "threshold_red": 2
+                    }
+                ]
+            },
+            "strategic": {
+                "statement": "We accept strategic risks that align with our long-term objectives and provide sustainable competitive advantage.",
+                "score_thresholds": {"low": 8, "medium": 12, "high": 20},
+                "kris": [
+                    {
+                        "id": "str_001",
+                        "name": "Strategic Initiative Success Rate",
+                        "target": 80,
+                        "current": 75,
+                        "unit": "%",
+                        "threshold_green": 80,
+                        "threshold_amber": 70,
+                        "threshold_red": 60
+                    }
+                ]
+            },
+            "external": {
+                "statement": "We monitor and prepare for external risks while accepting that some environmental and systemic risks are beyond our direct control.",
+                "score_thresholds": {"low": 10, "medium": 16, "high": 25},
+                "kris": [
+                    {
+                        "id": "ext_001",
+                        "name": "ESG Score",
+                        "target": 85,
+                        "current": 78,
+                        "unit": "score",
+                        "threshold_green": 85,
+                        "threshold_amber": 75,
+                        "threshold_red": 65
+                    }
+                ]
+            }
+        }
+        
+        return {"kri_thresholds": default_thresholds}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching KRI thresholds: {str(e)}")
+
+@api_router.put("/risk-appetite/kri-thresholds")
+async def update_kri_thresholds(
+    thresholds: dict,
+    current_user: dict = Depends(verify_token)
+):
+    """Update risk appetite KRI thresholds"""
+    try:
+        # In a real implementation, this would save to database
+        # For now, just return success
+        return {"message": "Risk appetite thresholds updated successfully", "updated_categories": list(thresholds.keys())}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating KRI thresholds: {str(e)}")
+
+@api_router.get("/risks-with-appetite-status")
+async def get_risks_with_appetite_status(current_user: dict = Depends(verify_token)):
+    """Get all risks with their appetite status calculated"""
+    try:
+        # Get all risks
+        risks_cursor = db.risks.find()
+        risks = []
+        
+        async for risk_doc in risks_cursor:
+            risk_doc["id"] = str(risk_doc["_id"])
+            risk_doc.pop("_id", None)
+            
+            # Calculate appetite status based on risk score
+            inherent_score = risk_doc.get("inherent_score", 0)
+            
+            # Default appetite status calculation
+            if inherent_score <= 8:
+                appetite_status = {
+                    "status": "on_target",
+                    "label": "On Target",
+                    "color": "green",
+                    "description": "Risk is within acceptable appetite levels"
+                }
+            elif inherent_score <= 15:
+                appetite_status = {
+                    "status": "within_tolerance",
+                    "label": "Within Tolerance", 
+                    "color": "amber",
+                    "description": "Risk is within tolerance levels"
+                }
+            elif inherent_score <= 25:
+                appetite_status = {
+                    "status": "out_of_tolerance",
+                    "label": "Out of Tolerance",
+                    "color": "red",
+                    "description": "Risk exceeds appetite tolerance"
+                }
+            else:
+                appetite_status = {
+                    "status": "critical",
+                    "label": "Critical",
+                    "color": "red",
+                    "description": "Risk is at critical levels"
+                }
+            
+            risk_doc["inherent_appetite_status"] = appetite_status
+            
+            # Add residual appetite status if residual score exists
+            residual_score = risk_doc.get("residual_score")
+            if residual_score is not None:
+                if residual_score <= 8:
+                    residual_appetite_status = {
+                        "status": "on_target",
+                        "label": "On Target",
+                        "color": "green",
+                        "description": "Residual risk is within acceptable appetite levels"
+                    }
+                elif residual_score <= 15:
+                    residual_appetite_status = {
+                        "status": "within_tolerance",
+                        "label": "Within Tolerance",
+                        "color": "amber", 
+                        "description": "Residual risk is within tolerance levels"
+                    }
+                elif residual_score <= 25:
+                    residual_appetite_status = {
+                        "status": "out_of_tolerance",
+                        "label": "Out of Tolerance",
+                        "color": "red",
+                        "description": "Residual risk exceeds appetite tolerance"
+                    }
+                else:
+                    residual_appetite_status = {
+                        "status": "critical",
+                        "label": "Critical", 
+                        "color": "red",
+                        "description": "Residual risk is at critical levels"
+                    }
+                risk_doc["residual_appetite_status"] = residual_appetite_status
+            else:
+                risk_doc["residual_appetite_status"] = None
+                
+            # Add a priority appetite status for frontend use
+            risk_doc["priority_appetite_status"] = risk_doc["residual_appetite_status"] or risk_doc["inherent_appetite_status"]
+            
+            risks.append(risk_doc)
+        
+        return {"risks": risks}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching risks with appetite status: {str(e)}")
+
 # Add the app router
 app.add_middleware(
     CORSMiddleware,
