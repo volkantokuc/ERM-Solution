@@ -624,9 +624,7 @@ frontend:
         comment: "Successfully tested the Risk Appetite Status functionality. Verified that the /api/risk-appetite/kri-thresholds endpoint returns proper KRI thresholds for all risk categories (financial, operational, market, compliance_reputational, strategic, external) with score_thresholds and KRI definitions. Each KRI has threshold_green, threshold_amber, and threshold_red values. Also tested the /api/risks-with-appetite-status endpoint and verified that it correctly calculates appetite status for risks with different scores across various categories. Confirmed that each risk returns inherent_appetite_status with status, label, color, and description fields. Verified that residual_appetite_status is included when residual scores exist and is null otherwise. Tested boundary values for appetite status calculation and confirmed that status values are correctly assigned as 'on_target', 'within_tolerance', 'out_of_tolerance', or 'critical' with appropriate color values ('green', 'amber', 'red'). All tests passed successfully."
 
 test_plan:
-  current_focus:
-    - "LDAPS Authentication Configuration Interface"
-    - "LDAPS Configuration Interface"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
