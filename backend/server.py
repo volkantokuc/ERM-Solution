@@ -500,6 +500,41 @@ class EmailTestRequest(BaseModel):
     recipient_email: EmailStr
     notification_type: NotificationType = NotificationType.RISK_CREATED
 
+# LDAPS Configuration Models
+class LDAPSConfig(BaseModel):
+    enabled: bool = False
+    server: str = ""
+    port: int = 636
+    domain: str = ""
+    service_account: str = ""
+    service_password: str = ""
+    base_dn: str = ""
+    user_dn: str = ""
+    use_ssl: bool = True
+    validate_certificate: bool = False
+    connection_timeout: int = 10
+    search_timeout: int = 30
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class LDAPSConfigUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    server: Optional[str] = None
+    port: Optional[int] = Field(default=None, ge=1, le=65535)
+    domain: Optional[str] = None
+    service_account: Optional[str] = None
+    service_password: Optional[str] = None
+    base_dn: Optional[str] = None
+    user_dn: Optional[str] = None
+    use_ssl: Optional[bool] = None
+    validate_certificate: Optional[bool] = None
+    connection_timeout: Optional[int] = Field(default=None, ge=5, le=60)
+    search_timeout: Optional[int] = Field(default=None, ge=10, le=120)
+
+class LDAPSTestRequest(BaseModel):
+    username: str
+    password: str
+
 # Helper functions
 def calculate_risk_score(likelihood: float, impact: float, impact_unit: str = "score") -> float:
     """Calculate risk score as impact * (likelihood/100) - likelihood as percentage converted to decimal"""
