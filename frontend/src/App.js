@@ -3245,7 +3245,6 @@ const SettingsPage = () => {
 
         <div className="space-y-8">
           <NotificationSettings />
-          <AzureADUsers />
           <LDAPSSettings />
         </div>
       </div>
