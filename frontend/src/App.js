@@ -822,20 +822,18 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     
     try {
       const riskData = {
-        ...formData,
-        owner_id: user.id,
-        owner_name: user.full_name,
+        title: formData.title,
+        description: formData.description,
+        category: formData.category,
         likelihood: parseFloat(formData.likelihood),
         impact: parseFloat(formData.impact),
+        impact_unit: formData.impact_unit,
         residual_likelihood: formData.residual_likelihood ? parseFloat(formData.residual_likelihood) : null,
         residual_impact: formData.residual_impact ? parseFloat(formData.residual_impact) : null,
+        status: formData.status,
+        owner_email: formData.owner_email,
         tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : [],
-        // Handle new enhanced fields
-        strategic_goals: formData.strategic_goals || null,
-        control_description: formData.control_description || null,
-        opportunity_description: formData.opportunity_description || null,
-        opportunity_impact: formData.opportunity_impact ? parseFloat(formData.opportunity_impact) : null,
-        opportunity_likelihood: formData.opportunity_likelihood ? parseFloat(formData.opportunity_likelihood) : null
+        related_department: formData.related_department || null
       };
 
       await onSave(riskData);
