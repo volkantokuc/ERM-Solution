@@ -497,6 +497,222 @@ class LDAPSService:
             logging.error(f"LDAPS user search failed: {str(e)}")
             return {"success": False, "message": f"User search failed: {str(e)}"}
 
+    async def search_groups(self, search_term: str = "", limit: int = 50) -> dict:
+        """Search for groups in LDAPS directory"""
+        try:
+            config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "LDAPS authentication is disabled"}
+            
+            # Setup TLS and server connection
+            tls_config = Tls(
+                validate=ssl.CERT_REQUIRED if config.get("validate_certificate") else ssl.CERT_NONE,
+                version=ssl.PROTOCOL_TLSv1_2
+            )
+            
+            server_url = f"ldaps://{config['server']}:{config.get('port', 636)}"
+            server = Server(server_url, use_ssl=True, tls=tls_config, get_info=ALL)
+            
+            # Connect with service account
+            service_dn = f"{config['service_account']}@{config['domain']}"
+            conn = Connection(server, user=service_dn, password=config["service_password"], authentication=SIMPLE)
+            
+            if conn.bind():
+                search_base = config.get("groups_dn") or config["base_dn"]
+                
+                if search_term:
+                    search_filter = f"(&(objectClass=group)(|(name=*{search_term}*)(cn=*{search_term}*)))"
+                else:
+                    search_filter = "(objectClass=group)"
+                
+                conn.search(
+                    search_base=search_base,
+                    search_filter=search_filter,
+                    attributes=['name', 'cn', 'description', 'member'],
+                    size_limit=limit,
+                    timeout=config.get("search_timeout", 30)
+                )
+                
+                groups = []
+                for entry in conn.entries:
+                    member_count = len(entry.member) if hasattr(entry, 'member') and entry.member else 0
+                    groups.append({
+                        "name": str(entry.name) if hasattr(entry, 'name') and entry.name else str(entry.cn),
+                        "cn": str(entry.cn) if hasattr(entry, 'cn') and entry.cn else "",
+                        "description": str(entry.description) if hasattr(entry, 'description') and entry.description else "",
+                        "member_count": member_count
+                    })
+                
+                conn.unbind()
+                return {"success": True, "groups": groups, "count": len(groups)}
+            else:
+                return {"success": False, "message": "Failed to connect with service account"}
+                
+        except Exception as e:
+            logging.error(f"LDAPS group search failed: {str(e)}")
+            return {"success": False, "message": f"Group search failed: {str(e)}"}
+    
+    async def get_group_members(self, group_name: str) -> dict:
+        """Get members of a specific AD group"""
+        try:
+            config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "LDAPS authentication is disabled"}
+            
+            # Setup TLS and server connection
+            tls_config = Tls(
+                validate=ssl.CERT_REQUIRED if config.get("validate_certificate") else ssl.CERT_NONE,
+                version=ssl.PROTOCOL_TLSv1_2
+            )
+            
+            server_url = f"ldaps://{config['server']}:{config.get('port', 636)}"
+            server = Server(server_url, use_ssl=True, tls=tls_config, get_info=ALL)
+            
+            # Connect with service account
+            service_dn = f"{config['service_account']}@{config['domain']}"
+            conn = Connection(server, user=service_dn, password=config["service_password"], authentication=SIMPLE)
+            
+            if conn.bind():
+                # First find the group
+                search_base = config.get("groups_dn") or config["base_dn"]
+                group_filter = f"(&(objectClass=group)(|(name={group_name})(cn={group_name})))"
+                
+                conn.search(
+                    search_base=search_base,
+                    search_filter=group_filter,
+                    attributes=['member'],
+                    timeout=config.get("search_timeout", 30)
+                )
+                
+                if not conn.entries:
+                    return {"success": False, "message": f"Group '{group_name}' not found"}
+                
+                group_entry = conn.entries[0]
+                members = []
+                
+                if hasattr(group_entry, 'member') and group_entry.member:
+                    # Get user details for each member
+                    user_search_base = config.get("user_dn") or config["base_dn"]
+                    
+                    for member_dn in group_entry.member:
+                        # Extract username from DN
+                        member_filter = f"(distinguishedName={member_dn})"
+                        
+                        conn.search(
+                            search_base=user_search_base,
+                            search_filter=member_filter,
+                            attributes=['sAMAccountName', 'displayName', 'mail', 'department', 'title', 'userAccountControl'],
+                            timeout=config.get("search_timeout", 30)
+                        )
+                        
+                        if conn.entries:
+                            user_entry = conn.entries[0]
+                            # Check if account is enabled (userAccountControl & 2 == 0 means enabled)
+                            is_enabled = True
+                            if hasattr(user_entry, 'userAccountControl') and user_entry.userAccountControl:
+                                uac = int(user_entry.userAccountControl[0])
+                                is_enabled = (uac & 2) == 0
+                            
+                            if is_enabled:  # Only include enabled accounts
+                                members.append({
+                                    "username": str(user_entry.sAMAccountName) if hasattr(user_entry, 'sAMAccountName') and user_entry.sAMAccountName else "",
+                                    "email": str(user_entry.mail) if hasattr(user_entry, 'mail') and user_entry.mail else "",
+                                    "full_name": str(user_entry.displayName) if hasattr(user_entry, 'displayName') and user_entry.displayName else "",
+                                    "department": str(user_entry.department) if hasattr(user_entry, 'department') and user_entry.department else "",
+                                    "title": str(user_entry.title) if hasattr(user_entry, 'title') and user_entry.title else "",
+                                    "dn": str(member_dn)
+                                })
+                
+                conn.unbind()
+                return {"success": True, "members": members, "count": len(members), "group_name": group_name}
+            else:
+                return {"success": False, "message": "Failed to connect with service account"}
+                
+        except Exception as e:
+            logging.error(f"LDAPS group member search failed: {str(e)}")
+            return {"success": False, "message": f"Group member search failed: {str(e)}"}
+    
+    async def import_users_from_group(self, group_name: str, role_assignment: str) -> dict:
+        """Import users from AD group and assign them roles"""
+        try:
+            # Get group members
+            members_result = await self.get_group_members(group_name)
+            
+            if not members_result["success"]:
+                return members_result
+            
+            imported_users = []
+            updated_users = []
+            errors = []
+            
+            for member in members_result["members"]:
+                try:
+                    # Check if user already exists
+                    existing_user = await db.users.find_one({"email": member["email"]}) if member["email"] else None
+                    
+                    if not existing_user and member["username"]:
+                        # Try to find by username if email not available
+                        existing_user = await db.users.find_one({"ldaps_username": member["username"]})
+                    
+                    if existing_user:
+                        # Update existing user
+                        update_data = {
+                            "full_name": member["full_name"] or existing_user.get("full_name", ""),
+                            "role": role_assignment,
+                            "department": member["department"] or existing_user.get("department", ""),
+                            "title": member["title"] or existing_user.get("title", ""),
+                            "ldaps_username": member["username"],
+                            "ad_group": group_name,
+                            "is_active": True,
+                            "updated_at": datetime.utcnow()
+                        }
+                        
+                        await db.users.update_one({"id": existing_user["id"]}, {"$set": update_data})
+                        updated_users.append({**member, "role": role_assignment, "action": "updated"})
+                        
+                    else:
+                        # Create new user
+                        if not member["email"] and not member["username"]:
+                            errors.append(f"Skipped user - no email or username available")
+                            continue
+                            
+                        new_user = {
+                            "id": str(uuid.uuid4()),
+                            "email": member["email"] or f"{member['username']}@{(await self.get_config())['domain']}",
+                            "full_name": member["full_name"] or member["username"],
+                            "role": role_assignment,
+                            "department": member["department"],
+                            "title": member["title"],
+                            "ldaps_username": member["username"],
+                            "ad_group": group_name,
+                            "is_active": True,
+                            "imported_from_ad": True,
+                            "created_at": datetime.utcnow(),
+                            "updated_at": datetime.utcnow()
+                        }
+                        
+                        await db.users.insert_one(new_user)
+                        imported_users.append({**member, "role": role_assignment, "action": "imported"})
+                        
+                except Exception as user_error:
+                    errors.append(f"Failed to process user {member.get('username', 'unknown')}: {str(user_error)}")
+            
+            return {
+                "success": True,
+                "imported": len(imported_users),
+                "updated": len(updated_users),
+                "errors": len(errors),
+                "imported_users": imported_users,
+                "updated_users": updated_users,
+                "error_details": errors
+            }
+            
+        except Exception as e:
+            logging.error(f"LDAPS user import failed: {str(e)}")
+            return {"success": False, "message": f"User import failed: {str(e)}"}
+
 # Initialize LDAPS service
 ldaps_service = LDAPSService()
 
