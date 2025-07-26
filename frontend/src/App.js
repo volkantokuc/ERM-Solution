@@ -116,7 +116,7 @@ const PieChart = ({ departments, total }) => {
       pathData,
       department: dept.department,
       score: dept.aggregate_score,
-      percentage: (percentage * 100).toFixed(1)
+      percentage: formatNumber(percentage * 100, { decimals: 1, showDecimals: true })
     };
   }).filter(Boolean);
 
