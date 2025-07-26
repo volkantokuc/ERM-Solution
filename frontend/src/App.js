@@ -176,21 +176,6 @@ const AuthProvider = ({ children }) => {
     }
   };
 
-  const azureLogin = async (azureToken) => {
-    try {
-      const response = await axios.post(`${API}/auth/azure-login`, { azure_token: azureToken });
-      const { access_token, user: userData } = response.data;
-      setToken(access_token);
-      setUser(userData);
-      localStorage.setItem('token', access_token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
-      return true;
-    } catch (error) {
-      console.error('Azure login failed:', error);
-      return false;
-    }
-  };
-
   const register = async (email, password, full_name, role = 'read_only') => {
     try {
       await axios.post(`${API}/auth/register`, { email, password, full_name, role });
@@ -209,7 +194,7 @@ const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, azureLogin, register, logout }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
