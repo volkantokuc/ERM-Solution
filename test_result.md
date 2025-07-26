@@ -625,8 +625,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "KRI Integration Testing in Risk Register"
-    - "KRI Filtering Testing in Heat Map"
+    - "LDAPS Authentication Configuration Interface"
+    - "LDAPS Configuration Interface"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
