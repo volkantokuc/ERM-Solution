@@ -857,33 +857,6 @@ async def get_current_user(current_user: dict = Depends(verify_token)):
         logging.error(f"Error fetching current user: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch user information")
 
-@api_router.post("/auth/azure-login")
-async def azure_login(azure_token: str):
-    """Login with Azure AD token"""
-    try:
-        azure_user = await azure_service.validate_azure_token(azure_token)
-        
-        # Find or create user from Azure data
-        user = await db.users.find_one({"email": azure_user["email"]})
-        if not user:
-            user_data = {
-                "id": str(uuid.uuid4()),
-                "email": azure_user["email"],
-                "full_name": azure_user["name"],
-                "role": azure_user["roles"][0] if azure_user["roles"] else "read_only",
-                "azure_id": azure_user["sub"],
-                "is_active": True,
-                "created_at": datetime.utcnow()
-            }
-            await db.users.insert_one(user_data)
-            user = user_data
-        
-        access_token = create_access_token(data={"sub": user["email"], "user_id": str(user["_id"]), "role": user["role"]})
-        return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
-    
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Azure AD authentication failed: {str(e)}")
-
 # LDAPS Authentication endpoints
 @api_router.post("/auth/ldaps-login")
 async def ldaps_login(login_data: UserLogin):
