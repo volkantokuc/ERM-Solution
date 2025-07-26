@@ -2335,9 +2335,6 @@ const RiskRegister = () => {
     </div>
   );
 };
-    </div>
-  );
-};
 
 // Enhanced Risk Appetite Page with Multi-Enterprise Support
 const RiskAppetite = () => {
