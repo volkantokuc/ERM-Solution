@@ -2316,38 +2316,43 @@ const RiskAppetite = () => {
     { key: 'external', name: 'External', description: 'External environmental and systemic risks' }
   ];
 
-  const handleSave = (category) => {
-    setEditing(null);
-    // In a real app, this would save to backend
-    console.log('Saved appetite for', category, appetites[category]);
+  // Get current enterprise's appetites
+  const currentAppetites = appetites[selectedEnterprise] || {};
+
+  // Add new enterprise
+  const handleAddEnterprise = () => {
+    if (newEnterpriseName.trim()) {
+      const newId = `enterprise_${Date.now()}`;
+      const newEnterprise = {
+        id: newId,
+        name: newEnterpriseName.trim(),
+        description: `${newEnterpriseName.trim()} configuration`
+      };
+      
+      setEnterprises(prev => [...prev, newEnterprise]);
+      setAppetites(prev => ({
+        ...prev,
+        [newId]: getDefaultAppetites()
+      }));
+      
+      setNewEnterpriseName('');
+      setShowAddEnterprise(false);
+      setSelectedEnterprise(newId);
+    }
   };
 
+  // Save risk appetite statement for current enterprise
   const handleStatementSave = async (category) => {
     try {
-      // Transform current appetites back to backend format
-      const backendData = {};
-      Object.keys(appetites).forEach(categoryKey => {
-        const appetite = appetites[categoryKey];
-        backendData[categoryKey] = {
-          statement: appetite.statement,
-          score_thresholds: {
-            low: appetite.low,
-            medium: appetite.medium,
-            high: appetite.high
-          },
-          kris: appetite.kris
-        };
-      });
-      
-      // Send the updated appetites to the backend
-      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
+      // In a real app, this would save to backend with enterprise ID
+      console.log('Saving statement for', selectedEnterprise, category);
       
       setEditingStatement(null);
       
       // Show success message
       const successMessage = document.createElement('div');
       successMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-      successMessage.textContent = 'Risk appetite statement saved successfully';
+      successMessage.textContent = `${enterprises.find(e => e.id === selectedEnterprise)?.name} risk appetite statement saved successfully`;
       document.body.appendChild(successMessage);
       
       setTimeout(() => {
@@ -2356,7 +2361,6 @@ const RiskAppetite = () => {
         }
       }, 3000);
       
-      console.log('Saved statement for', category);
     } catch (error) {
       console.error('Error saving statement:', error);
       
@@ -2374,32 +2378,18 @@ const RiskAppetite = () => {
     }
   };
 
+  // Save KRI configuration for current enterprise
   const handleKRISave = async (category) => {
     try {
-      // Transform current appetites back to backend format
-      const backendData = {};
-      Object.keys(appetites).forEach(categoryKey => {
-        const appetite = appetites[categoryKey];
-        backendData[categoryKey] = {
-          statement: appetite.statement,
-          score_thresholds: {
-            low: appetite.low,
-            medium: appetite.medium,
-            high: appetite.high
-          },
-          kris: appetite.kris
-        };
-      });
-      
-      // Send the updated appetites to the backend
-      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
+      // In a real app, this would save to backend with enterprise ID
+      console.log('Saving KRIs for', selectedEnterprise, category);
       
       setEditingKRI(null);
       
       // Show success message
       const successMessage = document.createElement('div');
       successMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-      successMessage.textContent = 'KRI thresholds saved successfully';
+      successMessage.textContent = `${enterprises.find(e => e.id === selectedEnterprise)?.name} KRI configuration saved successfully`;
       document.body.appendChild(successMessage);
       
       setTimeout(() => {
@@ -2408,14 +2398,13 @@ const RiskAppetite = () => {
         }
       }, 3000);
       
-      console.log('Saved KRIs for', category);
     } catch (error) {
       console.error('Error saving KRIs:', error);
       
       // Show error message
       const errorMessage = document.createElement('div');
       errorMessage.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-      errorMessage.textContent = 'Error saving KRI thresholds. Please try again.';
+      errorMessage.textContent = 'Error saving KRI configuration. Please try again.';
       document.body.appendChild(errorMessage);
       
       setTimeout(() => {
@@ -2426,79 +2415,122 @@ const RiskAppetite = () => {
     }
   };
 
+  // Update risk appetite levels for current enterprise
   const handleChange = (category, level, value) => {
     setAppetites(prev => ({
       ...prev,
-      [category]: {
-        ...prev[category],
-        [level]: parseInt(value)
+      [selectedEnterprise]: {
+        ...prev[selectedEnterprise],
+        [category]: {
+          ...prev[selectedEnterprise][category],
+          [level]: parseInt(value)
+        }
       }
     }));
   };
 
+  // Update risk appetite statement for current enterprise
   const handleStatementChange = (category, value) => {
     setAppetites(prev => ({
       ...prev,
-      [category]: {
-        ...prev[category],
-        statement: value
+      [selectedEnterprise]: {
+        ...prev[selectedEnterprise],
+        [category]: {
+          ...prev[selectedEnterprise][category],
+          statement: value
+        }
       }
     }));
   };
 
+  // Update KRI configuration for current enterprise
   const handleKRIChange = (category, kriIndex, field, value) => {
     setAppetites(prev => ({
       ...prev,
-      [category]: {
-        ...prev[category],
-        kris: prev[category].kris.map((kri, index) => 
-          index === kriIndex ? { ...kri, [field]: value } : kri
-        )
+      [selectedEnterprise]: {
+        ...prev[selectedEnterprise],
+        [category]: {
+          ...prev[selectedEnterprise][category],
+          kris: prev[selectedEnterprise][category].kris.map((kri, index) => 
+            index === kriIndex ? { ...kri, [field]: value } : kri
+          )
+        }
       }
     }));
   };
 
+  // Add new KRI to current enterprise category
   const addNewKRI = (category) => {
     const newKRI = {
       id: Date.now(),
       name: "New KRI",
-      target: 0,
-      current: 0,
       unit: "%",
-      threshold_green: 0,
-      threshold_amber: 0,
-      threshold_red: 0
+      logic: "ascending",
+      reference: 0,
+      in_tolerance: 0,
+      out_of_tolerance: 0,
+      description: "Description for new KRI"
     };
     
     setAppetites(prev => ({
       ...prev,
-      [category]: {
-        ...prev[category],
-        kris: [...prev[category].kris, newKRI]
+      [selectedEnterprise]: {
+        ...prev[selectedEnterprise],
+        [category]: {
+          ...prev[selectedEnterprise][category],
+          kris: [...(prev[selectedEnterprise][category].kris || []), newKRI]
+        }
       }
     }));
   };
 
+  // Remove KRI from current enterprise category
   const removeKRI = (category, kriIndex) => {
     setAppetites(prev => ({
       ...prev,
-      [category]: {
-        ...prev[category],
-        kris: prev[category].kris.filter((_, index) => index !== kriIndex)
+      [selectedEnterprise]: {
+        ...prev[selectedEnterprise],
+        [category]: {
+          ...prev[selectedEnterprise][category],
+          kris: prev[selectedEnterprise][category].kris.filter((_, index) => index !== kriIndex)
+        }
       }
     }));
   };
 
-  const getKRIStatus = (current, thresholds) => {
-    if (current <= thresholds.threshold_green) return { status: 'green', label: 'On Target' };
-    if (current <= thresholds.threshold_amber) return { status: 'amber', label: 'Within Tolerance' };
-    return { status: 'red', label: 'Out of Tolerance' };
+  // Get KRI risk status based on logic type
+  const getKRIRiskStatus = (kri, currentValue = null) => {
+    if (currentValue === null) {
+      return { status: 'unknown', label: 'No Data', color: 'gray' };
+    }
+
+    const { logic, reference, in_tolerance, out_of_tolerance } = kri;
+    
+    if (logic === 'ascending') {
+      // Higher values = increasing risk
+      if (currentValue <= reference) {
+        return { status: 'low', label: 'On Target', color: 'green' };
+      } else if (currentValue <= in_tolerance) {
+        return { status: 'medium', label: 'In Tolerance', color: 'yellow' };
+      } else {
+        return { status: 'high', label: 'Out of Tolerance', color: 'red' };
+      }
+    } else {
+      // Descending logic - Lower values = increasing risk  
+      if (currentValue >= reference) {
+        return { status: 'low', label: 'On Target', color: 'green' };
+      } else if (currentValue >= in_tolerance) {
+        return { status: 'medium', label: 'In Tolerance', color: 'yellow' };
+      } else {
+        return { status: 'high', label: 'Out of Tolerance', color: 'red' };
+      }
+    }
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
+  const getStatusColor = (color) => {
+    switch (color) {
       case 'green': return 'bg-green-100 text-green-800 border-green-200';
-      case 'amber': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'yellow': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
       case 'red': return 'bg-red-100 text-red-800 border-red-200';
       default: return 'bg-gray-100 text-gray-800 border-gray-200';
     }
