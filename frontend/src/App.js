@@ -731,7 +731,14 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     status: risk?.status || 'active',
     tags: risk?.tags?.join(', ') || '',
     owner_email: risk?.owner_email || user?.email || '',
-    related_department: risk?.related_department || ''
+    owner_name: risk?.owner_name || user?.full_name || '',
+    related_department: risk?.related_department || '',
+    // Required enhanced fields
+    strategic_goals: risk?.strategic_goals || '',
+    control_description: risk?.control_description || '',
+    opportunity_description: risk?.opportunity_description || '',
+    opportunity_impact: risk?.opportunity_impact || '',
+    opportunity_likelihood: risk?.opportunity_likelihood || ''
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
