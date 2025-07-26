@@ -4511,7 +4511,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold">Enhanced ERM System v2.0</h2>
-            <p className="text-blue-100">Now with Email Notifications & Azure AD Integration</p>
+            <p className="text-blue-100">Now with Email Notifications & LDAPS Integration</p>
           </div>
           <div className="flex space-x-4">
             <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
@@ -4520,7 +4520,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
             <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
               <div className="text-2xl mb-1">🔐</div>
-              <div className="text-sm">Azure AD</div>
+              <div className="text-sm">LDAPS Auth</div>
             </div>
             <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
               <div className="text-2xl mb-1">📊</div>
