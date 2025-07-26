@@ -3206,6 +3206,8 @@ const LDAPSSettings = () => {
     service_password: '',
     base_dn: '',
     user_dn: '',
+    groups_dn: '',
+    authorized_groups: [],
     use_ssl: true,
     validate_certificate: false,
     connection_timeout: 10,
@@ -3216,15 +3218,35 @@ const LDAPSSettings = () => {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
-  const [showTestAuth, setShowTestAuth] = useState(false);
   const [testCredentials, setTestCredentials] = useState({ username: '', password: '' });
   const [searchResults, setSearchResults] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [searching, setSearching] = useState(false);
+  
+  // New states for AD group management
+  const [groups, setGroups] = useState([]);
+  const [groupSearchTerm, setGroupSearchTerm] = useState('');
+  const [searchingGroups, setSearchingGroups] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [groupMembers, setGroupMembers] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [importingUsers, setImportingUsers] = useState(false);
+  const [selectedRole, setSelectedRole] = useState('read_only');
+  const [importResult, setImportResult] = useState(null);
+  const [importedUsers, setImportedUsers] = useState([]);
+  const [loadingImportedUsers, setLoadingImportedUsers] = useState(false);
+
+  const roles = [
+    { value: 'admin', label: 'Administrator', description: 'Full system access' },
+    { value: 'risk_owner', label: 'Risk Manager', description: 'Can create and manage risks' },
+    { value: 'reviewer', label: 'Risk Owner', description: 'Can review and update risks' },
+    { value: 'read_only', label: 'Read Only', description: 'Can only view risks' }
+  ];
 
   useEffect(() => {
     fetchConfig();
     fetchStatus();
+    fetchImportedUsers();
   }, []);
 
   const fetchConfig = async () => {
@@ -3244,6 +3266,20 @@ const LDAPSSettings = () => {
       setStatus(response.data);
     } catch (error) {
       console.error('Error fetching LDAPS status:', error);
+    }
+  };
+
+  const fetchImportedUsers = async () => {
+    try {
+      setLoadingImportedUsers(true);
+      const response = await axios.get(`${API}/ldaps/imported-users`);
+      if (response.data.success) {
+        setImportedUsers(response.data.users || []);
+      }
+    } catch (error) {
+      console.error('Error fetching imported users:', error);
+    } finally {
+      setLoadingImportedUsers(false);
     }
   };
 
@@ -3310,6 +3346,94 @@ const LDAPSSettings = () => {
       setSearchResults({ success: false, message: 'User search failed' });
     } finally {
       setSearching(false);
+    }
+  };
+
+  // New functions for AD group management
+  const searchGroups = async () => {
+    setSearchingGroups(true);
+    try {
+      const response = await axios.get(`${API}/ldaps/groups?search=${groupSearchTerm}&limit=20`);
+      if (response.data.success) {
+        setGroups(response.data.groups || []);
+      } else {
+        setGroups([]);
+        alert(response.data.message || 'Failed to search groups');
+      }
+    } catch (error) {
+      console.error('Error searching groups:', error);
+      setGroups([]);
+      alert('Failed to search groups');
+    } finally {
+      setSearchingGroups(false);
+    }
+  };
+
+  const loadGroupMembers = async (groupName) => {
+    setLoadingMembers(true);
+    setSelectedGroup(groupName);
+    try {
+      const response = await axios.get(`${API}/ldaps/groups/${encodeURIComponent(groupName)}/members`);
+      if (response.data.success) {
+        setGroupMembers(response.data.members || []);
+      } else {
+        setGroupMembers([]);
+        alert(response.data.message || 'Failed to load group members');
+      }
+    } catch (error) {
+      console.error('Error loading group members:', error);
+      setGroupMembers([]);
+      alert('Failed to load group members');
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
+  const importGroupUsers = async () => {
+    if (!selectedGroup) {
+      alert('Please select a group first');
+      return;
+    }
+
+    setImportingUsers(true);
+    try {
+      const response = await axios.post(`${API}/ldaps/import-group?group_name=${encodeURIComponent(selectedGroup)}&role=${selectedRole}`);
+      setImportResult(response.data);
+      if (response.data.success) {
+        alert(`Successfully imported ${response.data.imported} users and updated ${response.data.updated} users`);
+        fetchImportedUsers(); // Refresh the imported users list
+      } else {
+        alert(response.data.message || 'Failed to import users');
+      }
+    } catch (error) {
+      console.error('Error importing users:', error);
+      alert('Failed to import users');
+    } finally {
+      setImportingUsers(false);
+    }
+  };
+
+  const updateUserRole = async (userId, newRole) => {
+    try {
+      await axios.put(`${API}/ldaps/users/${userId}/role?role=${newRole}`);
+      alert('User role updated successfully');
+      fetchImportedUsers(); // Refresh the list
+    } catch (error) {
+      console.error('Error updating user role:', error);
+      alert('Failed to update user role');
+    }
+  };
+
+  const deleteUser = async (userId) => {
+    if (confirm('Are you sure you want to delete this user?')) {
+      try {
+        await axios.delete(`${API}/ldaps/users/${userId}`);
+        alert('User deleted successfully');
+        fetchImportedUsers(); // Refresh the list
+      } catch (error) {
+        console.error('Error deleting user:', error);
+        alert('Failed to delete user');
+      }
     }
   };
 
