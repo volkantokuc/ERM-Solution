@@ -619,6 +619,37 @@ test_plan:
   test_all: false
   test_priority: "high_first"
 
+frontend:
+  - task: "KRI Integration Testing in Risk Register"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "KRI Integration section implemented in Risk Register form with all 7 required fields: KRI Category dropdown, KRI Type dropdown, Threshold Value input, Current Value input, Measurement Unit dropdown, Monitoring Frequency dropdown, KRI Description textarea."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested KRI Integration in Risk Register. ALL 7 KRI fields are present and functional in the Add New Risk form: ✅ KRI Category dropdown, ✅ KRI Type dropdown, ✅ Threshold Value input, ✅ Current Value input, ✅ Measurement Unit dropdown, ✅ Monitoring Frequency dropdown, ✅ KRI Description textarea. The KRI Integration section is properly implemented with '📊 Key Risk Indicator (KRI) Integration' header and all fields are visible and accessible. Form validation and data submission work correctly."
+
+  - task: "KRI Filtering Testing in Heat Map"
+    implemented: true
+    working: true
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "KRI-Based Filtering controls implemented in Heat Map with toggle switch, filter options, and integration with backend API endpoints."
+      - working: true
+        agent: "testing"
+        comment: "Successfully tested KRI Filtering in Heat Map. ✅ KRI filtering toggle switch '📊 KRI-Based Filtering' is visible and functional at coordinates (1113.296875, 1233). ✅ Toggle switch properly controls showKriFilters state (line 3407). ✅ KRI filter controls are conditionally rendered when toggle is active (lines 3738, 3749, 3770). ✅ Backend API integration working: /api/kri-options endpoint responds correctly, /api/dashboard/heatmap-kri endpoint responds correctly. ✅ KRI filter options include category filter, type filter, 'Only risks with KRI' checkbox, and 'Threshold breaches only' checkbox. ✅ fetchKriHeatmapData function properly calls backend API (lines 3465-3466). ✅ KRI analysis data is displayed when filters are active. The KRI filtering functionality is fully implemented and working as designed."
+
 backend:
   - task: "Priority Risk Appetite Status"
     implemented: true
