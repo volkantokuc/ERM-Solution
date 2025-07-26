@@ -2099,101 +2099,210 @@ const RiskRegister = () => {
   );
 };
 
-// Risk Appetite Page
+// Enhanced Risk Appetite Page with Multi-Enterprise Support
 const RiskAppetite = () => {
+  const [enterprises, setEnterprises] = useState([]);
+  const [selectedEnterprise, setSelectedEnterprise] = useState('default');
   const [appetites, setAppetites] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [editingStatement, setEditingStatement] = useState(null);
   const [editingKRI, setEditingKRI] = useState(null);
+  const [showAddEnterprise, setShowAddEnterprise] = useState(false);
+  const [newEnterpriseName, setNewEnterpriseName] = useState('');
 
-  // Fetch risk appetite data from backend
+  // Initialize enterprises and load default enterprise data
   useEffect(() => {
-    const fetchRiskAppetite = async () => {
+    const initializeData = async () => {
       try {
         setLoading(true);
         setError(null);
         
-        const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
-        const data = response.data.kri_thresholds;
+        // Initialize with default enterprise if none exist
+        const defaultEnterprises = [
+          { id: 'default', name: 'Default Enterprise', description: 'Default enterprise configuration' },
+          { id: 'subsidiary1', name: 'European Subsidiary', description: 'European operations subsidiary' },
+          { id: 'subsidiary2', name: 'Asian Operations', description: 'Asian market operations' }
+        ];
         
-        // Transform backend data to match frontend structure
-        const transformedData = {};
-        Object.keys(data).forEach(categoryKey => {
-          const category = data[categoryKey];
-          transformedData[categoryKey] = {
-            low: category.score_thresholds?.low || 0,
-            medium: category.score_thresholds?.medium || 0,
-            high: category.score_thresholds?.high || 0,
-            statement: category.statement || '',
-            kris: category.kris || []
-          };
+        setEnterprises(defaultEnterprises);
+        
+        // Load default enterprise data
+        const defaultAppetites = getDefaultAppetites();
+        setAppetites({ 
+          'default': defaultAppetites,
+          'subsidiary1': getDefaultAppetites(),
+          'subsidiary2': getDefaultAppetites()
         });
         
-        setAppetites(transformedData);
       } catch (error) {
-        console.error('Error fetching risk appetite:', error);
+        console.error('Error initializing risk appetite data:', error);
         setError('Failed to load risk appetite data');
-        
-        // Fallback to default data if backend fails
-        setAppetites(getDefaultAppetites());
       } finally {
         setLoading(false);
       }
     };
 
-    fetchRiskAppetite();
+    initializeData();
   }, []);
 
-  // Default appetites for fallback
+  // Enhanced default appetites with new KRI structure
   const getDefaultAppetites = () => ({
     financial: { 
       low: 8, medium: 15, high: 25,
       statement: "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
       kris: [
-        { id: 1, name: "Return on Equity (ROE)", target: 15, unit: "%", threshold_green: 15, threshold_amber: 10, threshold_red: 5 },
-        { id: 2, name: "Cost of Risk", target: 50, unit: "basis points", threshold_green: 50, threshold_amber: 75, threshold_red: 100 }
+        { 
+          id: 1, 
+          name: "EBITDA", 
+          unit: "TL", 
+          logic: "ascending", // Higher values = increasing risk
+          reference: 100000, 
+          in_tolerance: 200000, 
+          out_of_tolerance: 300000,
+          description: "Earnings before interest, taxes, depreciation, and amortization"
+        },
+        { 
+          id: 2, 
+          name: "Return on Equity (ROE)", 
+          unit: "%", 
+          logic: "descending", // Lower values = increasing risk
+          reference: 15, 
+          in_tolerance: 12, 
+          out_of_tolerance: 8,
+          description: "Return on equity ratio"
+        }
       ]
     },
     operational: { 
       low: 6, medium: 10, high: 16,
       statement: "We maintain a low appetite for operational risks that could impact service delivery, data security, or regulatory compliance.",
       kris: [
-        { id: 1, name: "System Uptime", target: 99.9, current: 99.5, unit: "%", threshold_green: 99.5, threshold_amber: 99.0, threshold_red: 98.0 },
-        { id: 2, name: "Process Error Rate", target: 0.1, current: 0.15, unit: "%", threshold_green: 0.1, threshold_amber: 0.2, threshold_red: 0.5 }
+        { 
+          id: 1, 
+          name: "System Uptime", 
+          unit: "%", 
+          logic: "descending",
+          reference: 99.9, 
+          in_tolerance: 99.5, 
+          out_of_tolerance: 98.0,
+          description: "System availability percentage"
+        },
+        { 
+          id: 2, 
+          name: "Process Error Rate", 
+          unit: "%", 
+          logic: "ascending",
+          reference: 0.1, 
+          in_tolerance: 0.2, 
+          out_of_tolerance: 0.5,
+          description: "Percentage of process errors"
+        }
       ]
     },
     market: { 
       low: 8, medium: 14, high: 22,
       statement: "We accept moderate market risk exposure in line with our diversification strategy and market position.",
       kris: [
-        { id: 1, name: "Market Share", target: 25, current: 22, unit: "%", threshold_green: 25, threshold_amber: 20, threshold_red: 15 },
-        { id: 2, name: "Revenue Volatility", target: 10, current: 12, unit: "%", threshold_green: 10, threshold_amber: 15, threshold_red: 20 }
+        { 
+          id: 1, 
+          name: "Market Share", 
+          unit: "%", 
+          logic: "descending",
+          reference: 15, 
+          in_tolerance: 13, 
+          out_of_tolerance: 11,
+          description: "Company market share percentage"
+        },
+        { 
+          id: 2, 
+          name: "Revenue Volatility", 
+          unit: "%", 
+          logic: "ascending",
+          reference: 10, 
+          in_tolerance: 15, 
+          out_of_tolerance: 20,
+          description: "Revenue volatility percentage"
+        }
       ]
     },
     compliance_reputational: { 
       low: 4, medium: 8, high: 12,
       statement: "We have zero tolerance for compliance breaches and maintain strict controls to protect our reputation and regulatory standing.",
       kris: [
-        { id: 1, name: "Regulatory Violations", target: 0, current: 0, unit: "count", threshold_green: 0, threshold_amber: 1, threshold_red: 2 },
-        { id: 2, name: "Customer Complaints", target: 2, current: 3.5, unit: "per 1000", threshold_green: 2, threshold_amber: 5, threshold_red: 10 }
+        { 
+          id: 1, 
+          name: "Regulatory Violations", 
+          unit: "count", 
+          logic: "ascending",
+          reference: 0, 
+          in_tolerance: 1, 
+          out_of_tolerance: 2,
+          description: "Number of regulatory violations"
+        },
+        { 
+          id: 2, 
+          name: "Customer Complaints", 
+          unit: "per 1000", 
+          logic: "ascending",
+          reference: 2, 
+          in_tolerance: 5, 
+          out_of_tolerance: 10,
+          description: "Customer complaints per 1000 customers"
+        }
       ]
     },
     strategic: { 
       low: 8, medium: 12, high: 20,
       statement: "We accept strategic risks that align with our long-term objectives and provide sustainable competitive advantage.",
       kris: [
-        { id: 1, name: "Strategic Initiative Success Rate", target: 80, current: 75, unit: "%", threshold_green: 80, threshold_amber: 70, threshold_red: 60 },
-        { id: 2, name: "Innovation Investment", target: 15, current: 12, unit: "% of revenue", threshold_green: 15, threshold_amber: 10, threshold_red: 5 }
+        { 
+          id: 1, 
+          name: "Strategic Initiative Success Rate", 
+          unit: "%", 
+          logic: "descending",
+          reference: 80, 
+          in_tolerance: 70, 
+          out_of_tolerance: 60,
+          description: "Success rate of strategic initiatives"
+        },
+        { 
+          id: 2, 
+          name: "Innovation Investment", 
+          unit: "% of revenue", 
+          logic: "descending",
+          reference: 15, 
+          in_tolerance: 10, 
+          out_of_tolerance: 5,
+          description: "Innovation investment as percentage of revenue"
+        }
       ]
     },
     external: { 
       low: 10, medium: 16, high: 25,
       statement: "We monitor and prepare for external risks while accepting that some environmental and systemic risks are beyond our direct control.",
       kris: [
-        { id: 1, name: "Supply Chain Disruption", target: 2, current: 4, unit: "days per year", threshold_green: 2, threshold_amber: 5, threshold_red: 10 },
-        { id: 2, name: "ESG Score", target: 85, current: 78, unit: "score", threshold_green: 85, threshold_amber: 75, threshold_red: 65 }
+        { 
+          id: 1, 
+          name: "Supply Chain Disruption", 
+          unit: "days per year", 
+          logic: "ascending",
+          reference: 2, 
+          in_tolerance: 5, 
+          out_of_tolerance: 10,
+          description: "Days of supply chain disruption per year"
+        },
+        { 
+          id: 2, 
+          name: "ESG Score", 
+          unit: "score", 
+          logic: "descending",
+          reference: 85, 
+          in_tolerance: 75, 
+          out_of_tolerance: 65,
+          description: "Environmental, Social, Governance score"
+        }
       ]
     }
   });
