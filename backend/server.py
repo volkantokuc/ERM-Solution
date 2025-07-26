@@ -312,6 +312,8 @@ class LDAPSService:
             "service_account": config.get("service_account", self.service_account),
             "base_dn": config.get("base_dn", self.base_dn),
             "user_dn": config.get("user_dn", self.user_dn),
+            "groups_dn": config.get("groups_dn", ""),
+            "authorized_groups": config.get("authorized_groups", []),
             "use_ssl": config.get("use_ssl", True),
             "validate_certificate": config.get("validate_certificate", False),
             "connection_timeout": config.get("connection_timeout", 10),
