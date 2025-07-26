@@ -640,11 +640,11 @@ frontend:
 
   - task: "Risk Appetite Status API"
     implemented: true
-    working: true
+    working: false
     file: "server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
@@ -652,6 +652,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "Successfully tested the Risk Appetite Status functionality. Verified that the /api/risk-appetite/kri-thresholds endpoint returns proper KRI thresholds for all risk categories (financial, operational, market, compliance_reputational, strategic, external) with score_thresholds and KRI definitions. Each KRI has threshold_green, threshold_amber, and threshold_red values. Also tested the /api/risks-with-appetite-status endpoint and verified that it correctly calculates appetite status for risks with different scores across various categories. Confirmed that each risk returns inherent_appetite_status with status, label, color, and description fields. Verified that residual_appetite_status is included when residual scores exist and is null otherwise. Tested boundary values for appetite status calculation and confirmed that status values are correctly assigned as 'on_target', 'within_tolerance', 'out_of_tolerance', or 'critical' with appropriate color values ('green', 'amber', 'red'). All tests passed successfully."
+      - working: false
+        agent: "testing"
+        comment: "CRITICAL ISSUE: Risk Appetite endpoints are missing from backend implementation. Testing Phase #2 Multi-Enterprise Risk Appetite implementation revealed that both GET /api/risk-appetite/kri-thresholds and PUT /api/risk-appetite/kri-thresholds endpoints return 404 Not Found. Also tested GET /api/risks-with-appetite-status endpoint which also returns 404. Backend authentication is working correctly (test@company.com/password123), and basic /api/risks endpoint returns 200 with 17 risks, confirming backend is operational. However, the risk appetite endpoints that were previously marked as working are no longer accessible. This suggests the endpoints may have been removed or the server.py file was modified. The frontend Phase #2 Multi-Enterprise Risk Appetite implementation expects these endpoints to be available for proper functionality. Backend needs immediate attention to restore these critical endpoints."
 
   - task: "SSL Certificate Management System"
     implemented: true
