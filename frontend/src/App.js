@@ -2947,60 +2947,6 @@ const RiskAppetite = () => {
                                     <p className="font-medium text-red-600">&gt; {kri.threshold_red} {kri.unit}</p>
                                   </div>
                                 </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {editingKRI === category.key && (
-                    <div className="flex justify-end mt-4 space-x-2">
-                      <button
-                        onClick={() => setEditingKRI(null)}
-                        className="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded text-sm"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={() => handleKRISave(category.key)}
-                        className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
-                      >
-                        Save KRIs
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        )}
-
-        {/* Risk Appetite Summary */}
-        <div className="mt-8 bg-white rounded-lg shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Risk Appetite Framework Summary</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-gray-600">
-            <div>
-              <h4 className="font-medium text-gray-900 mb-2">Risk Appetite Statements</h4>
-              <p>Qualitative expressions of the level and type of risk an organization is willing to accept in pursuit of its objectives.</p>
-            </div>
-            <div>
-              <h4 className="font-medium text-gray-900 mb-2">Risk Thresholds</h4>
-              <p>Quantitative measures that define acceptable risk levels and trigger management action when exceeded.</p>
-            </div>
-            <div>
-              <h4 className="font-medium text-gray-900 mb-2">Key Risk Indicators</h4>
-              <p>Metrics that provide early warning signals about emerging risks and monitor risk performance against targets.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // Action Management Page (Enhanced with email notifications)
 const ActionManagement = () => {
   const [actions, setActions] = useState([]);
