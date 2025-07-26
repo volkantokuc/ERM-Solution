@@ -3580,7 +3580,397 @@ const SMTPSettings = () => {
   );
 };
 
-// Settings Page
+// SSL Certificate Management Component
+const SSLCertificateManager = () => {
+  const [certificates, setCertificates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [sslStatus, setSSLStatus] = useState(null);
+  const [uploadData, setUploadData] = useState({
+    name: '',
+    certificate_type: 'pfx',
+    password: ''
+  });
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [actionResult, setActionResult] = useState(null);
+
+  useEffect(() => {
+    fetchCertificates();
+    fetchSSLStatus();
+  }, []);
+
+  const fetchCertificates = async () => {
+    try {
+      const response = await axios.get(`${API}/ssl/certificates`);
+      if (response.data.success) {
+        setCertificates(response.data.certificates || []);
+      }
+    } catch (error) {
+      console.error('Error fetching SSL certificates:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchSSLStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/ssl/status`);
+      setSSLStatus(response.data);
+    } catch (error) {
+      console.error('Error fetching SSL status:', error);
+    }
+  };
+
+  const handleFileSelect = (file) => {
+    if (file && (file.name.endsWith('.pfx') || file.name.endsWith('.cer'))) {
+      setSelectedFile(file);
+      const fileExtension = file.name.split('.').pop().toLowerCase();
+      setUploadData({ ...uploadData, certificate_type: fileExtension });
+    } else {
+      alert('Please select a valid .pfx or .cer certificate file');
+    }
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  const convertFileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        const base64 = reader.result.split(',')[1];
+        resolve(base64);
+      };
+      reader.onerror = (error) => reject(error);
+    });
+  };
+
+  const uploadCertificate = async () => {
+    if (!selectedFile || !uploadData.name) {
+      alert('Please select a certificate file and enter a name');
+      return;
+    }
+
+    if (uploadData.certificate_type === 'pfx' && !uploadData.password) {
+      const confirmUpload = confirm('PFX file uploaded without password. Continue?');
+      if (!confirmUpload) return;
+    }
+
+    setUploading(true);
+    setActionResult(null);
+
+    try {
+      const base64File = await convertFileToBase64(selectedFile);
+      
+      const uploadPayload = {
+        name: uploadData.name,
+        certificate_file: base64File,
+        certificate_type: uploadData.certificate_type,
+        password: uploadData.password || null
+      };
+
+      const response = await axios.post(`${API}/ssl/upload-certificate`, uploadPayload);
+      
+      if (response.data.success) {
+        setActionResult({ success: true, message: 'Certificate uploaded successfully' });
+        setUploadData({ name: '', certificate_type: 'pfx', password: '' });
+        setSelectedFile(null);
+        fetchCertificates();
+        fetchSSLStatus();
+      }
+    } catch (error) {
+      console.error('Certificate upload error:', error);
+      setActionResult({ 
+        success: false, 
+        message: error.response?.data?.detail || 'Failed to upload certificate' 
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const activateCertificate = async (certificateId) => {
+    try {
+      const response = await axios.post(`${API}/ssl/activate/${certificateId}`);
+      if (response.data.success) {
+        setActionResult({ success: true, message: 'Certificate activated successfully' });
+        fetchCertificates();
+        fetchSSLStatus();
+      }
+    } catch (error) {
+      console.error('Certificate activation error:', error);
+      setActionResult({ 
+        success: false, 
+        message: error.response?.data?.detail || 'Failed to activate certificate' 
+      });
+    }
+  };
+
+  const deployCertificate = async (certificateId) => {
+    try {
+      const response = await axios.post(`${API}/ssl/deploy/${certificateId}`);
+      if (response.data.success) {
+        setActionResult({ 
+          success: true, 
+          message: response.data.message + ' Please restart your nginx service to apply changes.' 
+        });
+        fetchCertificates();
+        fetchSSLStatus();
+      }
+    } catch (error) {
+      console.error('Certificate deployment error:', error);
+      setActionResult({ 
+        success: false, 
+        message: error.response?.data?.detail || 'Failed to deploy certificate' 
+      });
+    }
+  };
+
+  const deleteCertificate = async (certificateId) => {
+    if (confirm('Are you sure you want to delete this certificate?')) {
+      try {
+        const response = await axios.delete(`${API}/ssl/certificates/${certificateId}`);
+        if (response.data.success) {
+          setActionResult({ success: true, message: 'Certificate deleted successfully' });
+          fetchCertificates();
+          fetchSSLStatus();
+        }
+      } catch (error) {
+        console.error('Certificate deletion error:', error);
+        setActionResult({ 
+          success: false, 
+          message: error.response?.data?.detail || 'Failed to delete certificate' 
+        });
+      }
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const getExpiryStatus = (daysUntilExpiry) => {
+    if (daysUntilExpiry < 0) return { color: 'text-red-600', bg: 'bg-red-100', text: 'Expired' };
+    if (daysUntilExpiry <= 7) return { color: 'text-red-600', bg: 'bg-red-100', text: 'Critical' };
+    if (daysUntilExpiry <= 30) return { color: 'text-yellow-600', bg: 'bg-yellow-100', text: 'Warning' };
+    return { color: 'text-green-600', bg: 'bg-green-100', text: 'Valid' };
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white shadow rounded-lg p-6">
+        <div className="animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="space-y-3">
+            <div className="h-4 bg-gray-200 rounded w-full"></div>
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white shadow rounded-lg p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="text-lg font-medium text-gray-900 flex items-center">
+            🔐 SSL Certificate Manager
+            {sslStatus && (
+              <span className={`ml-2 px-2 py-1 text-xs rounded ${
+                sslStatus.ssl_enabled 
+                  ? 'bg-green-100 text-green-800' 
+                  : 'bg-yellow-100 text-yellow-800'
+              }`}>
+                {sslStatus.ssl_enabled ? 'SSL Active' : 'SSL Not Configured'}
+              </span>
+            )}
+          </h3>
+          <p className="text-sm text-gray-500">Upload and manage SSL certificates for HTTPS access</p>
+        </div>
+      </div>
+
+      {/* Action Results */}
+      {actionResult && (
+        <div className={`mb-6 p-4 rounded-md ${
+          actionResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+        }`}>
+          <div className="flex">
+            <div className={`${actionResult.success ? 'text-green-400' : 'text-red-400'} mr-3`}>
+              {actionResult.success ? '✅' : '❌'}
+            </div>
+            <div>
+              <h4 className={`text-sm font-medium ${actionResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                {actionResult.success ? 'Success' : 'Error'}
+              </h4>
+              <p className={`text-sm ${actionResult.success ? 'text-green-700' : 'text-red-700'}`}>
+                {actionResult.message}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SSL Status Overview */}
+      {sslStatus && sslStatus.ssl_enabled && (
+        <div className="bg-blue-50 p-4 rounded-md mb-6">
+          <h4 className="text-sm font-medium text-blue-900 mb-2">Current SSL Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <span className="font-medium text-blue-800">Certificate: </span>
+              <span className="text-blue-700">{sslStatus.certificate_name}</span>
+            </div>
+            <div>
+              <span className="font-medium text-blue-800">Domains: </span>
+              <span className="text-blue-700">{sslStatus.certificate_domains.join(', ') || 'None'}</span>
+            </div>
+            <div>
+              <span className="font-medium text-blue-800">Expires: </span>
+              <span className="text-blue-700">{formatDate(sslStatus.certificate_expires)}</span>
+            </div>
+            <div>
+              <span className="font-medium text-blue-800">Days Until Expiry: </span>
+              <span className={`${getExpiryStatus(sslStatus.days_until_expiry).color}`}>
+                {sslStatus.days_until_expiry} days
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Certificate Upload */}
+      <div className="mb-8">
+        <h4 className="text-sm font-medium text-gray-900 mb-3">Upload New Certificate</h4>
+        <div className="space-y-4">
+          {/* File Upload Area */}
+          <div 
+            className={`border-2 border-dashed rounded-lg p-6 text-center ${
+              dragActive ? 'border-blue-400 bg-blue-50' : 'border-gray-300'
+            }`}
+            onDragEnter={handleDrag}
+            onDragLeave={handleDrag}
+            onDragOver={handleDrag}
+            onDrop={handleDrop}
+          >
+            {selectedFile ? (
+              <div className="space-y-2">
+                <div className="text-green-600 text-4xl">📄</div>
+                <p className="text-sm font-medium text-gray-900">{selectedFile.name}</p>
+                <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+                <button
+                  onClick={() => setSelectedFile(null)}
+                  className="text-sm text-red-600 hover:text-red-800"
+                >
+                  Remove file
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="text-gray-400 text-4xl">📄</div>
+                <p className="text-sm text-gray-600">
+                  Drag and drop your certificate file here, or{' '}
+                  <label className="text-blue-600 hover:text-blue-800 cursor-pointer">
+                    browse
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept=".pfx,.cer,.crt,.pem"
+                      onChange={(e) => e.target.files[0] && handleFileSelect(e.target.files[0])}
+                    />
+                  </label>
+                </p>
+                <p className="text-xs text-gray-500">Supports .pfx and .cer formats</p>
+              </div>
+            )}
+          </div>
+
+          {/* Certificate Details */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Certificate Name
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                value={uploadData.name}
+                onChange={(e) => setUploadData({ ...uploadData, name: e.target.value })}
+                placeholder="Enterprise Wildcard Certificate"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Certificate Type
+              </label>
+              <select
+                value={uploadData.certificate_type}
+                onChange={(e) => setUploadData({ ...uploadData, certificate_type: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="pfx">PFX (PKCS#12) - Includes private key</option>
+                <option value="cer">CER (X.509) - Certificate only</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Password field for PFX */}
+          {uploadData.certificate_type === 'pfx' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                PFX Password (if protected)
+              </label>
+              <input
+                type="password"
+                value={uploadData.password}
+                onChange={(e) => setUploadData({ ...uploadData, password: e.target.value })}
+                placeholder="Enter certificate password"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          )}
+
+          {/* Upload Button */}
+          <div>
+            <button
+              onClick={uploadCertificate}
+              disabled={uploading || !selectedFile || !uploadData.name}
+              className={`px-6 py-2 rounded-md text-sm font-medium ${
+                uploading || !selectedFile || !uploadData.name
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-blue-600 text-white hover:bg-blue-700'
+              }`}
+            >
+              {uploading ? 'Uploading...' : 'Upload Certificate'}
+            </button>
+          </div>
+        </div>
+      </div>
 const SettingsPage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
