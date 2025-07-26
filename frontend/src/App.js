@@ -3971,6 +3971,104 @@ const SSLCertificateManager = () => {
           </div>
         </div>
       </div>
+
+      {/* Certificate List */}
+      <div>
+        <h4 className="text-sm font-medium text-gray-900 mb-3">Uploaded Certificates</h4>
+        {certificates.length === 0 ? (
+          <div className="text-center py-8">
+            <div className="text-gray-400 text-4xl mb-4">🔐</div>
+            <p className="text-gray-600">No SSL certificates uploaded</p>
+            <p className="text-sm text-gray-500 mt-1">Upload your first certificate to enable HTTPS</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {certificates.map((cert) => {
+              const expiryStatus = getExpiryStatus(cert.days_until_expiry);
+              return (
+                <div key={cert.id} className={`border rounded-lg p-4 ${cert.is_active ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center">
+                        <h5 className="font-medium text-gray-900">{cert.name}</h5>
+                        {cert.is_active && (
+                          <span className="ml-2 px-2 py-1 text-xs bg-green-100 text-green-800 rounded">
+                            Active
+                          </span>
+                        )}
+                        <span className={`ml-2 px-2 py-1 text-xs rounded ${expiryStatus.bg} ${expiryStatus.color}`}>
+                          {expiryStatus.text}
+                        </span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-gray-600">
+                        <div>
+                          <span className="font-medium">Type:</span> {cert.certificate_type.toUpperCase()}
+                        </div>
+                        <div>
+                          <span className="font-medium">Valid Until:</span> {formatDate(cert.valid_until)}
+                        </div>
+                        <div className="col-span-2">
+                          <span className="font-medium">Domains:</span> {cert.domains.length > 0 ? cert.domains.join(', ') : 'No domains found'}
+                        </div>
+                        <div className="col-span-2">
+                          <span className="font-medium">Subject:</span> {cert.subject}
+                        </div>
+                        <div className="col-span-2">
+                          <span className="font-medium">Uploaded:</span> {formatDate(cert.uploaded_at)}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col space-y-2 ml-4">
+                      {!cert.is_active && (
+                        <button
+                          onClick={() => activateCertificate(cert.id)}
+                          className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700"
+                        >
+                          Activate
+                        </button>
+                      )}
+                      {cert.is_active && (
+                        <button
+                          onClick={() => deployCertificate(cert.id)}
+                          className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+                        >
+                          Deploy
+                        </button>
+                      )}
+                      {!cert.is_active && (
+                        <button
+                          onClick={() => deleteCertificate(cert.id)}
+                          className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Nginx Configuration Instructions */}
+      {sslStatus && sslStatus.ssl_enabled && (
+        <div className="mt-8 bg-yellow-50 p-4 rounded-md">
+          <h4 className="text-sm font-medium text-yellow-900 mb-2">Deployment Instructions</h4>
+          <div className="text-sm text-yellow-800">
+            <p className="mb-2">After deploying a certificate, restart nginx to apply the changes:</p>
+            <code className="bg-yellow-100 px-2 py-1 rounded text-xs">
+              sudo nginx -t && sudo systemctl restart nginx
+            </code>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Settings Page
 const SettingsPage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
