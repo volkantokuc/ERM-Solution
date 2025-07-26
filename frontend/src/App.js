@@ -3915,7 +3915,7 @@ const SSLCertificateManager = () => {
               <div className="space-y-2">
                 <div className="text-green-600 text-4xl">📄</div>
                 <p className="text-sm font-medium text-gray-900">{selectedFile.name}</p>
-                <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+                <p className="text-xs text-gray-500">{formatNumber(selectedFile.size / 1024, { decimals: 1, showDecimals: true })} KB</p>
                 <button
                   onClick={() => setSelectedFile(null)}
                   className="text-sm text-red-600 hover:text-red-800"
