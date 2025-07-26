@@ -61,6 +61,16 @@ ENABLE_AZURE_AD = os.environ.get("ENABLE_AZURE_AD", "false").lower() == "true"
 AZURE_TENANT_ID = os.environ.get("AZURE_TENANT_ID")
 AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID")
 
+# LDAPS Configuration
+ENABLE_LDAPS = os.environ.get("ENABLE_LDAPS", "false").lower() == "true"
+LDAPS_SERVER = os.environ.get("LDAPS_SERVER", "")
+LDAPS_PORT = int(os.environ.get("LDAPS_PORT", "636"))
+LDAPS_DOMAIN = os.environ.get("LDAPS_DOMAIN", "")
+LDAPS_SERVICE_ACCOUNT = os.environ.get("LDAPS_SERVICE_ACCOUNT", "")
+LDAPS_SERVICE_PASSWORD = os.environ.get("LDAPS_SERVICE_PASSWORD", "")
+LDAPS_BASE_DN = os.environ.get("LDAPS_BASE_DN", "")
+LDAPS_USER_DN = os.environ.get("LDAPS_USER_DN", "")
+
 # Initialize scheduler for email notifications
 scheduler = AsyncIOScheduler()
 
