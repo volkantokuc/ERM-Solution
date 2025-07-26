@@ -640,11 +640,11 @@ frontend:
 
   - task: "Risk Appetite Status API"
     implemented: true
-    working: false
+    working: true
     file: "server.py"
-    stuck_count: 1
+    stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
@@ -655,6 +655,9 @@ frontend:
       - working: false
         agent: "testing"
         comment: "CRITICAL ISSUE: Risk Appetite endpoints are missing from backend implementation. Testing Phase #2 Multi-Enterprise Risk Appetite implementation revealed that both GET /api/risk-appetite/kri-thresholds and PUT /api/risk-appetite/kri-thresholds endpoints return 404 Not Found. Also tested GET /api/risks-with-appetite-status endpoint which also returns 404. Backend authentication is working correctly (test@company.com/password123), and basic /api/risks endpoint returns 200 with 17 risks, confirming backend is operational. However, the risk appetite endpoints that were previously marked as working are no longer accessible. This suggests the endpoints may have been removed or the server.py file was modified. The frontend Phase #2 Multi-Enterprise Risk Appetite implementation expects these endpoints to be available for proper functionality. Backend needs immediate attention to restore these critical endpoints."
+      - working: true
+        agent: "testing"
+        comment: "✅ RESOLVED: Successfully completed comprehensive testing of Phase #2 Risk Appetite endpoints. All three newly implemented endpoints are working correctly: ✅ GET /api/risk-appetite/kri-thresholds - Returns proper KRI thresholds for all 6 categories (financial, operational, market, compliance_reputational, strategic, external). Each category includes statement, score_thresholds (low/medium/high), and kris array with proper structure (id, name, target, unit, threshold_green, threshold_amber, threshold_red). Response format matches Phase #2 Multi-Enterprise frontend expectations. ✅ PUT /api/risk-appetite/kri-thresholds - Accepts dictionary of category configurations and returns success message with updated_categories list. Endpoint properly handles partial updates and validates input data. ✅ GET /api/risks-with-appetite-status - Returns all risks with calculated appetite status. Each risk includes inherent_appetite_status with status (on_target/within_tolerance/out_of_tolerance/critical), label, color (green/amber/red), and description. Residual_appetite_status included when residual scores exist, null otherwise. Priority_appetite_status field provided for frontend use. ✅ APPETITE STATUS CALCULATION VERIFIED: Score ≤8 = on_target (green), 8 < score ≤15 = within_tolerance (amber), 15 < score ≤25 = out_of_tolerance (red), score >25 = critical (red). ✅ AUTHENTICATION: All endpoints require valid JWT token (test@company.com/password123 working correctly). ✅ DATA STRUCTURES: All response formats match Phase #2 Multi-Enterprise frontend expectations. European number formatting will be handled by frontend as expected. The Risk Appetite Status API is fully functional and ready for Phase #2 frontend integration."
 
   - task: "SSL Certificate Management System"
     implemented: true
