@@ -2075,6 +2075,91 @@ async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, 
     
     return risk_obj
 
+@api_router.put("/risks/{risk_id}", response_model=Risk)
+async def update_risk(
+    risk_id: str, 
+    risk_update: RiskUpdate, 
+    background_tasks: BackgroundTasks, 
+    current_user: dict = Depends(verify_token)
+):
+    """Update an existing risk"""
+    try:
+        # Check if risk exists
+        existing_risk = await db.risks.find_one({"id": risk_id})
+        if not existing_risk:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        # Prepare update data
+        update_data = {k: v for k, v in risk_update.dict().items() if v is not None}
+        
+        # Recalculate scores if likelihood or impact changed
+        if "likelihood" in update_data or "impact" in update_data or "impact_unit" in update_data:
+            likelihood = update_data.get("likelihood", existing_risk.get("likelihood"))
+            impact = update_data.get("impact", existing_risk.get("impact"))
+            impact_unit = update_data.get("impact_unit", existing_risk.get("impact_unit"))
+            update_data["inherent_score"] = calculate_risk_score(likelihood, impact, impact_unit)
+        
+        # Recalculate residual score if residual likelihood or impact changed
+        if "residual_likelihood" in update_data or "residual_impact" in update_data:
+            residual_likelihood = update_data.get("residual_likelihood", existing_risk.get("residual_likelihood"))
+            residual_impact = update_data.get("residual_impact", existing_risk.get("residual_impact"))
+            impact_unit = update_data.get("impact_unit", existing_risk.get("impact_unit"))
+            
+            if residual_likelihood and residual_impact:
+                update_data["residual_score"] = calculate_risk_score(residual_likelihood, residual_impact, impact_unit)
+            else:
+                update_data["residual_score"] = None
+        
+        # Update the timestamp
+        update_data["updated_at"] = datetime.utcnow()
+        
+        # Update the risk in database
+        result = await db.risks.update_one(
+            {"id": risk_id},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        # Get the updated risk
+        updated_risk_doc = await db.risks.find_one({"id": risk_id})
+        updated_risk_doc["_id"] = str(updated_risk_doc["_id"])
+        updated_risk = Risk(**updated_risk_doc)
+        
+        # Send notification to risk owner if owner_email exists
+        owner_email = updated_risk_doc.get("owner_email")
+        if owner_email:
+            background_tasks.add_task(
+                email_service.send_risk_notification,
+                updated_risk.dict(),
+                "risk_updated",
+                owner_email
+            )
+        
+        return updated_risk
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating risk: {str(e)}")
+
+@api_router.delete("/risks/{risk_id}")
+async def delete_risk(risk_id: str, current_user: dict = Depends(verify_token)):
+    """Delete a risk"""
+    try:
+        result = await db.risks.delete_one({"id": risk_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        return {"message": "Risk deleted successfully"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting risk: {str(e)}")
+
 @api_router.get("/risks", response_model=List[Risk])
 async def get_risks(
     category: Optional[RiskCategory] = None,
