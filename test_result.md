@@ -699,6 +699,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested the Aggregate Risk Score by Currency feature. Verified that the /api/dashboard/stats endpoint now returns an aggregate_by_currency field with separate totals for each currency type (amount_usd, amount_eur, amount_tl, amount_rub, amount). Created test risks with different currencies and confirmed that each currency's aggregate is calculated correctly. Also verified that the calculation prioritizes residual scores over inherent scores when both are available, and that non-amount units (like percentage) are correctly excluded from the currency aggregation. The implementation fully meets the requirements."
 
+  - task: "LDAPS Authentication Configuration Interface"
+    implemented: true
+    working: false
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented comprehensive LDAPS authentication configuration interface. Added ldap3 library dependency, created LDAPS models (LDAPSConfig, LDAPSConfigUpdate, LDAPSTestRequest), implemented LDAPSService class with connection testing, user authentication, and directory search capabilities. Added backend API endpoints for LDAPS configuration management (/ldaps/config, /ldaps/test-connection, /ldaps/test-auth, /ldaps/search-users, /ldaps/status). Created frontend LDAPSSettings component with complete configuration interface including server settings, service account configuration, directory structure (Base DN, User DN), connection testing, user authentication testing, and directory search functionality. Component includes proper form validation, loading states, and error handling."
+
 metadata:
   created_by: "main_agent"
   version: "1.1"
