@@ -763,15 +763,6 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     }
   };
 
-  const fetchKriOptions = async () => {
-    try {
-      const response = await axios.get(`${API}/kri-options`);
-      setKriOptions(response.data);
-    } catch (error) {
-      console.error('Error fetching KRI options:', error);
-    }
-  };
-
   const categories = [
     { value: 'financial', label: 'Financial' },
     { value: 'operational', label: 'Operational' },
