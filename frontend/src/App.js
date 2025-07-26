@@ -2114,11 +2114,6 @@ const RiskRegister = () => {
           </div>
         </div>
                     </>
-                  ) : (
-                    <>
-                      <span className="mr-2">📄</span>
-                      Export PDF
-                    </>
                   )}
                 </button>
                 <button
