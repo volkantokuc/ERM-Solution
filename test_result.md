@@ -677,8 +677,7 @@ frontend:
 test_plan:
   current_focus:
     - "Risk Appetite Status API"
-  stuck_tasks:
-    - "Risk Appetite Status API"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
