@@ -5,6 +5,41 @@ import axios from "axios";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// European/Turkish Number Formatting Utility
+const formatNumber = (value, options = {}) => {
+  const {
+    decimals = 0, // Number of decimal places
+    showDecimals = false, // Whether to show decimals even if they're zero
+    currency = '', // Currency symbol to append
+    isAmount = false // Whether this is an amount (use dots for thousands)
+  } = options;
+
+  if (value === null || value === undefined || isNaN(parseFloat(value))) {
+    return '0';
+  }
+
+  const numValue = parseFloat(value);
+  
+  // For integers and amounts, use European format with dots for thousands
+  if (isAmount || (decimals === 0 && !showDecimals)) {
+    // Convert to integer and format with dots for thousands
+    const intValue = Math.round(numValue);
+    const formatted = intValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return currency ? `${formatted} ${currency}` : formatted;
+  }
+  
+  // For decimals, use comma as decimal separator
+  const fixedValue = numValue.toFixed(decimals);
+  const [intPart, decPart] = fixedValue.split('.');
+  
+  // Format integer part with dots for thousands
+  const formattedIntPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  
+  // Combine with comma as decimal separator
+  const result = decPart ? `${formattedIntPart},${decPart}` : formattedIntPart;
+  return currency ? `${result} ${currency}` : result;
+};
+
 // Color helper function for department pie chart
 const getDepartmentColor = (index) => {
   const colors = [
