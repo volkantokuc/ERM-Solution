@@ -735,16 +735,9 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
-  const [kriOptions, setKriOptions] = useState({
-    categories: [],
-    types: {},
-    frequencies: [],
-    units: []
-  });
 
   useEffect(() => {
     fetchCategoryUnits();
-    fetchKriOptions();
   }, []);
 
   useEffect(() => {
