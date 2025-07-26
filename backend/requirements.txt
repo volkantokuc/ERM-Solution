@@ -32,3 +32,6 @@ openpyxl>=3.1.0
 xlsxwriter>=3.2.0
 # LDAPS Authentication
 ldap3>=2.9.1
+# SSL Certificate Management
+cryptography>=41.0.0
+OpenSSL>=23.2.0
