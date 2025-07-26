@@ -1112,6 +1112,136 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
               />
             </div>
             
+            {/* Risk Owner Section */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Risk Owner Information
+              </label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Owner Name</label>
+                  <input
+                    type="text"
+                    value={formData.owner_name}
+                    onChange={(e) => setFormData({...formData, owner_name: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    placeholder="Risk owner full name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Owner Email</label>
+                  <input
+                    type="email"
+                    value={formData.owner_email}
+                    onChange={(e) => setFormData({...formData, owner_email: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    placeholder="owner@company.com"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Strategic Goals */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Strategic Goals
+                <span className="text-xs text-gray-500 ml-1">(Required)</span>
+              </label>
+              <textarea
+                value={formData.strategic_goals}
+                onChange={(e) => setFormData({...formData, strategic_goals: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe how this risk relates to strategic organizational goals and objectives..."
+                required
+              />
+            </div>
+            
+            {/* Control Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Control Description
+                <span className="text-xs text-gray-500 ml-1">(Required)</span>
+              </label>
+              <textarea
+                value={formData.control_description}
+                onChange={(e) => setFormData({...formData, control_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe existing controls, mitigation measures, and risk management practices in place..."
+                required
+              />
+            </div>
+            
+            {/* Opportunity Description */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Description
+                <span className="text-xs text-gray-500 ml-1">(Required)</span>
+              </label>
+              <textarea
+                value={formData.opportunity_description}
+                onChange={(e) => setFormData({...formData, opportunity_description: e.target.value})}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Describe potential opportunities that may arise from this risk scenario..."
+                required
+              />
+            </div>
+            
+            {/* Opportunity Impact and Likelihood */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Impact
+                <span className="text-xs text-gray-500 ml-1">(Required - same unit as risk impact)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.opportunity_impact}
+                onChange={(e) => setFormData({...formData, opportunity_impact: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder={(() => {
+                  const allUnits = {
+                    "%": "10,5",
+                    "amount": "50.000",
+                    "amount_usd": "250.000",
+                    "amount_eur": "200.000", 
+                    "amount_tl": "7.500.000",
+                    "amount_rub": "20.000.000",
+                    "count": "5",
+                    "days": "1,5",
+                    "basis points": "25",
+                    "score": "40",
+                    "per 1000": "2,5",
+                    "% of revenue": "5",
+                    "days per year": "2"
+                  };
+                  return allUnits[formData.impact_unit] || "0";
+                })()}
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Opportunity Likelihood (%)
+                <span className="text-xs text-gray-500 ml-1">(Required - 0,1% to 100%)</span>
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={formData.opportunity_likelihood}
+                onChange={(e) => setFormData({...formData, opportunity_likelihood: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g. 20,5"
+                required
+              />
+            </div>
+            
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Tags (comma-separated)
