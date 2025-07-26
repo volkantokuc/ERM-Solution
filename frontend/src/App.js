@@ -206,7 +206,7 @@ const Login = ({ onToggle }) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [systemStatus, setSystemStatus] = useState(null);
-  const { login, azureLogin } = useAuth();
+  const { login } = useAuth();
 
   useEffect(() => {
     // Get system status to show available features
