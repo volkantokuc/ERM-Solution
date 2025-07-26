@@ -5887,8 +5887,8 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                             </div>
                           </div>
                           <div className="flex items-center justify-between mt-1">
-                            <span className="text-lg font-bold text-gray-900">{(dept.total_score || 0).toFixed(1)}</span>
-                            <span className="text-sm text-gray-500">{(dept.percentage || 0).toFixed(1)}%</span>
+                            <span className="text-lg font-bold text-gray-900">{formatNumber(dept.total_score || 0, { decimals: 1, showDecimals: true })}</span>
+                            <span className="text-sm text-gray-500">{formatNumber(dept.percentage || 0, { decimals: 1, showDecimals: true })}%</span>
                           </div>
                         </div>
                       </div>
