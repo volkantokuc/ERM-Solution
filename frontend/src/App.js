@@ -810,16 +810,6 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       return;
     }
     
-    if (formData.opportunity_impact && isNaN(parseFloat(formData.opportunity_impact))) {
-      alert('Please enter a valid opportunity impact value.');
-      return;
-    }
-    
-    if (formData.opportunity_likelihood && isNaN(parseFloat(formData.opportunity_likelihood))) {
-      alert('Please enter a valid opportunity likelihood percentage.');
-      return;
-    }
-    
     try {
       const riskData = {
         title: formData.title,
