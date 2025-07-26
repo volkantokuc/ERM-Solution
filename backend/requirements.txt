@@ -31,3 +31,5 @@ apscheduler>=3.10.0
 reportlab>=4.0.0
 openpyxl>=3.1.0
 xlsxwriter>=3.2.0
+# LDAPS Authentication
+ldap3>=2.9.1
