@@ -292,55 +292,6 @@ class EmailService:
 # Initialize email service
 email_service = EmailService()
 
-# Azure AD Service Class
-class AzureADService:
-    def __init__(self):
-        self.enabled = ENABLE_AZURE_AD
-        self.tenant_id = AZURE_TENANT_ID
-        self.client_id = AZURE_CLIENT_ID
-    
-    async def validate_azure_token(self, token: str) -> dict:
-        """Mock Azure AD token validation - replace with real MSAL implementation"""
-        if not self.enabled:
-            raise HTTPException(status_code=401, detail="Azure AD authentication disabled")
-        
-        # Mock user data - in production, validate with Microsoft Graph
-        mock_user = {
-            "sub": "azure-user-123",
-            "email": "john.doe@company.com",
-            "name": "John Doe",
-            "roles": ["risk_owner"],
-            "groups": ["Risk-Managers", "Engineering-Team"]
-        }
-        logging.info(f"🔐 MOCK AZURE AD: Validated user {mock_user['email']}")
-        return mock_user
-    
-    async def sync_users_from_azure(self):
-        """Mock user synchronization from Azure AD"""
-        if not self.enabled:
-            logging.info("Azure AD sync disabled")
-            return
-            
-        # Mock sync operation
-        logging.info("🔄 MOCK AZURE AD SYNC: Syncing users from Azure AD...")
-        mock_users = [
-            {"azure_id": "user1", "email": "admin@company.com", "name": "Admin User", "roles": ["admin"]},
-            {"azure_id": "user2", "email": "manager@company.com", "name": "Risk Manager", "roles": ["risk_owner"]},
-            {"azure_id": "user3", "email": "reviewer@company.com", "name": "Risk Reviewer", "roles": ["reviewer"]}
-        ]
-        
-        for user in mock_users:
-            await db.azure_users.update_one(
-                {"azure_id": user["azure_id"]},
-                {"$set": {**user, "last_sync": datetime.utcnow()}},
-                upsert=True
-            )
-        
-        logging.info(f"🔄 MOCK AZURE AD SYNC: Synced {len(mock_users)} users")
-
-# Initialize Azure AD service
-azure_service = AzureADService()
-
 # LDAPS Service Class
 class LDAPSService:
     def __init__(self):
