@@ -1795,10 +1795,32 @@ const RiskRegister = () => {
     }
   };
 
-  const getRiskLevel = (score) => {
-    if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100', bgColor: 'bg-red-500' };
-    if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100', bgColor: 'bg-yellow-500' };
-    return { level: 'Low', color: 'text-green-600 bg-green-100', bgColor: 'bg-green-500' };
+  // Updated to use 6-level appetite status instead of simple score-based levels
+  const getRiskLevel = (risk) => {
+    const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+    
+    if (!appetiteStatus) {
+      // Fallback to score-based calculation if appetite status not available
+      const score = risk.residual_score || risk.inherent_score || 0;
+      if (score >= 20) return { level: 'Critical', color: 'text-white bg-black', bgColor: 'bg-black' };
+      if (score >= 15) return { level: 'Very High', color: 'text-white', bgColor: 'rgb(100, 0, 0)', backgroundColor: 'rgb(100, 0, 0)' };
+      if (score >= 9) return { level: 'High', color: 'text-white', bgColor: 'rgb(170, 30, 0)', backgroundColor: 'rgb(170, 30, 0)' };
+      if (score >= 6) return { level: 'Medium', color: 'text-white', bgColor: 'rgb(255, 100, 0)', backgroundColor: 'rgb(255, 100, 0)' };
+      if (score >= 3) return { level: 'Low', color: 'text-black', bgColor: 'rgb(250, 180, 20)', backgroundColor: 'rgb(250, 180, 20)' };
+      return { level: 'Very Low', color: 'text-white bg-green-500', bgColor: 'bg-green-500' };
+    }
+
+    // Use 6-level appetite status
+    const levelMap = {
+      'very_low': { level: 'Very Low', color: 'text-white', bgColor: 'rgb(34, 197, 94)', backgroundColor: 'rgb(34, 197, 94)' },
+      'low': { level: 'Low', color: 'text-black', bgColor: 'rgb(250, 180, 20)', backgroundColor: 'rgb(250, 180, 20)' },
+      'medium': { level: 'Medium', color: 'text-white', bgColor: 'rgb(255, 100, 0)', backgroundColor: 'rgb(255, 100, 0)' },
+      'high': { level: 'High', color: 'text-white', bgColor: 'rgb(170, 30, 0)', backgroundColor: 'rgb(170, 30, 0)' },
+      'very_high': { level: 'Very High', color: 'text-white', bgColor: 'rgb(100, 0, 0)', backgroundColor: 'rgb(100, 0, 0)' },
+      'critical': { level: 'Critical', color: 'text-white', bgColor: 'rgb(0, 0, 0)', backgroundColor: 'rgb(0, 0, 0)' }
+    };
+
+    return levelMap[appetiteStatus.level] || { level: 'Unknown', color: 'text-gray-600 bg-gray-100', bgColor: 'bg-gray-500' };
   };
 
 // Heat Map Page
