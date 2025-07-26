@@ -8,7 +8,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Base URL from frontend/.env
-BASE_URL = "https://12b2d242-207d-400a-ae72-d16f7b42a329.preview.emergentagent.com/api"
+BASE_URL = "https://1457f621-b33d-4297-bd92-7c4ce6a2eb43.preview.emergentagent.com/api"
 
 def check_kri_thresholds_structure():
     """Check the structure of the KRI thresholds response"""
