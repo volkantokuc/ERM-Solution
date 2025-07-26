@@ -2618,7 +2618,7 @@ const RiskAppetite = () => {
                                 <div className="grid grid-cols-3 gap-4 text-sm">
                                   <div>
                                     <span className="text-gray-500">Target:</span>
-                                    <p className="font-medium">{kri.target} {kri.unit}</p>
+                                    <p className="font-medium">{formatNumber(kri.target, { decimals: 2, showDecimals: true })} {kri.unit}</p>
                                   </div>
                                   <div>
                                     <span className="text-gray-500">Risk Tolerance:</span>
