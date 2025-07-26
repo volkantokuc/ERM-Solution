@@ -310,6 +310,7 @@ class LDAPSService:
             "port": config.get("port", self.port),
             "domain": config.get("domain", self.domain),
             "service_account": config.get("service_account", self.service_account),
+            "service_password": config.get("service_password", self.service_password),
             "base_dn": config.get("base_dn", self.base_dn),
             "user_dn": config.get("user_dn", self.user_dn),
             "groups_dn": config.get("groups_dn", ""),
