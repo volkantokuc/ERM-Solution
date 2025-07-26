@@ -1440,7 +1440,7 @@ class SSLCertificate(BaseModel):
 class SSLCertificateUpload(BaseModel):
     name: str
     certificate_file: str  # Base64 encoded file content
-    certificate_type: str = Field(..., regex="^(pfx|cer)$")
+    certificate_type: str = Field(..., pattern="^(pfx|cer)$")
     password: Optional[str] = None  # For PFX files
 
 class SSLConfigurationStatus(BaseModel):
