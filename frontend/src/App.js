@@ -3176,6 +3176,410 @@ const NotificationsPage = () => {
   );
 };
 
+// SMTP Configuration Component
+const SMTPSettings = () => {
+  const [config, setConfig] = useState({
+    enabled: false,
+    server: '',
+    port: 587,
+    username: '',
+    password: '',
+    from_email: '',
+    from_name: 'ERM System',
+    use_tls: true,
+    use_ssl: false,
+    timeout: 30
+  });
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  const [testEmail, setTestEmail] = useState({
+    recipient_email: '',
+    subject: 'SMTP Test Email',
+    message: 'This is a test email from your ERM system SMTP configuration. If you receive this email, your SMTP server is working correctly.'
+  });
+  const [sendingTest, setSendingTest] = useState(false);
+
+  useEffect(() => {
+    fetchConfig();
+    fetchStatus();
+  }, []);
+
+  const fetchConfig = async () => {
+    try {
+      const response = await axios.get(`${API}/smtp/config`);
+      setConfig({ ...config, ...response.data });
+    } catch (error) {
+      console.error('Error fetching SMTP config:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/smtp/status`);
+      setStatus(response.data);
+    } catch (error) {
+      console.error('Error fetching SMTP status:', error);
+    }
+  };
+
+  const saveConfig = async () => {
+    setSaving(true);
+    try {
+      const response = await axios.put(`${API}/smtp/config`, config);
+      alert('SMTP configuration saved successfully');
+      setStatus({ ...status, enabled: config.enabled, configured: true });
+    } catch (error) {
+      console.error('Error saving SMTP config:', error);
+      alert('Failed to save SMTP configuration');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const testConnection = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const response = await axios.post(`${API}/smtp/test-connection`);
+      setTestResult(response.data);
+    } catch (error) {
+      console.error('Error testing SMTP connection:', error);
+      setTestResult({ success: false, message: 'Connection test failed' });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const sendTestEmail = async () => {
+    if (!testEmail.recipient_email) {
+      alert('Please enter a recipient email address');
+      return;
+    }
+
+    setSendingTest(true);
+    try {
+      const response = await axios.post(`${API}/smtp/test-email`, testEmail);
+      setTestResult(response.data);
+    } catch (error) {
+      console.error('Error sending test email:', error);
+      setTestResult({ success: false, message: 'Failed to send test email' });
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white shadow rounded-lg p-6">
+        <div className="animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="space-y-3">
+            <div className="h-4 bg-gray-200 rounded w-full"></div>
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white shadow rounded-lg p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="text-lg font-medium text-gray-900 flex items-center">
+            📧 Enterprise SMTP Configuration
+            {status && (
+              <span className={`ml-2 px-2 py-1 text-xs rounded ${
+                status.enabled && status.configured 
+                  ? 'bg-green-100 text-green-800' 
+                  : 'bg-yellow-100 text-yellow-800'
+              }`}>
+                {status.enabled && status.configured ? 'Active' : status.configured ? 'Configured' : 'Not Configured'}
+              </span>
+            )}
+          </h3>
+          <p className="text-sm text-gray-500">Configure enterprise SMTP server for email notifications</p>
+        </div>
+        <button
+          onClick={testConnection}
+          disabled={testing || !config.server || !config.from_email}
+          className={`px-4 py-2 rounded-md text-sm font-medium ${
+            testing || !config.server || !config.from_email
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
+        >
+          {testing ? 'Testing...' : 'Test Connection'}
+        </button>
+      </div>
+
+      {/* Test Results */}
+      {testResult && (
+        <div className={`mb-6 p-4 rounded-md ${
+          testResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+        }`}>
+          <div className="flex">
+            <div className={`${testResult.success ? 'text-green-400' : 'text-red-400'} mr-3`}>
+              {testResult.success ? '✅' : '❌'}
+            </div>
+            <div>
+              <h4 className={`text-sm font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                {testResult.success ? 'Success' : 'Failed'}
+              </h4>
+              <p className={`text-sm ${testResult.success ? 'text-green-700' : 'text-red-700'}`}>
+                {testResult.message}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-6">
+        {/* Basic Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Basic Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={config.enabled}
+                  onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+                />
+                <span className="ml-2 text-sm text-gray-700">Enable SMTP Email Notifications</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Server Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Server Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                SMTP Server
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                value={config.server}
+                onChange={(e) => setConfig({ ...config, server: e.target.value })}
+                placeholder="smtp.company.com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Port
+              </label>
+              <input
+                type="number"
+                value={config.port}
+                onChange={(e) => setConfig({ ...config, port: parseInt(e.target.value) || 587 })}
+                placeholder="587"
+                min="1"
+                max="65535"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+              <p className="text-sm text-gray-500 mt-1">
+                Common ports: 587 (TLS), 465 (SSL), 25 (Plain)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Authentication Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Authentication</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Username
+              </label>
+              <input
+                type="text"
+                value={config.username}
+                onChange={(e) => setConfig({ ...config, username: e.target.value })}
+                placeholder="smtp_username or email@company.com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Password
+              </label>
+              <input
+                type="password"
+                value={config.password}
+                onChange={(e) => setConfig({ ...config, password: e.target.value })}
+                placeholder="Enter SMTP password"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+          <p className="text-sm text-gray-500 mt-2">
+            Leave username and password empty if your SMTP server doesn't require authentication
+          </p>
+        </div>
+
+        {/* Email Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Email Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                From Email Address
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="email"
+                value={config.from_email}
+                onChange={(e) => setConfig({ ...config, from_email: e.target.value })}
+                placeholder="noreply@company.com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                From Name
+              </label>
+              <input
+                type="text"
+                value={config.from_name}
+                onChange={(e) => setConfig({ ...config, from_name: e.target.value })}
+                placeholder="ERM System"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Security Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Security Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={config.use_tls}
+                  onChange={(e) => setConfig({ ...config, use_tls: e.target.checked, use_ssl: e.target.checked ? false : config.use_ssl })}
+                  className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+                />
+                <span className="ml-2 text-sm text-gray-700">Use TLS (Recommended)</span>
+              </label>
+            </div>
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={config.use_ssl}
+                  onChange={(e) => setConfig({ ...config, use_ssl: e.target.checked, use_tls: e.target.checked ? false : config.use_tls })}
+                  className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+                />
+                <span className="ml-2 text-sm text-gray-700">Use SSL/TLS</span>
+              </label>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Timeout (seconds)
+              </label>
+              <input
+                type="number"
+                value={config.timeout}
+                onChange={(e) => setConfig({ ...config, timeout: parseInt(e.target.value) || 30 })}
+                min="5"
+                max="120"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+          <p className="text-sm text-gray-500 mt-2">
+            TLS is recommended for port 587, SSL/TLS for port 465
+          </p>
+        </div>
+
+        {/* Test Email */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Test Email</h4>
+          <div className="bg-gray-50 p-4 rounded-md">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Recipient Email</label>
+                <input
+                  type="email"
+                  value={testEmail.recipient_email}
+                  onChange={(e) => setTestEmail({ ...testEmail, recipient_email: e.target.value })}
+                  placeholder="test@company.com"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                <input
+                  type="text"
+                  value={testEmail.subject}
+                  onChange={(e) => setTestEmail({ ...testEmail, subject: e.target.value })}
+                  placeholder="SMTP Test Email"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+              <textarea
+                value={testEmail.message}
+                onChange={(e) => setTestEmail({ ...testEmail, message: e.target.value })}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter test email message..."
+              />
+            </div>
+            <button
+              onClick={sendTestEmail}
+              disabled={sendingTest || !testEmail.recipient_email || !config.server || !config.from_email}
+              className={`px-4 py-2 rounded-md text-sm font-medium ${
+                sendingTest || !testEmail.recipient_email || !config.server || !config.from_email
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-green-600 text-white hover:bg-green-700'
+              }`}
+            >
+              {sendingTest ? 'Sending Test Email...' : 'Send Test Email'}
+            </button>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex justify-end space-x-4 pt-4 border-t">
+          <button
+            onClick={fetchConfig}
+            disabled={loading}
+            className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            Reset
+          </button>
+          <button
+            onClick={saveConfig}
+            disabled={saving}
+            className="px-4 py-2 bg-blue-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            {saving ? 'Saving...' : 'Save Configuration'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Settings Page
 const SettingsPage = () => {
   return (
