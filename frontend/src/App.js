@@ -231,17 +231,6 @@ const Login = ({ onToggle }) => {
     setLoading(false);
   };
 
-  const handleAzureLogin = async () => {
-    setLoading(true);
-    // Mock Azure AD login - in production, use MSAL
-    const mockAzureToken = "mock-azure-token-replace-with-real-msal-token";
-    const success = await azureLogin(mockAzureToken);
-    if (!success) {
-      alert('Azure login failed. Please try again.');
-    }
-    setLoading(false);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
       <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
