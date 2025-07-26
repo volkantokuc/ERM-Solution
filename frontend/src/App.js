@@ -2204,206 +2204,227 @@ const RiskRegister = () => {
           </div>
         </div>
 
-        {/* Risk List */}
-        <div className="space-y-4">
-          {filteredRisks.length === 0 ? (
-            <div className="bg-white p-8 rounded-lg shadow-sm text-center">
-              <div className="text-gray-400 text-4xl mb-4">⚠️</div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No risks found</h3>
-              <p className="text-gray-600 mb-4">
-                {risks.length === 0 
-                  ? "Get started by adding your first risk to the register."
-                  : "Try adjusting your filters or search terms."
-                }
-              </p>
-              {risks.length === 0 && (
-                <button
-                  onClick={() => setShowForm(true)}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
-                >
-                  Add First Risk
-                </button>
-              )}
-            </div>
-          ) : (
-            filteredRisks.map((risk) => {
-              const inherentRisk = getRiskLevel(risk.inherent_score);
-              const residualRisk = risk.residual_score ? getRiskLevel(risk.residual_score) : null;
-              
-              // Helper function to get appetite status badge
-              const getAppetiteStatusBadge = (appetiteStatus) => {
-                if (!appetiteStatus) return null;
-                
-                const colorClass = appetiteStatus.color === 'green' 
-                  ? 'bg-green-100 text-green-800' 
-                  : appetiteStatus.color === 'amber'
-                  ? 'bg-yellow-100 text-yellow-800'
-                  : 'bg-red-100 text-red-800';
-                
-                return (
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${colorClass}`} title={appetiteStatus.description}>
-                    📊 {appetiteStatus.label}
-                  </span>
-                );
-              };
+        {/* Enhanced Risk Cards with 6-Level Classification */}
+        {filteredRisks.length === 0 ? (
+          <div className="text-center py-12">
+            <div className="text-gray-400 text-6xl mb-4">⚠️</div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No Risks Found</h3>
+            <p className="text-gray-600">
+              {risks.length === 0 
+                ? "Get started by adding your first risk to the register."
+                : "Try adjusting your filters to see more risks."
+              }
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredRisks.map((risk) => {
+              const riskLevel = getRiskLevel(risk);
+              const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+              const kriInfo = getKRIInfo(risk);
               
               return (
-                <div key={risk.id} className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition-shadow">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-3 mb-2">
-                        <h3 className="text-lg font-semibold text-gray-900">{risk.title}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${inherentRisk.color}`}>
-                          {inherentRisk.level} Risk
-                        </span>
-                        {getAppetiteStatusBadge(risk.priority_appetite_status)}
-                        <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium capitalize">
-                          {risk.status.replace('_', ' ')}
-                        </span>
-                        {risk.owner_email && (
-                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
-                            📧 Notifications
+                <div key={risk.id} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  {/* Risk Header with 6-Level Status */}
+                  <div className="px-6 py-4 border-b border-gray-200">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-3 mb-2">
+                          <h3 className="text-lg font-semibold text-gray-900">{risk.title}</h3>
+                          
+                          {/* 6-Level Appetite Status Badge */}
+                          {appetiteStatus && (
+                            <span 
+                              className="px-3 py-1 rounded-full text-sm font-medium"
+                              style={getAppetiteStatusStyle(appetiteStatus)}
+                            >
+                              {appetiteStatus.label}
+                            </span>
+                          )}
+                          
+                          {/* Category Badge */}
+                          <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+                            {risk.category?.replace('_', ' ') || 'Uncategorized'}
                           </span>
-                        )}
-                      </div>
-                      
-                      <p className="text-gray-600 mb-3">{risk.description}</p>
-                      
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <span className="text-gray-500">Category:</span>
-                          <p className="font-medium capitalize">{risk.category.replace('_', ' ')}</p>
                         </div>
-                        <div>
-                          <span className="text-gray-500">Owner:</span>
-                          <p className="font-medium">{risk.owner_name}</p>
-                          {risk.owner_email && (
-                            <p className="text-xs text-gray-500">{risk.owner_email}</p>
+                        
+                        <p className="text-gray-600 text-sm">{risk.description}</p>
+                        
+                        {/* Risk Scores with European Formatting */}
+                        <div className="mt-3 flex items-center space-x-6 text-sm">
+                          <div>
+                            <span className="text-gray-500">Inherent Score:</span>
+                            <span className="ml-1 font-medium">
+                              {formatNumber(risk.inherent_score, { decimals: 2, showDecimals: true })} 
+                              <span className="text-gray-400 ml-1">
+                                (L{formatNumber(risk.likelihood, { decimals: 1, showDecimals: true })}% × I{formatNumber(risk.impact, { decimals: 2, showDecimals: true })} {risk.impact_unit})
+                              </span>
+                            </span>
+                          </div>
+                          
+                          {risk.residual_score && (
+                            <div>
+                              <span className="text-gray-500">Residual Score:</span>
+                              <span className="ml-1 font-medium">
+                                {formatNumber(risk.residual_score, { decimals: 2, showDecimals: true })}
+                                <span className="text-gray-400 ml-1">
+                                  (L{formatNumber(risk.residual_likelihood, { decimals: 1, showDecimals: true })}% × I{formatNumber(risk.residual_impact, { decimals: 2, showDecimals: true })})
+                                </span>
+                              </span>
+                            </div>
                           )}
                         </div>
-                        {risk.related_department && (
-                          <div>
-                            <span className="text-gray-500">Department:</span>
-                            <p className="font-medium">{risk.related_department}</p>
-                          </div>
-                        )}
-                        <div>
-                          <span className="text-gray-500">Inherent Score:</span>
-                          <p className="font-medium">
-                            {formatNumber(risk.inherent_score, { decimals: 2, showDecimals: true }) || 'N/A'} (L{formatNumber(risk.likelihood, { decimals: 1, showDecimals: true })}% × I{formatNumber(risk.impact, { decimals: 2, showDecimals: true })} {risk.impact_unit || ''})
-                          </p>
-                        </div>
-                        {risk.residual_score && (
-                          <div>
-                            <span className="text-gray-500">Residual Score:</span>
-                            <p className="font-medium">
-                              {formatNumber(risk.residual_score, { decimals: 2, showDecimals: true }) || 'N/A'} (L{formatNumber(risk.residual_likelihood, { decimals: 1, showDecimals: true })}% × I{formatNumber(risk.residual_impact, { decimals: 2, showDecimals: true })})
-                            </p>
-                          </div>
-                        )}
-                        
-                        {/* KRI Information */}
-                        {(risk.kri_category || risk.kri_type) && (
-                          <div className="bg-purple-50 p-3 rounded-lg">
-                            <div className="flex items-center mb-2">
-                              <span className="text-purple-600 font-medium text-sm">📊 KRI Integration</span>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                              {risk.kri_category && (
-                                <div>
-                                  <span className="text-gray-500">Category:</span>
-                                  <span className="ml-1 font-medium capitalize">{risk.kri_category.replace('_', ' ')}</span>
-                                </div>
-                              )}
-                              {risk.kri_type && (
-                                <div>
-                                  <span className="text-gray-500">Type:</span>
-                                  <span className="ml-1 font-medium capitalize">{risk.kri_type.replace('_', ' ')}</span>
-                                </div>
-                              )}
-                              {(risk.kri_current_value !== null && risk.kri_current_value !== undefined) && (
-                                <div>
-                                  <span className="text-gray-500">Current:</span>
-                                  <span className="ml-1 font-medium">
-                                    {formatNumber(risk.kri_current_value, { decimals: 2, showDecimals: true })} {risk.kri_unit || ''}
-                                    {risk.kri_threshold_value && risk.kri_current_value > risk.kri_threshold_value && (
-                                      <span className="ml-1 text-red-600 font-bold">⚠️ Threshold Exceeded</span>
-                                    )}
-                                  </span>
-                                </div>
-                              )}
-                              {(risk.kri_threshold_value !== null && risk.kri_threshold_value !== undefined) && (
-                                <div>
-                                  <span className="text-gray-500">Threshold:</span>
-                                  <span className="ml-1 font-medium">{formatNumber(risk.kri_threshold_value, { decimals: 2, showDecimals: true })} {risk.kri_unit || ''}</span>
-                                </div>
-                              )}
-                              {risk.kri_target_frequency && (
-                                <div>
-                                  <span className="text-gray-500">Frequency:</span>
-                                  <span className="ml-1 font-medium capitalize">{risk.kri_target_frequency}</span>
-                                </div>
-                              )}
-                            </div>
-                            {risk.kri_description && (
-                              <div className="mt-2">
-                                <span className="text-gray-500 text-xs">Description:</span>
-                                <p className="text-xs text-gray-700 mt-1">{risk.kri_description}</p>
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
                       
-                      {risk.tags && risk.tags.length > 0 && (
-                        <div className="mt-3">
-                          <div className="flex flex-wrap gap-1">
-                            {risk.tags.map((tag, index) => (
-                              <span key={index} className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
-                                {tag}
-                              </span>
-                            ))}
+                      {/* Action Buttons */}
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingRisk(risk);
+                            setShowForm(true);
+                          }}
+                          className="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-sm"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteRisk(risk.id)}
+                          className="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-sm"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* KRI Information with Ascending/Descending Logic */}
+                  {kriInfo && (
+                    <div className="px-6 py-3 bg-gray-50 border-b border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-4">
+                          <div>
+                            <span className="text-sm font-medium text-gray-700">KRI: {kriInfo.name}</span>
+                            <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              {kriInfo.logic === 'ascending' ? '📈 Higher = More Risk' : '📉 Lower = More Risk'}
+                            </span>
                           </div>
+                          
+                          {kriInfo.currentValue !== undefined && (
+                            <div className="text-sm">
+                              <span className="text-gray-500">Current:</span>
+                              <span className="ml-1 font-medium">
+                                {formatNumber(kriInfo.currentValue, { decimals: 2, showDecimals: true })} {kriInfo.unit}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* KRI Thresholds */}
+                        <div className="flex items-center space-x-4 text-xs">
+                          <div className="text-center">
+                            <div className="text-green-700 font-medium">Reference</div>
+                            <div>{formatNumber(kriInfo.reference, { decimals: 2, showDecimals: true })} {kriInfo.unit}</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-yellow-700 font-medium">In-Tolerance</div>
+                            <div>{formatNumber(kriInfo.in_tolerance, { decimals: 2, showDecimals: true })} {kriInfo.unit}</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-red-700 font-medium">Out-of-Tolerance</div>
+                            <div>{formatNumber(kriInfo.out_of_tolerance, { decimals: 2, showDecimals: true })} {kriInfo.unit}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* KRI Appetite Status */}
+                      {risk.kri_appetite_status && (
+                        <div className="mt-2">
+                          <span className="text-sm text-gray-600">KRI Status: </span>
+                          <span 
+                            className="px-2 py-1 rounded-full text-xs font-medium"
+                            style={{
+                              backgroundColor: risk.kri_appetite_status.color_rgb,
+                              color: ['very_low', 'low'].includes(risk.kri_appetite_status.level) ? 'black' : 'white'
+                            }}
+                          >
+                            {risk.kri_appetite_status.label}
+                          </span>
+                          <span className="ml-2 text-xs text-gray-500">
+                            {risk.kri_appetite_status.description}
+                          </span>
                         </div>
                       )}
                     </div>
-                    
-                    <div className="flex space-x-2 ml-4">
-                      <button
-                        onClick={() => {
-                          setEditingRisk(risk);
-                          setShowForm(true);
-                        }}
-                        className="px-3 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteRisk(risk.id)}
-                        className="px-3 py-1 text-red-600 hover:bg-red-50 rounded text-sm"
-                      >
-                        Delete
-                      </button>
+                  )}
+                  
+                  {/* Risk Details */}
+                  <div className="px-6 py-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <div className="text-gray-500 mb-1">Owner</div>
+                        <div className="font-medium">{risk.owner_name}</div>
+                        <div className="text-gray-400">{risk.owner_email}</div>
+                      </div>
+                      
+                      <div>
+                        <div className="text-gray-500 mb-1">Status & Department</div>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            risk.status === 'active' ? 'bg-green-100 text-green-800' :
+                            risk.status === 'monitoring' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {risk.status || 'Unknown'}
+                          </span>
+                          <span className="text-gray-600">{risk.department || 'N/A'}</span>
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <div className="text-gray-500 mb-1">Last Updated</div>
+                        <div className="font-medium">
+                          {risk.updated_at ? new Date(risk.updated_at).toLocaleDateString() : 'N/A'}
+                        </div>
+                      </div>
                     </div>
+                    
+                    {/* Tags */}
+                    {risk.tags && risk.tags.length > 0 && (
+                      <div className="mt-4">
+                        <div className="text-gray-500 text-sm mb-2">Tags</div>
+                        <div className="flex flex-wrap gap-2">
+                          {risk.tags.map((tag, index) => (
+                            <span key={index} className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
+        
+        {/* Risk Form Modal */}
+        {(showForm || editingRisk) && (
+          <RiskForm
+            risk={editingRisk}
+            onClose={() => {
+              setShowForm(false);
+              setEditingRisk(null);
+            }}
+            onSave={handleSaveRisk}
+            selectedEnterprise={selectedEnterprise}
+            enterprises={enterprises}
+          />
+        )}
       </div>
-
-      {/* Risk Form Modal */}
-      {showForm && (
-        <RiskForm
-          risk={editingRisk}
-          onSave={handleSaveRisk}
-          onCancel={() => {
-            setShowForm(false);
-            setEditingRisk(null);
-          }}
-        />
-      )}
+    </div>
+  );
+};
     </div>
   );
 };
