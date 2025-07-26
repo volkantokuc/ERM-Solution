@@ -3333,6 +3333,522 @@ const SettingsPage = () => {
   );
 };
 
+// LDAPS Configuration Component
+const LDAPSSettings = () => {
+  const [config, setConfig] = useState({
+    enabled: false,
+    server: '',
+    port: 636,
+    domain: '',
+    service_account: '',
+    service_password: '',
+    base_dn: '',
+    user_dn: '',
+    use_ssl: true,
+    validate_certificate: false,
+    connection_timeout: 10,
+    search_timeout: 30
+  });
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  const [showTestAuth, setShowTestAuth] = useState(false);
+  const [testCredentials, setTestCredentials] = useState({ username: '', password: '' });
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    fetchConfig();
+    fetchStatus();
+  }, []);
+
+  const fetchConfig = async () => {
+    try {
+      const response = await axios.get(`${API}/ldaps/config`);
+      setConfig({ ...config, ...response.data });
+    } catch (error) {
+      console.error('Error fetching LDAPS config:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/ldaps/status`);
+      setStatus(response.data);
+    } catch (error) {
+      console.error('Error fetching LDAPS status:', error);
+    }
+  };
+
+  const saveConfig = async () => {
+    setSaving(true);
+    try {
+      const response = await axios.put(`${API}/ldaps/config`, config);
+      alert('LDAPS configuration saved successfully');
+      setStatus({ ...status, enabled: config.enabled, configured: true });
+    } catch (error) {
+      console.error('Error saving LDAPS config:', error);
+      alert('Failed to save LDAPS configuration');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const testConnection = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const response = await axios.post(`${API}/ldaps/test-connection`);
+      setTestResult(response.data);
+    } catch (error) {
+      console.error('Error testing LDAPS connection:', error);
+      setTestResult({ success: false, message: 'Connection test failed' });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const testAuthentication = async () => {
+    if (!testCredentials.username || !testCredentials.password) {
+      alert('Please enter both username and password for testing');
+      return;
+    }
+
+    setTesting(true);
+    try {
+      const response = await axios.post(`${API}/ldaps/test-auth`, testCredentials);
+      setTestResult(response.data);
+      if (response.data.success && response.data.user) {
+        setTestResult({
+          ...response.data,
+          message: `Authentication successful for ${response.data.user.full_name} (${response.data.user.email})`
+        });
+      }
+    } catch (error) {
+      console.error('Error testing LDAPS authentication:', error);
+      setTestResult({ success: false, message: 'Authentication test failed' });
+    } finally {
+      setTesting(false);
+      setTestCredentials({ username: '', password: '' });
+    }
+  };
+
+  const searchUsers = async () => {
+    setSearching(true);
+    try {
+      const response = await axios.get(`${API}/ldaps/search-users?search=${searchTerm}&limit=20`);
+      setSearchResults(response.data);
+    } catch (error) {
+      console.error('Error searching LDAPS users:', error);
+      setSearchResults({ success: false, message: 'User search failed' });
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white shadow rounded-lg p-6">
+        <div className="animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="space-y-3">
+            <div className="h-4 bg-gray-200 rounded w-full"></div>
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white shadow rounded-lg p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="text-lg font-medium text-gray-900 flex items-center">
+            🔐 LDAPS Configuration
+            {status && (
+              <span className={`ml-2 px-2 py-1 text-xs rounded ${
+                status.enabled && status.configured 
+                  ? 'bg-green-100 text-green-800' 
+                  : 'bg-yellow-100 text-yellow-800'
+              }`}>
+                {status.enabled && status.configured ? 'Active' : status.configured ? 'Configured' : 'Not Configured'}
+              </span>
+            )}
+          </h3>
+          <p className="text-sm text-gray-500">Configure LDAPS authentication for enterprise directory integration</p>
+        </div>
+        <button
+          onClick={testConnection}
+          disabled={testing || !config.server || !config.domain}
+          className={`px-4 py-2 rounded-md text-sm font-medium ${
+            testing || !config.server || !config.domain
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
+        >
+          {testing ? 'Testing...' : 'Test Connection'}
+        </button>
+      </div>
+
+      {/* Test Results */}
+      {testResult && (
+        <div className={`mb-6 p-4 rounded-md ${
+          testResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+        }`}>
+          <div className="flex">
+            <div className={`${testResult.success ? 'text-green-400' : 'text-red-400'} mr-3`}>
+              {testResult.success ? '✅' : '❌'}
+            </div>
+            <div>
+              <h4 className={`text-sm font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                {testResult.success ? 'Test Successful' : 'Test Failed'}
+              </h4>
+              <p className={`text-sm ${testResult.success ? 'text-green-700' : 'text-red-700'}`}>
+                {testResult.message}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-6">
+        {/* Basic Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Basic Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={config.enabled}
+                  onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+                />
+                <span className="ml-2 text-sm text-gray-700">Enable LDAPS Authentication</span>
+              </label>
+            </div>
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={config.use_ssl}
+                  onChange={(e) => setConfig({ ...config, use_ssl: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+                />
+                <span className="ml-2 text-sm text-gray-700">Use SSL/TLS (Port 636)</span>
+              </label>
+            </div>
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={config.validate_certificate}
+                  onChange={(e) => setConfig({ ...config, validate_certificate: e.target.checked })}
+                  className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+                />
+                <span className="ml-2 text-sm text-gray-700">Validate SSL Certificate</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Server Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Server Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                LDAPS Server
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                value={config.server}
+                onChange={(e) => setConfig({ ...config, server: e.target.value })}
+                placeholder="ldap.company.com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Port
+              </label>
+              <input
+                type="number"
+                value={config.port}
+                onChange={(e) => setConfig({ ...config, port: parseInt(e.target.value) || 636 })}
+                placeholder="636"
+                min="1"
+                max="65535"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Domain
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                value={config.domain}
+                onChange={(e) => setConfig({ ...config, domain: e.target.value })}
+                placeholder="company.com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Service Account Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Service Account Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Service Account Username
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                value={config.service_account}
+                onChange={(e) => setConfig({ ...config, service_account: e.target.value })}
+                placeholder="svc_ldap_bind"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Service Account Password
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="password"
+                value={config.service_password}
+                onChange={(e) => setConfig({ ...config, service_password: e.target.value })}
+                placeholder="Enter service account password"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Directory Structure Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Directory Structure Configuration</h4>
+          <div className="grid grid-cols-1 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Base DN
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                value={config.base_dn}
+                onChange={(e) => setConfig({ ...config, base_dn: e.target.value })}
+                placeholder="dc=company,dc=com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                USER DN Area
+                <span className="text-gray-500 ml-1">(Optional - defaults to Base DN)</span>
+              </label>
+              <input
+                type="text"
+                value={config.user_dn}
+                onChange={(e) => setConfig({ ...config, user_dn: e.target.value })}
+                placeholder="ou=users,dc=company,dc=com"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+              <p className="text-sm text-gray-500 mt-1">
+                Specify the organizational unit where user accounts are located
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Advanced Configuration */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Advanced Configuration</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Connection Timeout (seconds)
+              </label>
+              <input
+                type="number"
+                value={config.connection_timeout}
+                onChange={(e) => setConfig({ ...config, connection_timeout: parseInt(e.target.value) || 10 })}
+                min="5"
+                max="60"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Search Timeout (seconds)
+              </label>
+              <input
+                type="number"
+                value={config.search_timeout}
+                onChange={(e) => setConfig({ ...config, search_timeout: parseInt(e.target.value) || 30 })}
+                min="10"
+                max="120"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Test Authentication */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Test Authentication</h4>
+          <div className="bg-gray-50 p-4 rounded-md">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Test Username</label>
+                <input
+                  type="text"
+                  value={testCredentials.username}
+                  onChange={(e) => setTestCredentials({ ...testCredentials, username: e.target.value })}
+                  placeholder="test.user"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Test Password</label>
+                <input
+                  type="password"
+                  value={testCredentials.password}
+                  onChange={(e) => setTestCredentials({ ...testCredentials, password: e.target.value })}
+                  placeholder="Enter test password"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+            <button
+              onClick={testAuthentication}
+              disabled={testing || !testCredentials.username || !testCredentials.password}
+              className={`px-4 py-2 rounded-md text-sm font-medium ${
+                testing || !testCredentials.username || !testCredentials.password
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-green-600 text-white hover:bg-green-700'
+              }`}
+            >
+              {testing ? 'Testing Authentication...' : 'Test User Authentication'}
+            </button>
+          </div>
+        </div>
+
+        {/* User Search */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Directory Search</h4>
+          <div className="bg-gray-50 p-4 rounded-md">
+            <div className="flex gap-2 mb-4">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search users by name, email, or username"
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+              <button
+                onClick={searchUsers}
+                disabled={searching || !config.enabled}
+                className={`px-4 py-2 rounded-md text-sm font-medium ${
+                  searching || !config.enabled
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                }`}
+              >
+                {searching ? 'Searching...' : 'Search Users'}
+              </button>
+            </div>
+
+            {searchResults && (
+              <div className="mt-4">
+                {searchResults.success ? (
+                  <div>
+                    <p className="text-sm text-gray-600 mb-2">Found {searchResults.count} users:</p>
+                    <div className="max-h-64 overflow-y-auto border rounded">
+                      {searchResults.users?.map((user, index) => (
+                        <div key={index} className="p-3 border-b last:border-b-0 bg-white">
+                          <div className="flex justify-between">
+                            <div>
+                              <p className="font-medium text-gray-900">{user.full_name || user.username}</p>
+                              <p className="text-sm text-gray-600">{user.email}</p>
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              {user.department && <p>Dept: {user.department}</p>}
+                              {user.title && <p>Title: {user.title}</p>}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-red-600">{searchResults.message}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex justify-end space-x-4 pt-4 border-t">
+          <button
+            onClick={fetchConfig}
+            disabled={loading}
+            className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            Reset
+          </button>
+          <button
+            onClick={saveConfig}
+            disabled={saving}
+            className="px-4 py-2 bg-blue-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            {saving ? 'Saving...' : 'Save Configuration'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Settings Page
+const SettingsPage = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">System Settings</h1>
+          <p className="text-gray-600 mt-1">Configure system preferences and integrations</p>
+        </div>
+
+        <div className="space-y-8">
+          <NotificationSettings />
+          <AzureADUsers />
+          <LDAPSSettings />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Dashboard Component (Updated with navigation)
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
