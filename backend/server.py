@@ -2339,9 +2339,9 @@ def calculate_score_based_classification(risk_score: float, category: str, appet
 # Risk Appetite Endpoints
 @api_router.get("/risk-appetite/kri-thresholds")
 async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
-    """Get risk appetite KRI thresholds for all categories"""
+    """Get risk appetite KRI thresholds for all categories with new 6-level structure"""
     try:
-        # Default risk appetite configuration
+        # Enhanced risk appetite configuration with Reference/In-Tolerance/Out-of-Tolerance structure
         default_thresholds = {
             "financial": {
                 "statement": "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
@@ -2349,21 +2349,23 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                 "kris": [
                     {
                         "id": "fin_001",
-                        "name": "Return on Equity (ROE)",
-                        "target": 15,
-                        "unit": "%",
-                        "threshold_green": 15,
-                        "threshold_amber": 10,
-                        "threshold_red": 5
+                        "name": "EBITDA",
+                        "unit": "TL",
+                        "logic": "ascending",
+                        "reference": 100000,
+                        "in_tolerance": 200000, 
+                        "out_of_tolerance": 300000,
+                        "description": "Earnings before interest, taxes, depreciation, and amortization"
                     },
                     {
                         "id": "fin_002", 
-                        "name": "Cost of Risk",
-                        "target": 50,
-                        "unit": "basis points",
-                        "threshold_green": 50,
-                        "threshold_amber": 75,
-                        "threshold_red": 100
+                        "name": "Return on Equity (ROE)",
+                        "unit": "%",
+                        "logic": "descending",
+                        "reference": 15,
+                        "in_tolerance": 12,
+                        "out_of_tolerance": 8,
+                        "description": "Return on equity ratio"
                     }
                 ]
             },
@@ -2374,12 +2376,22 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                     {
                         "id": "op_001",
                         "name": "System Uptime",
-                        "target": 99.9,
-                        "current": 99.5,
                         "unit": "%",
-                        "threshold_green": 99.5,
-                        "threshold_amber": 99.0,
-                        "threshold_red": 98.0
+                        "logic": "descending",
+                        "reference": 99.9,
+                        "in_tolerance": 99.5,
+                        "out_of_tolerance": 98.0,
+                        "description": "System availability percentage"
+                    },
+                    {
+                        "id": "op_002",
+                        "name": "Process Error Rate", 
+                        "unit": "%",
+                        "logic": "ascending",
+                        "reference": 0.1,
+                        "in_tolerance": 0.2,
+                        "out_of_tolerance": 0.5,
+                        "description": "Percentage of process errors"
                     }
                 ]
             },
@@ -2390,12 +2402,22 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                     {
                         "id": "mkt_001",
                         "name": "Market Share",
-                        "target": 25,
-                        "current": 22,
                         "unit": "%",
-                        "threshold_green": 25,
-                        "threshold_amber": 20,
-                        "threshold_red": 15
+                        "logic": "descending",
+                        "reference": 15,
+                        "in_tolerance": 13,
+                        "out_of_tolerance": 11,
+                        "description": "Company market share percentage"
+                    },
+                    {
+                        "id": "mkt_002",
+                        "name": "Revenue Volatility",
+                        "unit": "%", 
+                        "logic": "ascending",
+                        "reference": 10,
+                        "in_tolerance": 15,
+                        "out_of_tolerance": 20,
+                        "description": "Revenue volatility percentage"
                     }
                 ]
             },
@@ -2406,12 +2428,22 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                     {
                         "id": "comp_001",
                         "name": "Regulatory Violations",
-                        "target": 0,
-                        "current": 0,
                         "unit": "count",
-                        "threshold_green": 0,
-                        "threshold_amber": 1,
-                        "threshold_red": 2
+                        "logic": "ascending",
+                        "reference": 0,
+                        "in_tolerance": 1,
+                        "out_of_tolerance": 2,
+                        "description": "Number of regulatory violations"
+                    },
+                    {
+                        "id": "comp_002",
+                        "name": "Customer Complaints",
+                        "unit": "per 1000",
+                        "logic": "ascending", 
+                        "reference": 2,
+                        "in_tolerance": 5,
+                        "out_of_tolerance": 10,
+                        "description": "Customer complaints per 1000 customers"
                     }
                 ]
             },
@@ -2422,12 +2454,22 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                     {
                         "id": "str_001",
                         "name": "Strategic Initiative Success Rate",
-                        "target": 80,
-                        "current": 75,
                         "unit": "%",
-                        "threshold_green": 80,
-                        "threshold_amber": 70,
-                        "threshold_red": 60
+                        "logic": "descending",
+                        "reference": 80,
+                        "in_tolerance": 70,
+                        "out_of_tolerance": 60,
+                        "description": "Success rate of strategic initiatives"
+                    },
+                    {
+                        "id": "str_002",
+                        "name": "Innovation Investment",
+                        "unit": "% of revenue",
+                        "logic": "descending",
+                        "reference": 15,
+                        "in_tolerance": 10,
+                        "out_of_tolerance": 5,
+                        "description": "Innovation investment as percentage of revenue"
                     }
                 ]
             },
@@ -2437,13 +2479,23 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                 "kris": [
                     {
                         "id": "ext_001",
+                        "name": "Supply Chain Disruption",
+                        "unit": "days per year",
+                        "logic": "ascending",
+                        "reference": 2,
+                        "in_tolerance": 5,
+                        "out_of_tolerance": 10,
+                        "description": "Days of supply chain disruption per year"
+                    },
+                    {
+                        "id": "ext_002",
                         "name": "ESG Score",
-                        "target": 85,
-                        "current": 78,
                         "unit": "score",
-                        "threshold_green": 85,
-                        "threshold_amber": 75,
-                        "threshold_red": 65
+                        "logic": "descending",
+                        "reference": 85,
+                        "in_tolerance": 75,
+                        "out_of_tolerance": 65,
+                        "description": "Environmental, Social, Governance score"
                     }
                 ]
             }
