@@ -808,10 +808,6 @@ async def send_daily_reminders():
                 # Due soon
                 await email_service.send_action_notification(action, risk, "action_due", action["owner_email"])
 
-async def sync_azure_users():
-    """Sync users from Azure AD"""
-    await azure_service.sync_users_from_azure()
-
 # Authentication routes
 @api_router.post("/auth/register", response_model=User)
 async def register_user(user_data: UserCreate, background_tasks: BackgroundTasks):
