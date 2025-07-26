@@ -1927,6 +1927,128 @@ async def get_smtp_status(current_user: dict = Depends(verify_token)):
         "last_updated": config.get("updated_at")
     }
 
+# SSL Certificate Management endpoints
+@api_router.post("/ssl/upload-certificate")
+async def upload_ssl_certificate(upload_data: SSLCertificateUpload, current_user: dict = Depends(verify_token)):
+    """Upload SSL certificate (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ssl_service.upload_certificate(upload_data.dict(), current_user["user_id"])
+        if result["success"]:
+            return result
+        else:
+            raise HTTPException(status_code=400, detail=result["message"])
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"SSL certificate upload failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Certificate upload failed: {str(e)}")
+
+@api_router.get("/ssl/certificates")
+async def get_ssl_certificates(current_user: dict = Depends(verify_token)):
+    """Get all SSL certificates (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ssl_service.get_certificates()
+        if result["success"]:
+            return result
+        else:
+            raise HTTPException(status_code=500, detail=result["message"])
+    except Exception as e:
+        logging.error(f"Failed to retrieve SSL certificates: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve certificates: {str(e)}")
+
+@api_router.post("/ssl/activate/{certificate_id}")
+async def activate_ssl_certificate(certificate_id: str, current_user: dict = Depends(verify_token)):
+    """Activate SSL certificate (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ssl_service.activate_certificate(certificate_id)
+        if result["success"]:
+            return result
+        else:
+            raise HTTPException(status_code=400, detail=result["message"])
+    except Exception as e:
+        logging.error(f"SSL certificate activation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Certificate activation failed: {str(e)}")
+
+@api_router.post("/ssl/deploy/{certificate_id}")
+async def deploy_ssl_certificate(certificate_id: str, current_user: dict = Depends(verify_token)):
+    """Deploy SSL certificate to nginx (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ssl_service.deploy_certificate(certificate_id)
+        if result["success"]:
+            return result
+        else:
+            raise HTTPException(status_code=400, detail=result["message"])
+    except Exception as e:
+        logging.error(f"SSL certificate deployment failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Certificate deployment failed: {str(e)}")
+
+@api_router.delete("/ssl/certificates/{certificate_id}")
+async def delete_ssl_certificate(certificate_id: str, current_user: dict = Depends(verify_token)):
+    """Delete SSL certificate (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ssl_service.delete_certificate(certificate_id)
+        if result["success"]:
+            return result
+        else:
+            raise HTTPException(status_code=400, detail=result["message"])
+    except Exception as e:
+        logging.error(f"SSL certificate deletion failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Certificate deletion failed: {str(e)}")
+
+@api_router.get("/ssl/status")
+async def get_ssl_status(current_user: dict = Depends(verify_token)):
+    """Get SSL configuration status"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        # Get active certificate
+        active_cert = await db.ssl_certificates.find_one({"is_active": True})
+        
+        if not active_cert:
+            return {
+                "ssl_enabled": False,
+                "certificate_id": None,
+                "certificate_name": None,
+                "certificate_domains": [],
+                "certificate_expires": None,
+                "days_until_expiry": None,
+                "nginx_config_generated": False,
+                "last_deployed": None
+            }
+        
+        days_until_expiry = (active_cert["valid_until"] - datetime.utcnow()).days if active_cert.get("valid_until") else None
+        
+        return {
+            "ssl_enabled": True,
+            "certificate_id": active_cert["id"],
+            "certificate_name": active_cert["name"],
+            "certificate_domains": active_cert.get("domains", []),
+            "certificate_expires": active_cert.get("valid_until"),
+            "days_until_expiry": days_until_expiry,
+            "nginx_config_generated": True,
+            "last_deployed": active_cert.get("last_deployed")
+        }
+        
+    except Exception as e:
+        logging.error(f"Failed to get SSL status: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to get SSL status: {str(e)}")
+
 # Risk management routes
 @api_router.post("/risks", response_model=Risk)
 async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
