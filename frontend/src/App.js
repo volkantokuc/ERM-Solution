@@ -731,21 +731,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     status: risk?.status || 'active',
     tags: risk?.tags?.join(', ') || '',
     owner_email: risk?.owner_email || user?.email || '',
-    // New enhanced fields
-    strategic_goals: risk?.strategic_goals || '',
-    control_description: risk?.control_description || '',
-    opportunity_description: risk?.opportunity_description || '',
-    opportunity_impact: risk?.opportunity_impact || '',
-    opportunity_likelihood: risk?.opportunity_likelihood || '',
-    related_department: risk?.related_department || '',
-    // KRI Integration Fields
-    kri_category: risk?.kri_category || '',
-    kri_type: risk?.kri_type || '',
-    kri_threshold_value: risk?.kri_threshold_value || '',
-    kri_current_value: risk?.kri_current_value || '',
-    kri_unit: risk?.kri_unit || '',
-    kri_target_frequency: risk?.kri_target_frequency || '',
-    kri_description: risk?.kri_description || ''
+    related_department: risk?.related_department || ''
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
