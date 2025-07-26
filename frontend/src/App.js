@@ -281,29 +281,6 @@ const Login = ({ onToggle }) => {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
-        {/* Azure AD Login Option */}
-        {systemStatus?.features.azure_ad_integration && (
-          <div className="mt-4">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300" />
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Or</span>
-              </div>
-            </div>
-            
-            <button
-              onClick={handleAzureLogin}
-              disabled={loading}
-              className="mt-4 w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center"
-            >
-              <span className="mr-2">🔐</span>
-              {loading ? 'Connecting...' : 'Sign in with Azure AD'}
-            </button>
-          </div>
-        )}
         
         <div className="mt-6 text-center">
           <button
