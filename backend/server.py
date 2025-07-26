@@ -2522,8 +2522,12 @@ async def update_kri_thresholds(
 
 @api_router.get("/risks-with-appetite-status")
 async def get_risks_with_appetite_status(current_user: dict = Depends(verify_token)):
-    """Get all risks with their appetite status calculated"""
+    """Get all risks with their 6-level appetite status calculated"""
     try:
+        # Get risk appetite thresholds
+        appetites_response = await get_kri_thresholds(current_user)
+        appetites = appetites_response["kri_thresholds"]
+        
         # Get all risks
         risks_cursor = db.risks.find()
         risks = []
@@ -2532,78 +2536,73 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
             risk_doc["id"] = str(risk_doc["_id"])
             risk_doc.pop("_id", None)
             
-            # Calculate appetite status based on risk score
+            # Calculate 6-level appetite status for inherent score
             inherent_score = risk_doc.get("inherent_score", 0)
+            category = risk_doc.get("category", "financial")
             
-            # Default appetite status calculation
-            if inherent_score <= 8:
-                appetite_status = {
-                    "status": "on_target",
-                    "label": "On Target",
-                    "color": "green",
-                    "description": "Risk is within acceptable appetite levels"
-                }
-            elif inherent_score <= 15:
-                appetite_status = {
-                    "status": "within_tolerance",
-                    "label": "Within Tolerance", 
-                    "color": "amber",
-                    "description": "Risk is within tolerance levels"
-                }
-            elif inherent_score <= 25:
-                appetite_status = {
-                    "status": "out_of_tolerance",
-                    "label": "Out of Tolerance",
-                    "color": "red",
-                    "description": "Risk exceeds appetite tolerance"
-                }
-            else:
-                appetite_status = {
-                    "status": "critical",
-                    "label": "Critical",
-                    "color": "red",
-                    "description": "Risk is at critical levels"
-                }
+            inherent_classification = calculate_score_based_classification(
+                inherent_score, category, appetites
+            )
             
-            risk_doc["inherent_appetite_status"] = appetite_status
+            risk_doc["inherent_appetite_status"] = {
+                "level": inherent_classification.level,
+                "label": inherent_classification.label,
+                "color_rgb": inherent_classification.color_rgb,
+                "description": inherent_classification.description
+            }
             
-            # Add residual appetite status if residual score exists
+            # Calculate 6-level appetite status for residual score if exists
             residual_score = risk_doc.get("residual_score")
             if residual_score is not None:
-                if residual_score <= 8:
-                    residual_appetite_status = {
-                        "status": "on_target",
-                        "label": "On Target",
-                        "color": "green",
-                        "description": "Residual risk is within acceptable appetite levels"
-                    }
-                elif residual_score <= 15:
-                    residual_appetite_status = {
-                        "status": "within_tolerance",
-                        "label": "Within Tolerance",
-                        "color": "amber", 
-                        "description": "Residual risk is within tolerance levels"
-                    }
-                elif residual_score <= 25:
-                    residual_appetite_status = {
-                        "status": "out_of_tolerance",
-                        "label": "Out of Tolerance",
-                        "color": "red",
-                        "description": "Residual risk exceeds appetite tolerance"
-                    }
-                else:
-                    residual_appetite_status = {
-                        "status": "critical",
-                        "label": "Critical", 
-                        "color": "red",
-                        "description": "Residual risk is at critical levels"
-                    }
-                risk_doc["residual_appetite_status"] = residual_appetite_status
+                residual_classification = calculate_score_based_classification(
+                    residual_score, category, appetites
+                )
+                
+                risk_doc["residual_appetite_status"] = {
+                    "level": residual_classification.level,
+                    "label": residual_classification.label, 
+                    "color_rgb": residual_classification.color_rgb,
+                    "description": residual_classification.description
+                }
             else:
                 risk_doc["residual_appetite_status"] = None
                 
-            # Add a priority appetite status for frontend use
+            # Priority appetite status for frontend use (residual takes priority if available)
             risk_doc["priority_appetite_status"] = risk_doc["residual_appetite_status"] or risk_doc["inherent_appetite_status"]
+            
+            # Add KRI-specific classification if KRI is associated with the risk
+            kri_id = risk_doc.get("kri_id")
+            kri_current_value = risk_doc.get("kri_current_value")
+            
+            if kri_id and kri_current_value is not None:
+                # Find the KRI configuration from appetites
+                kri_config = None
+                for cat_key, cat_data in appetites.items():
+                    for kri in cat_data.get("kris", []):
+                        if kri["id"] == kri_id:
+                            kri_config = KRI(**kri)
+                            break
+                    if kri_config:
+                        break
+                
+                if kri_config:
+                    kri_classification = calculate_risk_classification(kri_current_value, kri_config)
+                    risk_doc["kri_appetite_status"] = {
+                        "level": kri_classification.level,
+                        "label": kri_classification.label,
+                        "color_rgb": kri_classification.color_rgb,
+                        "description": kri_classification.description,
+                        "kri_name": kri_config.name,
+                        "kri_logic": kri_config.logic,
+                        "current_value": kri_current_value,
+                        "reference": kri_config.reference,
+                        "in_tolerance": kri_config.in_tolerance,
+                        "out_of_tolerance": kri_config.out_of_tolerance
+                    }
+                else:
+                    risk_doc["kri_appetite_status"] = None
+            else:
+                risk_doc["kri_appetite_status"] = None
             
             risks.append(risk_doc)
         
@@ -2611,6 +2610,55 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching risks with appetite status: {str(e)}")
+
+# New endpoint for testing 6-level classification
+@api_router.post("/risk-appetite/test-classification")
+async def test_risk_classification(
+    test_data: dict,
+    current_user: dict = Depends(verify_token)
+):
+    """Test the 6-level risk classification system"""
+    try:
+        risk_value = test_data.get("risk_value")
+        kri_config = test_data.get("kri_config")
+        
+        if risk_value is None or not kri_config:
+            raise HTTPException(status_code=400, detail="Missing risk_value or kri_config")
+        
+        kri = KRI(**kri_config)
+        classification = calculate_risk_classification(risk_value, kri)
+        
+        # Calculate median values for reference
+        if kri.logic == "ascending":
+            median_ref_tolerance = (kri.reference + kri.in_tolerance) / 2
+            median_tolerance_critical = (kri.in_tolerance + kri.out_of_tolerance) / 2
+        else:
+            median_ref_tolerance = (kri.reference + kri.in_tolerance) / 2
+            median_tolerance_critical = (kri.in_tolerance + kri.out_of_tolerance) / 2
+        
+        return {
+            "classification": {
+                "level": classification.level,
+                "label": classification.label,
+                "color_rgb": classification.color_rgb,
+                "description": classification.description
+            },
+            "kri_config": {
+                "name": kri.name,
+                "logic": kri.logic,
+                "reference": kri.reference,
+                "in_tolerance": kri.in_tolerance,
+                "out_of_tolerance": kri.out_of_tolerance,
+                "median_ref_tolerance": median_ref_tolerance,
+                "median_tolerance_critical": median_tolerance_critical
+            },
+            "test_input": {
+                "risk_value": risk_value
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error testing classification: {str(e)}")
 
 # Add the app router
 app.add_middleware(
