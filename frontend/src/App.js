@@ -1899,25 +1899,220 @@ const RiskRegister = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
+        {/* Enhanced Header with Enterprise Selection */}
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-6">
+          <div className="flex justify-between items-start">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Risk Register</h1>
-              <p className="text-gray-600 mt-1">Manage and track organizational risks with email notifications</p>
+              <p className="text-gray-600 mt-1">Manage organizational risks with 6-level appetite classification and KRI integration</p>
             </div>
-            <div className="flex space-x-3">
-              {/* Export Buttons */}
-              <div className="flex space-x-2">
+            
+            {/* Enterprise Selection and Controls */}
+            <div className="flex flex-col items-end space-y-4">
+              {/* Enterprise Selection */}
+              <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Enterprise</label>
+                <div className="flex space-x-2">
+                  <select
+                    value={selectedEnterprise}
+                    onChange={(e) => setSelectedEnterprise(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm min-w-48"
+                  >
+                    {enterprises.map(enterprise => (
+                      <option key={enterprise.id} value={enterprise.id}>
+                        {enterprise.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => setShowAddEnterprise(true)}
+                    className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm whitespace-nowrap"
+                  >
+                    + Add
+                  </button>
+                </div>
+                {selectedEnterprise && enterprises.find(e => e.id === selectedEnterprise) && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {enterprises.find(e => e.id === selectedEnterprise).description}
+                  </p>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex space-x-3">
+                {/* Export Buttons */}
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleExportPDF}
+                    disabled={exporting === 'pdf'}
+                    className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                  >
+                    {exporting === 'pdf' ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Generating...
+                      </>
+                    ) : (
+                      <>📄 Export PDF</>
+                    )}
+                  </button>
+                  
+                  <button
+                    onClick={handleExportExcel}
+                    disabled={exporting === 'excel'}  
+                    className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                  >
+                    {exporting === 'excel' ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Generating...
+                      </>
+                    ) : (
+                      <>📊 Export Excel</>
+                    )}
+                  </button>
+                </div>
+
                 <button
-                  onClick={handleExportPDF}
-                  disabled={exporting === 'pdf'}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => setShowForm(true)}
+                  className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 text-sm"
                 >
-                  {exporting === 'pdf' ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Generating...
+                  + Add Risk
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Add Enterprise Modal */}
+        {showAddEnterprise && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-4">Add New Enterprise</h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Enterprise Name</label>
+                  <input
+                    type="text"
+                    value={newEnterpriseName}
+                    onChange={(e) => setNewEnterpriseName(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="e.g., European Subsidiary"
+                  />
+                </div>
+                <div className="flex justify-end space-x-2">
+                  <button
+                    onClick={() => {
+                      setShowAddEnterprise(false);
+                      setNewEnterpriseName('');
+                    }}
+                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleAddEnterprise}
+                    disabled={!newEnterpriseName.trim()}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    Add Enterprise
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Enhanced Filters with 6-Level Appetite Status */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Filter & Search</h3>
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
+              <input
+                type="text"
+                value={filters.search}
+                onChange={(e) => setFilters({...filters, search: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                placeholder="Search risks..."
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <select
+                value={filters.category}
+                onChange={(e) => setFilters({...filters, category: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              >
+                <option value="">All Categories</option>
+                <option value="financial">Financial</option>
+                <option value="operational">Operational</option>
+                <option value="market">Market</option>
+                <option value="compliance_reputational">Compliance/Reputational</option>
+                <option value="strategic">Strategic</option>
+                <option value="external">External</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select
+                value={filters.status}
+                onChange={(e) => setFilters({...filters, status: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              >
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="monitoring">Monitoring</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Appetite Level</label>
+              <select
+                value={filters.appetiteLevel}
+                onChange={(e) => setFilters({...filters, appetiteLevel: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              >
+                <option value="">All Levels</option>
+                <option value="very_low">🟢 Very Low</option>
+                <option value="low">🟡 Low</option>
+                <option value="medium">🟠 Medium</option>
+                <option value="high">🔴 High</option>
+                <option value="very_high">🟤 Very High</option>
+                <option value="critical">⚫ Critical</option>
+              </select>
+            </div>
+
+            <div className="flex items-end">
+              <button
+                onClick={() => setFilters({ category: '', status: '', search: '', appetiteLevel: '', enterprise: selectedEnterprise })}
+                className="w-full px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm"
+              >
+                Clear Filters
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Current Enterprise Info */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-blue-900">
+                📊 {enterprises.find(e => e.id === selectedEnterprise)?.name} - Risk Register
+              </h2>
+              <p className="text-blue-700 text-sm mt-1">
+                {filteredRisks.length} risks • 6-level appetite classification • KRI integration
+              </p>
+            </div>
+            <div className="text-sm text-blue-600">
+              Total: {risks.length} risks | Filtered: {filteredRisks.length} risks
+            </div>
+          </div>
+        </div>
                     </>
                   ) : (
                     <>
