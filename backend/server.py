@@ -888,6 +888,156 @@ async def azure_login(azure_token: str):
     except Exception as e:
         raise HTTPException(status_code=401, detail=f"Azure AD authentication failed: {str(e)}")
 
+# LDAPS Authentication endpoints
+@api_router.post("/auth/ldaps-login")
+async def ldaps_login(login_data: UserLogin):
+    """Login with LDAPS credentials"""
+    try:
+        auth_result = await ldaps_service.authenticate_user(login_data.email, login_data.password)
+        
+        if not auth_result["success"]:
+            raise HTTPException(status_code=401, detail=auth_result["message"])
+        
+        user_data = auth_result["user"]
+        
+        # Find or create user in database
+        user = await db.users.find_one({"email": user_data["email"]})
+        if not user:
+            # Create new user from LDAPS data
+            new_user = {
+                "id": str(uuid.uuid4()),
+                "email": user_data["email"],
+                "full_name": user_data["full_name"],
+                "role": UserRole.RISK_OWNER.value,  # Default role
+                "is_active": True,
+                "ldaps_username": user_data["username"],
+                "department": user_data.get("department", ""),
+                "title": user_data.get("title", ""),
+                "created_at": datetime.utcnow()
+            }
+            await db.users.insert_one(new_user)
+            user = new_user
+        else:
+            # Update user information from LDAPS
+            update_data = {
+                "full_name": user_data["full_name"],
+                "department": user_data.get("department", ""),
+                "title": user_data.get("title", ""),
+                "ldaps_username": user_data["username"],
+                "updated_at": datetime.utcnow()
+            }
+            await db.users.update_one({"id": user["id"]}, {"$set": update_data})
+            user.update(update_data)
+        
+        # Create JWT token
+        access_token = create_access_token(data={
+            "sub": user["email"], 
+            "user_id": str(user.get("_id", user["id"])), 
+            "role": user["role"]
+        })
+        
+        return {"access_token": access_token, "token_type": "bearer", "user": User(**user)}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"LDAPS login error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"LDAPS authentication failed: {str(e)}")
+
+# LDAPS Configuration endpoints
+@api_router.get("/ldaps/config")
+async def get_ldaps_config(current_user: dict = Depends(verify_token)):
+    """Get LDAPS configuration (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    config = await ldaps_service.get_config()
+    # Don't return sensitive password in response
+    response_config = config.copy()
+    if "service_password" in response_config:
+        response_config["service_password"] = "***" if response_config["service_password"] else ""
+    return response_config
+
+@api_router.put("/ldaps/config")
+async def update_ldaps_config(config_update: LDAPSConfigUpdate, current_user: dict = Depends(verify_token)):
+    """Update LDAPS configuration (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    update_data = {k: v for k, v in config_update.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No valid fields provided for update")
+    
+    try:
+        updated_config = await ldaps_service.update_config(update_data)
+        
+        # Don't return sensitive password in response
+        response_config = updated_config.copy()
+        if "service_password" in response_config:
+            response_config["service_password"] = "***" if response_config["service_password"] else ""
+        
+        return {"message": "LDAPS configuration updated successfully", "config": response_config}
+    except Exception as e:
+        logging.error(f"Failed to update LDAPS config: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to update configuration: {str(e)}")
+
+@api_router.post("/ldaps/test-connection")
+async def test_ldaps_connection(current_user: dict = Depends(verify_token)):
+    """Test LDAPS connection (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ldaps_service.test_connection()
+        return result
+    except Exception as e:
+        logging.error(f"LDAPS connection test failed: {str(e)}")
+        return {"success": False, "message": f"Connection test failed: {str(e)}"}
+
+@api_router.post("/ldaps/test-auth")
+async def test_ldaps_auth(test_request: LDAPSTestRequest, current_user: dict = Depends(verify_token)):
+    """Test LDAPS authentication with user credentials (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ldaps_service.authenticate_user(test_request.username, test_request.password)
+        return result
+    except Exception as e:
+        logging.error(f"LDAPS auth test failed: {str(e)}")
+        return {"success": False, "message": f"Authentication test failed: {str(e)}"}
+
+@api_router.get("/ldaps/search-users")
+async def search_ldaps_users(search: str = "", limit: int = 50, current_user: dict = Depends(verify_token)):
+    """Search users in LDAPS directory (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ldaps_service.search_users(search, limit)
+        return result
+    except Exception as e:
+        logging.error(f"LDAPS user search failed: {str(e)}")
+        return {"success": False, "message": f"User search failed: {str(e)}"}
+
+@api_router.get("/ldaps/status")
+async def get_ldaps_status(current_user: dict = Depends(verify_token)):
+    """Get LDAPS service status"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    config = await ldaps_service.get_config()
+    
+    return {
+        "enabled": config.get("enabled", False),
+        "configured": bool(config.get("server") and config.get("domain") and config.get("service_account")),
+        "server": config.get("server", "Not configured"),
+        "domain": config.get("domain", "Not configured"),
+        "port": config.get("port", 636),
+        "last_updated": config.get("updated_at")
+    }
+
 # Risk management routes
 @api_router.post("/risks", response_model=Risk)
 async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
