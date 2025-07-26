@@ -1596,21 +1596,44 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
 
 // Risk Appetite Page
 const RiskRegister = () => {
+  // State management for multi-enterprise support
+  const [enterprises, setEnterprises] = useState([
+    { id: 'default', name: 'Default Enterprise', description: 'Default enterprise configuration' },
+    { id: 'subsidiary1', name: 'European Subsidiary', description: 'European operations subsidiary' },
+    { id: 'subsidiary2', name: 'Asian Operations', description: 'Asian market operations' }
+  ]);
+  const [selectedEnterprise, setSelectedEnterprise] = useState('default');
+  const [showAddEnterprise, setShowAddEnterprise] = useState(false);
+  const [newEnterpriseName, setNewEnterpriseName] = useState('');
+
+  // Core risk management state
   const [risks, setRisks] = useState([]);
   const [filteredRisks, setFilteredRisks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingRisk, setEditingRisk] = useState(null);
-  const [exporting, setExporting] = useState(null); // 'pdf', 'excel', or null
+  const [exporting, setExporting] = useState(null);
+
+  // Enhanced filtering with 6-level appetite status
   const [filters, setFilters] = useState({
     category: '',
     status: '',
-    search: ''
+    search: '',
+    appetiteLevel: '', // New: Filter by 6-level appetite status
+    enterprise: 'default' // New: Enterprise filter
   });
+
+  // Risk appetite data for KRI integration
+  const [riskAppetites, setRiskAppetites] = useState({});
 
   useEffect(() => {
     fetchRisks();
-  }, []);
+    fetchRiskAppetites();
+  }, [selectedEnterprise]);
+
+  useEffect(() => {
+    setFilters(prev => ({ ...prev, enterprise: selectedEnterprise }));
+  }, [selectedEnterprise]);
 
   useEffect(() => {
     applyFilters();
@@ -1619,11 +1642,24 @@ const RiskRegister = () => {
   const fetchRisks = async () => {
     try {
       const response = await axios.get(`${API}/risks-with-appetite-status`);
-      setRisks(response.data.risks);
+      // Filter risks by enterprise (in a real system, this would be done on backend)
+      const enterpriseRisks = response.data.risks.filter(risk => 
+        risk.enterprise_id === selectedEnterprise || !risk.enterprise_id
+      );
+      setRisks(enterpriseRisks);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching risks:', error);
       setLoading(false);
+    }
+  };
+
+  const fetchRiskAppetites = async () => {
+    try {
+      const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
+      setRiskAppetites(response.data.kri_thresholds);
+    } catch (error) {
+      console.error('Error fetching risk appetites:', error);
     }
   };
 
@@ -1638,6 +1674,13 @@ const RiskRegister = () => {
       filtered = filtered.filter(risk => risk.status === filters.status);
     }
 
+    if (filters.appetiteLevel) {
+      filtered = filtered.filter(risk => {
+        const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+        return appetiteStatus && appetiteStatus.level === filters.appetiteLevel;
+      });
+    }
+
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       filtered = filtered.filter(risk => 
@@ -1648,6 +1691,57 @@ const RiskRegister = () => {
     }
 
     setFilteredRisks(filtered);
+  };
+
+  // Add new enterprise
+  const handleAddEnterprise = () => {
+    if (newEnterpriseName.trim()) {
+      const newId = `enterprise_${Date.now()}`;
+      const newEnterprise = {
+        id: newId,
+        name: newEnterpriseName.trim(),
+        description: `${newEnterpriseName.trim()} configuration`
+      };
+      
+      setEnterprises(prev => [...prev, newEnterprise]);
+      setNewEnterpriseName('');
+      setShowAddEnterprise(false);
+      setSelectedEnterprise(newId);
+    }
+  };
+
+  // Get 6-level appetite status color styling
+  const getAppetiteStatusStyle = (appetiteStatus) => {
+    if (!appetiteStatus) return { backgroundColor: '#f3f4f6', color: '#6b7280' };
+    
+    const colorMap = {
+      'very_low': { backgroundColor: 'rgb(34, 197, 94)', color: 'white' },
+      'low': { backgroundColor: 'rgb(250, 180, 20)', color: 'black' },
+      'medium': { backgroundColor: 'rgb(255, 100, 0)', color: 'white' },
+      'high': { backgroundColor: 'rgb(170, 30, 0)', color: 'white' },
+      'very_high': { backgroundColor: 'rgb(100, 0, 0)', color: 'white' },
+      'critical': { backgroundColor: 'rgb(0, 0, 0)', color: 'white' }
+    };
+    
+    return colorMap[appetiteStatus.level] || { backgroundColor: '#f3f4f6', color: '#6b7280' };
+  };
+
+  // Get KRI display information with ascending/descending logic
+  const getKRIInfo = (risk) => {
+    if (!risk.kri_id || !riskAppetites) return null;
+    
+    // Find KRI configuration from appetite data
+    for (const [categoryKey, categoryData] of Object.entries(riskAppetites)) {
+      const kri = categoryData.kris?.find(k => k.id === risk.kri_id);
+      if (kri) {
+        return {
+          ...kri,
+          currentValue: risk.kri_current_value,
+          thresholdValue: risk.kri_threshold_value
+        };
+      }
+    }
+    return null;
   };
 
   const handleSaveRisk = async (riskData) => {
