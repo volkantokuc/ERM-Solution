@@ -1823,8 +1823,6 @@ const RiskRegister = () => {
     return levelMap[appetiteStatus.level] || { level: 'Unknown', color: 'text-gray-600 bg-gray-100', bgColor: 'bg-gray-500' };
   };
 
-// Heat Map Page
-
   // Export handlers
   const handleExportPDF = async () => {
     setExporting('pdf');
