@@ -27,6 +27,9 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from io import BytesIO
 import xlsxwriter
 import json
+# LDAPS imports
+from ldap3 import Server, Connection, ALL, Tls, AUTH_SIMPLE, MODIFY_REPLACE
+import ssl
 
 
 ROOT_DIR = Path(__file__).parent
