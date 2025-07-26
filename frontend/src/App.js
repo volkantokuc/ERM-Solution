@@ -243,9 +243,6 @@ const Login = ({ onToggle }) => {
               {systemStatus.features.email_notifications && (
                 <span className="ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded">📧 Email</span>
               )}
-              {systemStatus.features.azure_ad_integration && (
-                <span className="ml-1 bg-purple-100 text-purple-800 px-2 py-1 rounded">🔐 Azure AD</span>
-              )}
             </div>
           )}
         </div>
