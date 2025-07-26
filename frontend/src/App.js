@@ -5743,11 +5743,11 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                       'amount': ''
                     };
                     const currencyNames = {
-                      'amount_usd': 'USD',
-                      'amount_eur': 'EUR', 
+                      'amount_usd': '$',
+                      'amount_eur': '€', 
                       'amount_tl': 'TL',
-                      'amount_rub': 'RUB',
-                      'amount': 'Generic'
+                      'amount_rub': '₽',
+                      'amount': ''
                     };
                     return (
                       <div key={currency} className="flex items-center space-x-1">
