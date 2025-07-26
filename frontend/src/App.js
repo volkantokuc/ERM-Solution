@@ -5752,10 +5752,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                     return (
                       <div key={currency} className="flex items-center space-x-1">
                         <span className="text-lg font-bold text-gray-900">
-                          {currencySymbols[currency]}{amount.toLocaleString('en-US', {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 0
-                          })} {currencyNames[currency]}
+                          {formatNumber(amount, { decimals: 0, isAmount: true, currency: currencyNames[currency] })}
                         </span>
                       </div>
                     );
