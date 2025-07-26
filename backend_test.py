@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timedelta
 import unittest
 import logging
+import base64
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
