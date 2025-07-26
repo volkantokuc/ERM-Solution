@@ -2016,7 +2016,7 @@ const RiskRegister = () => {
                                 <div>
                                   <span className="text-gray-500">Current:</span>
                                   <span className="ml-1 font-medium">
-                                    {risk.kri_current_value} {risk.kri_unit || ''}
+                                    {formatNumber(risk.kri_current_value, { decimals: 2, showDecimals: true })} {risk.kri_unit || ''}
                                     {risk.kri_threshold_value && risk.kri_current_value > risk.kri_threshold_value && (
                                       <span className="ml-1 text-red-600 font-bold">⚠️ Threshold Exceeded</span>
                                     )}
