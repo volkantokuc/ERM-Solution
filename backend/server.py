@@ -2097,7 +2097,7 @@ async def get_risks(
 # For brevity, I'll include the key LDAPS routes and a few others
 # The full file would include all the remaining routes from the original
 
-# Risk Appetite Models
+# Risk Appetite Models with 6-Level Classification
 class KRIThreshold(BaseModel):
     threshold_green: float
     threshold_amber: float
@@ -2109,7 +2109,11 @@ class KRI(BaseModel):
     target: Optional[float] = None
     current: Optional[float] = None
     unit: str = "%"
-    threshold_green: float = 0
+    logic: str = "ascending"  # "ascending" or "descending"
+    reference: float = 0
+    in_tolerance: float = 0  
+    out_of_tolerance: float = 0
+    threshold_green: float = 0  # Keep for backward compatibility
     threshold_amber: float = 0
     threshold_red: float = 0
 
@@ -2120,6 +2124,217 @@ class RiskAppetiteCategory(BaseModel):
 
 class RiskAppetiteThresholds(BaseModel):
     kri_thresholds: dict
+
+class RiskClassification(BaseModel):
+    level: str  # "very_low", "low", "medium", "high", "very_high", "critical"
+    label: str  # "Very Low", "Low", "Medium", "High", "Very High", "Critical"
+    color_rgb: str  # RGB color values
+    description: str
+
+# Risk Classification Engine
+def calculate_risk_classification(risk_value: float, kri: KRI) -> RiskClassification:
+    """
+    Calculate 6-level risk classification based on KRI thresholds and logic
+    
+    Args:
+        risk_value: The calculated risk value to classify
+        kri: KRI configuration with reference, in_tolerance, out_of_tolerance values and logic
+    
+    Returns:
+        RiskClassification with level, label, color, and description
+    """
+    
+    reference = kri.reference
+    in_tolerance = kri.in_tolerance
+    out_of_tolerance = kri.out_of_tolerance
+    logic = kri.logic
+    
+    # Calculate median values for 6-level classification
+    if logic == "ascending":
+        # Higher values = More Risk
+        median_ref_tolerance = (reference + in_tolerance) / 2
+        median_tolerance_critical = (in_tolerance + out_of_tolerance) / 2
+        
+        if risk_value <= reference:
+            return RiskClassification(
+                level="very_low",
+                label="Very Low",
+                color_rgb="rgb(34, 197, 94)",  # Green
+                description=f"Risk value ({risk_value}) is at or below reference level ({reference})"
+            )
+        elif risk_value < median_ref_tolerance:
+            return RiskClassification(
+                level="low", 
+                label="Low",
+                color_rgb="rgb(250, 180, 20)",  # Yellow
+                description=f"Risk value ({risk_value}) is between reference ({reference}) and median ({median_ref_tolerance})"
+            )
+        elif risk_value <= in_tolerance:
+            return RiskClassification(
+                level="medium",
+                label="Medium", 
+                color_rgb="rgb(255, 100, 0)",  # Orange
+                description=f"Risk value ({risk_value}) is between median ({median_ref_tolerance}) and in-tolerance ({in_tolerance})"
+            )
+        elif risk_value < median_tolerance_critical:
+            return RiskClassification(
+                level="high",
+                label="High",
+                color_rgb="rgb(170, 30, 0)",  # Red
+                description=f"Risk value ({risk_value}) is between in-tolerance ({in_tolerance}) and median ({median_tolerance_critical})"
+            )
+        elif risk_value < out_of_tolerance:
+            return RiskClassification(
+                level="very_high",
+                label="Very High", 
+                color_rgb="rgb(100, 0, 0)",  # Dark Red
+                description=f"Risk value ({risk_value}) is between median ({median_tolerance_critical}) and out-of-tolerance ({out_of_tolerance})"
+            )
+        else:
+            return RiskClassification(
+                level="critical",
+                label="Critical",
+                color_rgb="rgb(0, 0, 0)",  # Black
+                description=f"Risk value ({risk_value}) is at or above critical level ({out_of_tolerance})"
+            )
+    
+    else:  # descending logic
+        # Lower values = More Risk
+        median_ref_tolerance = (reference + in_tolerance) / 2
+        median_tolerance_critical = (in_tolerance + out_of_tolerance) / 2
+        
+        if risk_value >= reference:
+            return RiskClassification(
+                level="very_low",
+                label="Very Low",
+                color_rgb="rgb(34, 197, 94)",  # Green
+                description=f"Risk value ({risk_value}) is at or above reference level ({reference})"
+            )
+        elif risk_value > median_ref_tolerance:
+            return RiskClassification(
+                level="low",
+                label="Low", 
+                color_rgb="rgb(250, 180, 20)",  # Yellow
+                description=f"Risk value ({risk_value}) is between median ({median_ref_tolerance}) and reference ({reference})"
+            )
+        elif risk_value >= in_tolerance:
+            return RiskClassification(
+                level="medium",
+                label="Medium",
+                color_rgb="rgb(255, 100, 0)",  # Orange  
+                description=f"Risk value ({risk_value}) is between in-tolerance ({in_tolerance}) and median ({median_ref_tolerance})"
+            )
+        elif risk_value > median_tolerance_critical:
+            return RiskClassification(
+                level="high", 
+                label="High",
+                color_rgb="rgb(170, 30, 0)",  # Red
+                description=f"Risk value ({risk_value}) is between median ({median_tolerance_critical}) and in-tolerance ({in_tolerance})"
+            )
+        elif risk_value > out_of_tolerance:
+            return RiskClassification(
+                level="very_high",
+                label="Very High",
+                color_rgb="rgb(100, 0, 0)",  # Dark Red
+                description=f"Risk value ({risk_value}) is between out-of-tolerance ({out_of_tolerance}) and median ({median_tolerance_critical})"
+            )
+        else:
+            return RiskClassification(
+                level="critical",
+                label="Critical", 
+                color_rgb="rgb(0, 0, 0)",  # Black
+                description=f"Risk value ({risk_value}) is at or below critical level ({out_of_tolerance})"
+            )
+
+# Enhanced Risk Classification for Risk Scores
+def calculate_score_based_classification(risk_score: float, category: str, appetites: dict) -> RiskClassification:
+    """
+    Calculate risk classification based on risk scores and appetite thresholds
+    
+    Args:
+        risk_score: The calculated risk score (inherent or residual)
+        category: Risk category (financial, operational, etc.)
+        appetites: Risk appetite configuration
+        
+    Returns:
+        RiskClassification with 6-level classification
+    """
+    
+    if category not in appetites or "score_thresholds" not in appetites[category]:
+        # Default classification if no specific appetite defined
+        if risk_score <= 5:
+            level, label, color = "very_low", "Very Low", "rgb(34, 197, 94)"
+        elif risk_score <= 10:
+            level, label, color = "low", "Low", "rgb(250, 180, 20)"
+        elif risk_score <= 15:
+            level, label, color = "medium", "Medium", "rgb(255, 100, 0)"
+        elif risk_score <= 20:
+            level, label, color = "high", "High", "rgb(170, 30, 0)"
+        elif risk_score <= 25:
+            level, label, color = "very_high", "Very High", "rgb(100, 0, 0)"
+        else:
+            level, label, color = "critical", "Critical", "rgb(0, 0, 0)"
+            
+        return RiskClassification(
+            level=level,
+            label=label, 
+            color_rgb=color,
+            description=f"Risk score ({risk_score}) classified using default thresholds"
+        )
+    
+    # Use category-specific appetite thresholds
+    thresholds = appetites[category]["score_thresholds"] 
+    low_threshold = thresholds.get("low", 8)
+    medium_threshold = thresholds.get("medium", 15) 
+    high_threshold = thresholds.get("high", 25)
+    
+    # Calculate 6-level classification based on appetite thresholds
+    median_low_medium = (low_threshold + medium_threshold) / 2
+    median_medium_high = (medium_threshold + high_threshold) / 2
+    critical_threshold = high_threshold * 1.2  # 20% above high threshold
+    
+    if risk_score <= low_threshold:
+        return RiskClassification(
+            level="very_low",
+            label="Very Low",
+            color_rgb="rgb(34, 197, 94)",
+            description=f"Risk score ({risk_score}) is within low appetite threshold ({low_threshold})"
+        )
+    elif risk_score <= median_low_medium:
+        return RiskClassification(
+            level="low",
+            label="Low", 
+            color_rgb="rgb(250, 180, 20)",
+            description=f"Risk score ({risk_score}) is between low ({low_threshold}) and median ({median_low_medium})"
+        )
+    elif risk_score <= medium_threshold:
+        return RiskClassification(
+            level="medium",
+            label="Medium",
+            color_rgb="rgb(255, 100, 0)",
+            description=f"Risk score ({risk_score}) is between median ({median_low_medium}) and medium threshold ({medium_threshold})"
+        )
+    elif risk_score <= median_medium_high:
+        return RiskClassification(
+            level="high",
+            label="High", 
+            color_rgb="rgb(170, 30, 0)",
+            description=f"Risk score ({risk_score}) is between medium ({medium_threshold}) and median ({median_medium_high})"
+        )
+    elif risk_score <= high_threshold:
+        return RiskClassification(
+            level="very_high",
+            label="Very High",
+            color_rgb="rgb(100, 0, 0)",
+            description=f"Risk score ({risk_score}) is between median ({median_medium_high}) and high threshold ({high_threshold})"
+        )
+    else:
+        return RiskClassification(
+            level="critical", 
+            label="Critical",
+            color_rgb="rgb(0, 0, 0)",
+            description=f"Risk score ({risk_score}) exceeds high threshold ({high_threshold})"
+        )
 
 # Risk Appetite Endpoints
 @api_router.get("/risk-appetite/kri-thresholds")
