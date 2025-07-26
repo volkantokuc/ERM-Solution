@@ -1106,17 +1106,17 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder={(() => {
                   const allUnits = {
-                    "%": "15.5",
-                    "amount": "100000",
-                    "amount_usd": "500000",
-                    "amount_eur": "450000", 
-                    "amount_tl": "15000000",
-                    "amount_rub": "45000000",
+                    "%": "15,5",
+                    "amount": "100.000",
+                    "amount_usd": "500.000",
+                    "amount_eur": "450.000", 
+                    "amount_tl": "15.000.000",
+                    "amount_rub": "45.000.000",
                     "count": "12",
-                    "days": "3.5",
+                    "days": "3,5",
                     "basis points": "75",
                     "score": "78",
-                    "per 1000": "4.5",
+                    "per 1000": "4,5",
                     "% of revenue": "12",
                     "days per year": "4"
                   };
