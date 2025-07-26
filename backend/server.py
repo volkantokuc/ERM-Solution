@@ -1176,8 +1176,135 @@ async def get_ldaps_status(current_user: dict = Depends(verify_token)):
         "server": config.get("server", "Not configured"),
         "domain": config.get("domain", "Not configured"),
         "port": config.get("port", 636),
+        "groups_configured": bool(config.get("groups_dn") or config.get("base_dn")),
+        "authorized_groups": config.get("authorized_groups", []),
         "last_updated": config.get("updated_at")
     }
+
+@api_router.get("/ldaps/groups")
+async def search_ldaps_groups(search: str = "", limit: int = 50, current_user: dict = Depends(verify_token)):
+    """Search groups in LDAPS directory (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ldaps_service.search_groups(search, limit)
+        return result
+    except Exception as e:
+        logging.error(f"LDAPS group search failed: {str(e)}")
+        return {"success": False, "message": f"Group search failed: {str(e)}"}
+
+@api_router.get("/ldaps/groups/{group_name}/members")
+async def get_group_members(group_name: str, current_user: dict = Depends(verify_token)):
+    """Get members of a specific AD group (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await ldaps_service.get_group_members(group_name)
+        return result
+    except Exception as e:
+        logging.error(f"LDAPS group member search failed: {str(e)}")
+        return {"success": False, "message": f"Group member search failed: {str(e)}"}
+
+@api_router.post("/ldaps/import-group")
+async def import_group_users(group_name: str, role: str, current_user: dict = Depends(verify_token)):
+    """Import users from AD group with role assignment (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Validate role
+    valid_roles = [role.value for role in UserRole]
+    if role not in valid_roles:
+        raise HTTPException(status_code=400, detail=f"Invalid role. Must be one of: {', '.join(valid_roles)}")
+    
+    try:
+        result = await ldaps_service.import_users_from_group(group_name, role)
+        return result
+    except Exception as e:
+        logging.error(f"LDAPS group import failed: {str(e)}")
+        return {"success": False, "message": f"Group import failed: {str(e)}"}
+
+@api_router.get("/ldaps/imported-users")
+async def get_imported_users(current_user: dict = Depends(verify_token)):
+    """Get list of users imported from AD (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        users = await db.users.find({
+            "$or": [
+                {"imported_from_ad": True},
+                {"ad_group": {"$exists": True}}
+            ]
+        }).sort("created_at", -1).to_list(1000)
+        
+        imported_users = []
+        for user in users:
+            imported_users.append({
+                "id": user.get("id"),
+                "email": user.get("email"),
+                "full_name": user.get("full_name"),
+                "role": user.get("role"),
+                "department": user.get("department"),
+                "title": user.get("title"),
+                "ldaps_username": user.get("ldaps_username"),
+                "ad_group": user.get("ad_group"),
+                "is_active": user.get("is_active", True),
+                "created_at": user.get("created_at"),
+                "updated_at": user.get("updated_at")
+            })
+        
+        return {"success": True, "users": imported_users, "count": len(imported_users)}
+    except Exception as e:
+        logging.error(f"Failed to fetch imported users: {str(e)}")
+        return {"success": False, "message": f"Failed to fetch users: {str(e)}"}
+
+@api_router.put("/ldaps/users/{user_id}/role")
+async def update_user_role(user_id: str, role: str, current_user: dict = Depends(verify_token)):
+    """Update role of imported user (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Validate role
+    valid_roles = [role.value for role in UserRole]
+    if role not in valid_roles:
+        raise HTTPException(status_code=400, detail=f"Invalid role. Must be one of: {', '.join(valid_roles)}")
+    
+    try:
+        result = await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"role": role, "updated_at": datetime.utcnow()}}
+        )
+        
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        return {"success": True, "message": "User role updated successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Failed to update user role: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to update user role: {str(e)}")
+
+@api_router.delete("/ldaps/users/{user_id}")
+async def delete_imported_user(user_id: str, current_user: dict = Depends(verify_token)):
+    """Delete imported user (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await db.users.delete_one({"id": user_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        return {"success": True, "message": "User deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Failed to delete user: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to delete user: {str(e)}")
 
 # Risk management routes
 @api_router.post("/risks", response_model=Risk)
