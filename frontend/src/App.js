@@ -795,6 +795,52 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       return;
     }
     
+    // Enhanced validation including required fields
+    if (!formData.title.trim()) {
+      alert('Please enter a risk title.');
+      return;
+    }
+    
+    if (!formData.description.trim()) {
+      alert('Please enter a risk description.');
+      return;
+    }
+    
+    if (!formData.strategic_goals.trim()) {
+      alert('Please enter strategic goals information.');
+      return;
+    }
+    
+    if (!formData.control_description.trim()) {
+      alert('Please enter control description.');
+      return;
+    }
+    
+    if (!formData.opportunity_description.trim()) {
+      alert('Please enter opportunity description.');
+      return;
+    }
+    
+    if (!formData.opportunity_impact || isNaN(parseFloat(formData.opportunity_impact))) {
+      alert('Please enter a valid opportunity impact value.');
+      return;
+    }
+    
+    if (!formData.opportunity_likelihood || isNaN(parseFloat(formData.opportunity_likelihood))) {
+      alert('Please enter a valid opportunity likelihood percentage.');
+      return;
+    }
+    
+    if (!formData.owner_name.trim()) {
+      alert('Please enter risk owner name.');
+      return;
+    }
+    
+    if (!formData.owner_email.trim()) {
+      alert('Please enter risk owner email.');
+      return;
+    }
+    
     // Validate required numeric fields
     if (!formData.likelihood || isNaN(parseFloat(formData.likelihood))) {
       alert('Please enter a valid likelihood percentage.');
