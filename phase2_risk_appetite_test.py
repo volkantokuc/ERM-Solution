@@ -384,7 +384,7 @@ class Phase2RiskAppetiteTest(unittest.TestCase):
         test_cases = [
             ("Low Score Financial Risk", 5, "on_target", "green"),      # Score 5 <= 8
             ("Medium Score Operational Risk", 10, "within_tolerance", "amber"),  # Score 10: 8 < score <= 15
-            ("High Score Market Risk", 20, "within_tolerance", "amber"),         # Score 20: 15 < score <= 25
+            ("High Score Market Risk", 20, "out_of_tolerance", "red"),         # Score 20: 15 < score <= 25
             ("Critical Score Strategic Risk", 30, "critical", "red"),            # Score 30 > 25
             ("Compliance Risk with Residual", 15, "within_tolerance", "amber")   # Score 15: 8 < score <= 15
         ]
