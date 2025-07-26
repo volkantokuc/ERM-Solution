@@ -145,7 +145,7 @@ const PieChart = ({ departments, total }) => {
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-lg font-bold text-gray-900">{(total || 0).toFixed(1)}</div>
+          <div className="text-lg font-bold text-gray-900">{formatNumber(total || 0, { decimals: 1, showDecimals: true })}</div>
           <div className="text-xs text-gray-500">Total Score</div>
         </div>
       </div>
