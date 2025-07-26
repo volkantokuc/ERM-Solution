@@ -719,6 +719,153 @@ class LDAPSService:
 # Initialize LDAPS service
 ldaps_service = LDAPSService()
 
+# SMTP Service Class
+class SMTPService:
+    def __init__(self):
+        self.default_config = {
+            "enabled": False,
+            "server": "",
+            "port": 587,
+            "username": "",
+            "password": "",
+            "from_email": "",
+            "from_name": "ERM System",
+            "use_tls": True,
+            "use_ssl": False,
+            "timeout": 30
+        }
+    
+    async def get_config(self) -> dict:
+        """Get current SMTP configuration from database"""
+        config = await db.smtp_config.find_one({}) or {}
+        
+        # Return default config merged with stored config
+        result = {**self.default_config}
+        result.update({k: v for k, v in config.items() if k != '_id'})
+        
+        return result
+    
+    async def update_config(self, config_data: dict) -> dict:
+        """Update SMTP configuration in database"""
+        config_data["updated_at"] = datetime.utcnow()
+        
+        # If no config exists, create one
+        existing_config = await db.smtp_config.find_one({})
+        if not existing_config:
+            config_data["created_at"] = datetime.utcnow()
+            await db.smtp_config.insert_one(config_data)
+        else:
+            await db.smtp_config.update_one({}, {"$set": config_data})
+        
+        return await self.get_config()
+    
+    async def test_connection(self, config: dict = None) -> dict:
+        """Test SMTP server connection"""
+        try:
+            if not config:
+                config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "SMTP is disabled"}
+            
+            # Validate required fields
+            required_fields = ["server", "port", "from_email"]
+            missing_fields = [field for field in required_fields if not config.get(field)]
+            if missing_fields:
+                return {"success": False, "message": f"Missing required fields: {', '.join(missing_fields)}"}
+            
+            import smtplib
+            from email.mime.text import MIMEText
+            from email.mime.multipart import MIMEMultipart
+            
+            # Create SMTP connection
+            if config.get("use_ssl"):
+                server = smtplib.SMTP_SSL(config["server"], config["port"], timeout=config.get("timeout", 30))
+            else:
+                server = smtplib.SMTP(config["server"], config["port"], timeout=config.get("timeout", 30))
+                if config.get("use_tls"):
+                    server.starttls()
+            
+            # Authenticate if credentials provided
+            if config.get("username") and config.get("password"):
+                server.login(config["username"], config["password"])
+            
+            server.quit()
+            return {"success": True, "message": "SMTP connection successful"}
+            
+        except Exception as e:
+            logging.error(f"SMTP connection test failed: {str(e)}")
+            return {"success": False, "message": f"Connection failed: {str(e)}"}
+    
+    async def send_test_email(self, recipient_email: str, subject: str = "SMTP Test", message: str = "Test email", config: dict = None) -> dict:
+        """Send test email via SMTP"""
+        try:
+            if not config:
+                config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "SMTP is disabled"}
+            
+            # Validate configuration
+            required_fields = ["server", "port", "from_email"]
+            missing_fields = [field for field in required_fields if not config.get(field)]
+            if missing_fields:
+                return {"success": False, "message": f"Missing required fields: {', '.join(missing_fields)}"}
+            
+            import smtplib
+            from email.mime.text import MIMEText
+            from email.mime.multipart import MIMEMultipart
+            
+            # Create message
+            msg = MIMEMultipart()
+            msg['From'] = f"{config.get('from_name', 'ERM System')} <{config['from_email']}>"
+            msg['To'] = recipient_email
+            msg['Subject'] = subject
+            
+            # Add body
+            body = MIMEText(message, 'plain')
+            msg.attach(body)
+            
+            # Create SMTP connection and send
+            if config.get("use_ssl"):
+                server = smtplib.SMTP_SSL(config["server"], config["port"], timeout=config.get("timeout", 30))
+            else:
+                server = smtplib.SMTP(config["server"], config["port"], timeout=config.get("timeout", 30))
+                if config.get("use_tls"):
+                    server.starttls()
+            
+            # Authenticate if credentials provided
+            if config.get("username") and config.get("password"):
+                server.login(config["username"], config["password"])
+            
+            # Send email
+            server.sendmail(config["from_email"], recipient_email, msg.as_string())
+            server.quit()
+            
+            return {"success": True, "message": f"Test email sent successfully to {recipient_email}"}
+            
+        except Exception as e:
+            logging.error(f"SMTP test email failed: {str(e)}")
+            return {"success": False, "message": f"Failed to send email: {str(e)}"}
+    
+    async def send_notification_email(self, recipient_email: str, subject: str, message: str, config: dict = None) -> dict:
+        """Send notification email via SMTP (for system notifications)"""
+        try:
+            if not config:
+                config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "SMTP is disabled"}
+            
+            return await self.send_test_email(recipient_email, subject, message, config)
+            
+        except Exception as e:
+            logging.error(f"SMTP notification email failed: {str(e)}")
+            return {"success": False, "message": f"Failed to send notification: {str(e)}"}
+
+# Initialize SMTP service
+smtp_service = SMTPService()
+
 # Models
 class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
