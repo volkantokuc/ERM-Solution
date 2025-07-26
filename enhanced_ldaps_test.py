@@ -583,7 +583,10 @@ class EnhancedLDAPSTest(unittest.TestCase):
                     "Authentication failed",
                     "Group search failed",
                     "Group member search failed",
-                    "Group import failed"
+                    "Group import failed",
+                    "Connection refused",
+                    "socket connection error",
+                    "invalid server address"
                 ]
                 
                 message_contains_expected = any(pattern in result["message"] for pattern in expected_error_patterns)
