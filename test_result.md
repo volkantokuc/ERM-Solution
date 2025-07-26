@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management. Update risk register features to have customizable impact units matching KRI values for each risk category."
+user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management. Update risk register features to have customizable impact units matching KRI values for each risk category. Implement LDAPS authentication configuration interface with domain, service account, and USER DN configuration areas for TCP 636 port connection."
 
 backend:
   - task: "Department Breakdown Endpoint"
