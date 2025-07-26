@@ -1488,6 +1488,94 @@ async def delete_imported_user(user_id: str, current_user: dict = Depends(verify
         logging.error(f"Failed to delete user: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to delete user: {str(e)}")
 
+# SMTP Configuration endpoints
+@api_router.get("/smtp/config")
+async def get_smtp_config(current_user: dict = Depends(verify_token)):
+    """Get SMTP configuration (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    config = await smtp_service.get_config()
+    # Don't return sensitive password in response
+    response_config = config.copy()
+    if "password" in response_config and response_config["password"]:
+        response_config["password"] = "***"
+    return response_config
+
+@api_router.put("/smtp/config")
+async def update_smtp_config(config_update: SMTPConfigUpdate, current_user: dict = Depends(verify_token)):
+    """Update SMTP configuration (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    update_data = {k: v for k, v in config_update.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No valid fields provided for update")
+    
+    try:
+        updated_config = await smtp_service.update_config(update_data)
+        
+        # Don't return sensitive password in response
+        response_config = updated_config.copy()
+        if "password" in response_config and response_config["password"]:
+            response_config["password"] = "***"
+        
+        return {"message": "SMTP configuration updated successfully", "config": response_config}
+    except Exception as e:
+        logging.error(f"Failed to update SMTP config: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to update configuration: {str(e)}")
+
+@api_router.post("/smtp/test-connection")
+async def test_smtp_connection(current_user: dict = Depends(verify_token)):
+    """Test SMTP connection (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await smtp_service.test_connection()
+        return result
+    except Exception as e:
+        logging.error(f"SMTP connection test failed: {str(e)}")
+        return {"success": False, "message": f"Connection test failed: {str(e)}"}
+
+@api_router.post("/smtp/test-email")
+async def send_smtp_test_email(test_request: SMTPTestRequest, current_user: dict = Depends(verify_token)):
+    """Send test email via SMTP (admin only)"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    try:
+        result = await smtp_service.send_test_email(
+            test_request.recipient_email,
+            test_request.subject,
+            test_request.message
+        )
+        return result
+    except Exception as e:
+        logging.error(f"SMTP test email failed: {str(e)}")
+        return {"success": False, "message": f"Test email failed: {str(e)}"}
+
+@api_router.get("/smtp/status")
+async def get_smtp_status(current_user: dict = Depends(verify_token)):
+    """Get SMTP service status"""
+    if current_user.get("role") != UserRole.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    config = await smtp_service.get_config()
+    
+    return {
+        "enabled": config.get("enabled", False),
+        "configured": bool(config.get("server") and config.get("from_email")),
+        "server": config.get("server", "Not configured"),
+        "port": config.get("port", 587),
+        "from_email": config.get("from_email", "Not configured"),
+        "from_name": config.get("from_name", "ERM System"),
+        "use_tls": config.get("use_tls", True),
+        "use_ssl": config.get("use_ssl", False),
+        "last_updated": config.get("updated_at")
+    }
+
 # Risk management routes
 @api_router.post("/risks", response_model=Risk)
 async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, current_user: dict = Depends(verify_token)):
