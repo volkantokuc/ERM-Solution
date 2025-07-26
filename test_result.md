@@ -596,6 +596,18 @@ frontend:
         agent: "testing"
         comment: "Successfully tested the multi-currency amount impact units feature. The dashboard correctly displays 'Multi-currency amount risks' description with proper formatting and green dollar sign icon. Verified that existing risks in the system show currency information correctly, with amount_usd and amount_tl units visible in the risk register. The aggregate risk display on the dashboard shows the total amount with proper currency formatting ($950,000). The risk form includes impact unit options with appropriate currency symbols and examples."
 
+  - task: "LDAPS Configuration Interface"
+    implemented: true
+    working: false
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented comprehensive LDAPS configuration UI component with complete configuration interface. Added LDAPSSettings component to SettingsPage with features including: server configuration (LDAPS server, port, domain), service account configuration (username, password), directory structure configuration (Base DN, User DN), advanced settings (timeouts, SSL validation), connection testing, user authentication testing, and directory user search. Component includes proper state management, form validation, loading states, test result display, and professional UI design with responsive layout."
+
   - task: "Risk Appetite Status API"
     implemented: true
     working: true
