@@ -341,6 +341,219 @@ class AzureADService:
 # Initialize Azure AD service
 azure_service = AzureADService()
 
+# LDAPS Service Class
+class LDAPSService:
+    def __init__(self):
+        self.enabled = ENABLE_LDAPS
+        self.server = LDAPS_SERVER
+        self.port = LDAPS_PORT
+        self.domain = LDAPS_DOMAIN
+        self.service_account = LDAPS_SERVICE_ACCOUNT
+        self.service_password = LDAPS_SERVICE_PASSWORD
+        self.base_dn = LDAPS_BASE_DN
+        self.user_dn = LDAPS_USER_DN
+        
+    async def get_config(self) -> dict:
+        """Get current LDAPS configuration from database"""
+        config = await db.ldaps_config.find_one({}) or {}
+        
+        # Return default config if none exists
+        return {
+            "enabled": config.get("enabled", self.enabled),
+            "server": config.get("server", self.server),
+            "port": config.get("port", self.port),
+            "domain": config.get("domain", self.domain),
+            "service_account": config.get("service_account", self.service_account),
+            "base_dn": config.get("base_dn", self.base_dn),
+            "user_dn": config.get("user_dn", self.user_dn),
+            "use_ssl": config.get("use_ssl", True),
+            "validate_certificate": config.get("validate_certificate", False),
+            "connection_timeout": config.get("connection_timeout", 10),
+            "search_timeout": config.get("search_timeout", 30),
+            "created_at": config.get("created_at"),
+            "updated_at": config.get("updated_at")
+        }
+    
+    async def update_config(self, config_data: dict) -> dict:
+        """Update LDAPS configuration in database"""
+        config_data["updated_at"] = datetime.utcnow()
+        
+        # If no config exists, create one
+        existing_config = await db.ldaps_config.find_one({})
+        if not existing_config:
+            config_data["created_at"] = datetime.utcnow()
+            await db.ldaps_config.insert_one(config_data)
+        else:
+            await db.ldaps_config.update_one({}, {"$set": config_data})
+        
+        return await self.get_config()
+    
+    async def test_connection(self, config: dict = None) -> dict:
+        """Test LDAPS connection with current or provided config"""
+        try:
+            if not config:
+                config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "LDAPS authentication is disabled"}
+            
+            # Validate required fields
+            required_fields = ["server", "domain", "service_account", "service_password", "base_dn"]
+            missing_fields = [field for field in required_fields if not config.get(field)]
+            if missing_fields:
+                return {"success": False, "message": f"Missing required fields: {', '.join(missing_fields)}"}
+            
+            # Setup TLS configuration
+            tls_config = Tls(
+                validate=ssl.CERT_REQUIRED if config.get("validate_certificate") else ssl.CERT_NONE,
+                version=ssl.PROTOCOL_TLSv1_2,
+                ca_certs_file=None
+            )
+            
+            # Create server connection
+            server_url = f"ldaps://{config['server']}:{config.get('port', 636)}"
+            server = Server(server_url, use_ssl=True, tls=tls_config, get_info=ALL, connect_timeout=config.get("connection_timeout", 10))
+            
+            # Test service account connection
+            service_dn = f"{config['service_account']}@{config['domain']}"
+            conn = Connection(
+                server, 
+                user=service_dn, 
+                password=config["service_password"],
+                authentication=AUTH_SIMPLE,
+                auto_bind=True,
+                raise_exceptions=True
+            )
+            
+            if conn.bound:
+                conn.unbind()
+                return {"success": True, "message": "LDAPS connection successful"}
+            else:
+                return {"success": False, "message": "Failed to bind to LDAPS server"}
+                
+        except Exception as e:
+            logging.error(f"LDAPS connection test failed: {str(e)}")
+            return {"success": False, "message": f"Connection failed: {str(e)}"}
+    
+    async def authenticate_user(self, username: str, password: str) -> dict:
+        """Authenticate user against LDAPS"""
+        try:
+            config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "LDAPS authentication is disabled"}
+            
+            # Setup TLS configuration
+            tls_config = Tls(
+                validate=ssl.CERT_REQUIRED if config.get("validate_certificate") else ssl.CERT_NONE,
+                version=ssl.PROTOCOL_TLSv1_2
+            )
+            
+            # Create server connection
+            server_url = f"ldaps://{config['server']}:{config.get('port', 636)}"
+            server = Server(server_url, use_ssl=True, tls=tls_config, get_info=ALL)
+            
+            # Try to authenticate user
+            user_dn = f"{username}@{config['domain']}"
+            conn = Connection(server, user=user_dn, password=password, authentication=AUTH_SIMPLE)
+            
+            if conn.bind():
+                # Get user information
+                search_base = config.get("user_dn") or config["base_dn"]
+                search_filter = f"(&(objectClass=person)(sAMAccountName={username}))"
+                
+                conn.search(
+                    search_base=search_base,
+                    search_filter=search_filter,
+                    attributes=['displayName', 'mail', 'department', 'title', 'memberOf'],
+                    timeout=config.get("search_timeout", 30)
+                )
+                
+                user_data = {
+                    "username": username,
+                    "email": "",
+                    "full_name": "",
+                    "department": "",
+                    "title": "",
+                    "groups": []
+                }
+                
+                if conn.entries:
+                    entry = conn.entries[0]
+                    user_data["email"] = str(entry.mail) if hasattr(entry, 'mail') and entry.mail else f"{username}@{config['domain']}"
+                    user_data["full_name"] = str(entry.displayName) if hasattr(entry, 'displayName') and entry.displayName else username
+                    user_data["department"] = str(entry.department) if hasattr(entry, 'department') and entry.department else ""
+                    user_data["title"] = str(entry.title) if hasattr(entry, 'title') and entry.title else ""
+                    user_data["groups"] = [str(group).split(',')[0].replace('CN=', '') for group in entry.memberOf] if hasattr(entry, 'memberOf') and entry.memberOf else []
+                
+                conn.unbind()
+                return {"success": True, "user": user_data}
+            else:
+                return {"success": False, "message": "Invalid credentials"}
+                
+        except Exception as e:
+            logging.error(f"LDAPS authentication failed: {str(e)}")
+            return {"success": False, "message": f"Authentication failed: {str(e)}"}
+    
+    async def search_users(self, search_term: str = "", limit: int = 50) -> dict:
+        """Search for users in LDAPS directory"""
+        try:
+            config = await self.get_config()
+            
+            if not config.get("enabled"):
+                return {"success": False, "message": "LDAPS authentication is disabled"}
+            
+            # Setup TLS and server connection
+            tls_config = Tls(
+                validate=ssl.CERT_REQUIRED if config.get("validate_certificate") else ssl.CERT_NONE,
+                version=ssl.PROTOCOL_TLSv1_2
+            )
+            
+            server_url = f"ldaps://{config['server']}:{config.get('port', 636)}"
+            server = Server(server_url, use_ssl=True, tls=tls_config, get_info=ALL)
+            
+            # Connect with service account
+            service_dn = f"{config['service_account']}@{config['domain']}"
+            conn = Connection(server, user=service_dn, password=config["service_password"], authentication=AUTH_SIMPLE)
+            
+            if conn.bind():
+                search_base = config.get("user_dn") or config["base_dn"]
+                
+                if search_term:
+                    search_filter = f"(&(objectClass=person)(|(displayName=*{search_term}*)(sAMAccountName=*{search_term}*)(mail=*{search_term}*)))"
+                else:
+                    search_filter = "(objectClass=person)"
+                
+                conn.search(
+                    search_base=search_base,
+                    search_filter=search_filter,
+                    attributes=['sAMAccountName', 'displayName', 'mail', 'department', 'title'],
+                    size_limit=limit,
+                    timeout=config.get("search_timeout", 30)
+                )
+                
+                users = []
+                for entry in conn.entries:
+                    users.append({
+                        "username": str(entry.sAMAccountName) if hasattr(entry, 'sAMAccountName') else "",
+                        "email": str(entry.mail) if hasattr(entry, 'mail') and entry.mail else "",
+                        "full_name": str(entry.displayName) if hasattr(entry, 'displayName') and entry.displayName else "",
+                        "department": str(entry.department) if hasattr(entry, 'department') and entry.department else "",
+                        "title": str(entry.title) if hasattr(entry, 'title') and entry.title else ""
+                    })
+                
+                conn.unbind()
+                return {"success": True, "users": users, "count": len(users)}
+            else:
+                return {"success": False, "message": "Failed to connect with service account"}
+                
+        except Exception as e:
+            logging.error(f"LDAPS user search failed: {str(e)}")
+            return {"success": False, "message": f"User search failed: {str(e)}"}
+
+# Initialize LDAPS service
+ldaps_service = LDAPSService()
+
 # Models
 class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
