@@ -668,6 +668,8 @@ class LDAPSConfig(BaseModel):
     service_password: str = ""
     base_dn: str = ""
     user_dn: str = ""
+    groups_dn: str = ""  # New field for groups organizational unit
+    authorized_groups: List[str] = []  # List of authorized AD groups
     use_ssl: bool = True
     validate_certificate: bool = False
     connection_timeout: int = 10
@@ -684,6 +686,8 @@ class LDAPSConfigUpdate(BaseModel):
     service_password: Optional[str] = None
     base_dn: Optional[str] = None
     user_dn: Optional[str] = None
+    groups_dn: Optional[str] = None  # New field
+    authorized_groups: Optional[List[str]] = None  # New field
     use_ssl: Optional[bool] = None
     validate_certificate: Optional[bool] = None
     connection_timeout: Optional[int] = Field(default=None, ge=5, le=60)
@@ -692,6 +696,13 @@ class LDAPSConfigUpdate(BaseModel):
 class LDAPSTestRequest(BaseModel):
     username: str
     password: str
+
+class ADGroupImportRequest(BaseModel):
+    group_name: str
+    role_mapping: dict  # Maps group names to roles
+
+class ADUserImportRequest(BaseModel):
+    users: List[dict]  # List of users with role assignments
 
 # Helper functions
 def calculate_risk_score(likelihood: float, impact: float, impact_unit: str = "score") -> float:
