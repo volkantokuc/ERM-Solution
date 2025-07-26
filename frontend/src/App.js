@@ -3592,6 +3592,7 @@ const SettingsPage = () => {
 
         <div className="space-y-8">
           <NotificationSettings />
+          <SMTPSettings />
           <LDAPSSettings />
         </div>
       </div>
