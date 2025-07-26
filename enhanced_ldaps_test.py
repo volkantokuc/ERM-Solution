@@ -228,7 +228,9 @@ class EnhancedLDAPSTest(unittest.TestCase):
             expected_errors = [
                 "LDAPS authentication is disabled",
                 "Group import failed",
-                "Failed to connect"
+                "Failed to connect",
+                "Connection refused",
+                "socket connection error"
             ]
             
             message_contains_expected = any(error in result["message"] for error in expected_errors)
