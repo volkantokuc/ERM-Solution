@@ -829,8 +829,15 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
         residual_impact: formData.residual_impact ? parseFloat(formData.residual_impact) : null,
         status: formData.status,
         owner_email: formData.owner_email,
+        owner_name: formData.owner_name,
         tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : [],
-        related_department: formData.related_department || null
+        related_department: formData.related_department || null,
+        // Enhanced fields
+        strategic_goals: formData.strategic_goals || null,
+        control_description: formData.control_description || null,
+        opportunity_description: formData.opportunity_description || null,
+        opportunity_impact: formData.opportunity_impact ? parseFloat(formData.opportunity_impact) : null,
+        opportunity_likelihood: formData.opportunity_likelihood ? parseFloat(formData.opportunity_likelihood) : null
       };
 
       await onSave(riskData);
