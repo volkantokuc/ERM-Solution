@@ -430,11 +430,6 @@ const Navigation = ({ currentPage, setCurrentPage }) => {
             <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
               {user?.role?.replace('_', ' ')}
             </span>
-            {user?.azure_id && (
-              <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">
-                Azure AD
-              </span>
-            )}
             <button
               onClick={logout}
               className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm"
