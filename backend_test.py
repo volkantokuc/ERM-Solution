@@ -3514,5 +3514,18 @@ i0==
         print("\n🔒 SSL Certificate Management System is fully functional and ready for enterprise use!")
 
 if __name__ == "__main__":
-    # Run tests in order
-    unittest.main(verbosity=2)
+    # Check if we should run the 6-level risk classification tests
+    if len(sys.argv) > 1 and sys.argv[1] == "--6-level-test":
+        print("Running 6-Level Risk Classification Engine Tests...")
+        test_suite = SixLevelRiskClassificationTest()
+        success = test_suite.run_all_tests()
+        
+        if success:
+            print("\n🎉 All 6-Level Risk Classification tests passed!")
+            sys.exit(0)
+        else:
+            print("\n❌ Some 6-Level Risk Classification tests failed!")
+            sys.exit(1)
+    else:
+        # Run tests in order
+        unittest.main(verbosity=2)
