@@ -3648,20 +3648,233 @@ const LDAPSSettings = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                USER DN Area
+                Groups DN Area
                 <span className="text-gray-500 ml-1">(Optional - defaults to Base DN)</span>
               </label>
               <input
                 type="text"
-                value={config.user_dn}
-                onChange={(e) => setConfig({ ...config, user_dn: e.target.value })}
-                placeholder="ou=users,dc=company,dc=com"
+                value={config.groups_dn}
+                onChange={(e) => setConfig({ ...config, groups_dn: e.target.value })}
+                placeholder="ou=groups,dc=company,dc=com"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
               />
               <p className="text-sm text-gray-500 mt-1">
-                Specify the organizational unit where user accounts are located
+                Specify the organizational unit where groups are located
               </p>
             </div>
+          </div>
+        </div>
+
+        {/* Active Directory Group Management */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Active Directory Group Management</h4>
+          
+          {/* Group Search */}
+          <div className="bg-blue-50 p-4 rounded-md mb-4">
+            <h5 className="text-sm font-medium text-gray-900 mb-2">Search AD Groups</h5>
+            <div className="flex gap-2 mb-3">
+              <input
+                type="text"
+                value={groupSearchTerm}
+                onChange={(e) => setGroupSearchTerm(e.target.value)}
+                placeholder="Search groups by name"
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              />
+              <button
+                onClick={searchGroups}
+                disabled={searchingGroups || !config.enabled}
+                className={`px-4 py-2 rounded-md text-sm font-medium ${
+                  searchingGroups || !config.enabled
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                }`}
+              >
+                {searchingGroups ? 'Searching...' : 'Search Groups'}
+              </button>
+            </div>
+
+            {groups.length > 0 && (
+              <div className="max-h-40 overflow-y-auto border rounded bg-white">
+                {groups.map((group, index) => (
+                  <div key={index} className="p-3 border-b last:border-b-0 hover:bg-gray-50">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <p className="font-medium text-gray-900">{group.name}</p>
+                        <p className="text-sm text-gray-600">{group.description}</p>
+                        <p className="text-xs text-gray-500">Members: {group.member_count}</p>
+                      </div>
+                      <button
+                        onClick={() => loadGroupMembers(group.name)}
+                        disabled={loadingMembers}
+                        className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700 disabled:opacity-50"
+                      >
+                        {loadingMembers && selectedGroup === group.name ? 'Loading...' : 'View Members'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Group Members and Import */}
+          {selectedGroup && (
+            <div className="bg-green-50 p-4 rounded-md mb-4">
+              <h5 className="text-sm font-medium text-gray-900 mb-2">
+                Group Members: {selectedGroup} ({groupMembers.length} users)
+              </h5>
+              
+              {/* Role Selection */}
+              <div className="mb-3">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Assign Role to Imported Users
+                </label>
+                <select
+                  value={selectedRole}
+                  onChange={(e) => setSelectedRole(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                >
+                  {roles.map(role => (
+                    <option key={role.value} value={role.value}>
+                      {role.label} - {role.description}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Import Button */}
+              <div className="mb-3">
+                <button
+                  onClick={importGroupUsers}
+                  disabled={importingUsers || groupMembers.length === 0}
+                  className={`px-4 py-2 rounded-md text-sm font-medium ${
+                    importingUsers || groupMembers.length === 0
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-green-600 text-white hover:bg-green-700'
+                  }`}
+                >
+                  {importingUsers ? 'Importing Users...' : `Import ${groupMembers.length} Users as ${roles.find(r => r.value === selectedRole)?.label}`}
+                </button>
+              </div>
+
+              {/* Group Members List */}
+              {groupMembers.length > 0 && (
+                <div className="max-h-48 overflow-y-auto border rounded bg-white">
+                  {groupMembers.map((member, index) => (
+                    <div key={index} className="p-2 border-b last:border-b-0">
+                      <div className="flex justify-between">
+                        <div>
+                          <p className="font-medium text-gray-900">{member.full_name || member.username}</p>
+                          <p className="text-sm text-gray-600">{member.email}</p>
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {member.department && <p>{member.department}</p>}
+                          {member.title && <p>{member.title}</p>}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Import Result */}
+          {importResult && (
+            <div className={`p-4 rounded-md mb-4 ${
+              importResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+            }`}>
+              <h5 className={`text-sm font-medium mb-2 ${
+                importResult.success ? 'text-green-800' : 'text-red-800'
+              }`}>
+                Import Result
+              </h5>
+              {importResult.success ? (
+                <div className="text-sm text-green-700">
+                  <p>✅ {importResult.imported} users imported</p>
+                  <p>🔄 {importResult.updated} users updated</p>
+                  {importResult.errors > 0 && (
+                    <p>⚠️ {importResult.errors} errors occurred</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-red-700">{importResult.message}</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Imported Users Management */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Imported Users Management</h4>
+          <div className="bg-gray-50 p-4 rounded-md">
+            {loadingImportedUsers ? (
+              <div className="text-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto"></div>
+                <p className="mt-2 text-sm text-gray-600">Loading imported users...</p>
+              </div>
+            ) : importedUsers.length === 0 ? (
+              <div className="text-center py-8">
+                <div className="text-gray-400 text-4xl mb-4">👥</div>
+                <p className="text-gray-600">No users imported from Active Directory</p>
+                <p className="text-sm text-gray-500 mt-1">Import users from AD groups to manage them here</p>
+              </div>
+            ) : (
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h5 className="text-sm font-medium text-gray-900">
+                    Imported Users ({importedUsers.length})
+                  </h5>
+                  <button
+                    onClick={fetchImportedUsers}
+                    className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+                  >
+                    Refresh
+                  </button>
+                </div>
+                <div className="max-h-64 overflow-y-auto border rounded bg-white">
+                  {importedUsers.map((user, index) => (
+                    <div key={index} className="p-3 border-b last:border-b-0">
+                      <div className="flex justify-between items-center">
+                        <div className="flex-1">
+                          <div className="flex items-center">
+                            <p className="font-medium text-gray-900">{user.full_name}</p>
+                            <span className={`ml-2 px-2 py-1 text-xs rounded ${
+                              user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {user.is_active ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-600">{user.email}</p>
+                          <p className="text-xs text-gray-500">
+                            AD Group: {user.ad_group} | Username: {user.ldaps_username}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <select
+                            value={user.role}
+                            onChange={(e) => updateUserRole(user.id, e.target.value)}
+                            className="text-sm border border-gray-300 rounded px-2 py-1"
+                          >
+                            {roles.map(role => (
+                              <option key={role.value} value={role.value}>
+                                {role.label}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => deleteUser(user.id)}
+                            className="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
