@@ -5854,7 +5854,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               Data sourced from Risk Register using "Related Department" field
             </p>
             <p className="text-sm text-gray-600 mb-6">
-              Total Aggregate Score: <span className="font-bold text-purple-600">{departmentBreakdown.total_aggregate_score.toFixed(1)}</span> 
+              Total Aggregate Score: <span className="font-bold text-purple-600">{formatNumber(departmentBreakdown.total_aggregate_score, { decimals: 1, showDecimals: true })}</span> 
               {" "}({departmentBreakdown.department_count} departments)
             </p>
             
