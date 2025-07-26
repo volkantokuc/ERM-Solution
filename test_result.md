@@ -670,7 +670,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Risk Appetite Status API"
+    - "6-Level Risk Classification Engine (Phase A)"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
