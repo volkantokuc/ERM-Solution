@@ -507,7 +507,6 @@ class User(BaseModel):
     full_name: str
     role: UserRole
     is_active: bool = True
-    azure_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class UserCreate(BaseModel):
