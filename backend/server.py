@@ -1107,6 +1107,39 @@ class SMTPTestRequest(BaseModel):
     subject: Optional[str] = "SMTP Test Email"
     message: Optional[str] = "This is a test email from your ERM system SMTP configuration."
 
+# SSL Certificate Models
+class SSLCertificate(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    certificate_type: str  # "pfx" or "cer"
+    certificate_data: str  # Base64 encoded certificate
+    private_key_data: Optional[str] = None  # Base64 encoded private key (for PFX)
+    password_protected: bool = False
+    domains: List[str] = []  # Domains covered by certificate
+    issuer: str = ""
+    subject: str = ""
+    valid_from: datetime
+    valid_until: datetime
+    is_active: bool = False
+    uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+    uploaded_by: str = ""
+
+class SSLCertificateUpload(BaseModel):
+    name: str
+    certificate_file: str  # Base64 encoded file content
+    certificate_type: str = Field(..., regex="^(pfx|cer)$")
+    password: Optional[str] = None  # For PFX files
+
+class SSLConfigurationStatus(BaseModel):
+    ssl_enabled: bool = False
+    certificate_id: Optional[str] = None
+    certificate_name: Optional[str] = None
+    certificate_domains: List[str] = []
+    certificate_expires: Optional[datetime] = None
+    days_until_expiry: Optional[int] = None
+    nginx_config_generated: bool = False
+    last_deployed: Optional[datetime] = None
+
 # Helper functions
 def calculate_risk_score(likelihood: float, impact: float, impact_unit: str = "score") -> float:
     """Calculate risk score as impact * (likelihood/100) - likelihood as percentage converted to decimal"""
