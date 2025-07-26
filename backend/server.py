@@ -30,6 +30,11 @@ import json
 # LDAPS imports
 from ldap3 import Server, Connection, ALL, Tls, SIMPLE, MODIFY_REPLACE
 import ssl
+# SSL Certificate imports
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.serialization import pkcs12
+import base64
 
 
 ROOT_DIR = Path(__file__).parent
