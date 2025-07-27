@@ -227,10 +227,7 @@ class ValidationFixTest:
             "owner_name": "Test User",
             "owner_email": "test@company.com",
             "likelihood": 25.0,
-            "impact": 50000.0,
-            "strategic_goals": "Test goals",
-            "control_description": "Test controls",
-            "opportunity_description": "Test opportunities"
+            "impact": 50000.0
         }
         
         try:
@@ -245,32 +242,29 @@ class ValidationFixTest:
         except Exception as e:
             self.assert_test(False, "Missing title validation test", f"Exception: {str(e)}")
         
-        # Test missing strategic_goals (new required field)
-        risk_data_no_strategic = {
+        # Test missing owner_name (required field)
+        risk_data_no_owner_name = {
             "title": "Test Risk",
             "description": "Testing validation",
             "category": "operational",
             "owner_id": self.user_id,
-            "owner_name": "Test User",
+            # "owner_name": "Test User",  # MISSING
             "owner_email": "test@company.com",
             "likelihood": 25.0,
-            "impact": 50000.0,
-            # "strategic_goals": "Test goals",  # MISSING
-            "control_description": "Test controls",
-            "opportunity_description": "Test opportunities"
+            "impact": 50000.0
         }
         
         try:
-            response = requests.post(f"{BASE_URL}/risks", headers=headers, json=risk_data_no_strategic)
+            response = requests.post(f"{BASE_URL}/risks", headers=headers, json=risk_data_no_owner_name)
             
             self.assert_test(
                 response.status_code == 422,
-                "Missing strategic_goals field returns validation error",
+                "Missing owner_name field returns validation error",
                 f"Got {response.status_code}: {response.text}"
             )
             
         except Exception as e:
-            self.assert_test(False, "Missing strategic_goals validation test", f"Exception: {str(e)}")
+            self.assert_test(False, "Missing owner_name validation test", f"Exception: {str(e)}")
     
     def test_invalid_numeric_values(self):
         """Test 4: Invalid Data - Test validation with invalid numeric values"""
