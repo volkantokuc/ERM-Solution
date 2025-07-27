@@ -2433,167 +2433,149 @@ def calculate_score_based_classification(risk_score: float, category: str, appet
 async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
     """Get risk appetite KRI thresholds for all categories with new 6-level structure"""
     try:
-        # Enhanced risk appetite configuration with Reference/In-Tolerance/Out-of-Tolerance structure
-        default_thresholds = {
-            "financial": {
-                "statement": "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
-                "score_thresholds": {"low": 8, "medium": 15, "high": 25},
-                "kris": [
-                    {
-                        "id": "fin_001",
-                        "name": "EBITDA",
-                        "unit": "TL",
-                        "logic": "ascending",
-                        "reference": 100000,
-                        "in_tolerance": 200000, 
-                        "out_of_tolerance": 300000,
-                        "description": "Earnings before interest, taxes, depreciation, and amortization"
-                    },
-                    {
-                        "id": "fin_002", 
-                        "name": "Return on Equity (ROE)",
-                        "unit": "%",
-                        "logic": "descending",
-                        "reference": 15,
-                        "in_tolerance": 12,
-                        "out_of_tolerance": 8,
-                        "description": "Return on equity ratio"
-                    }
-                ]
-            },
-            "operational": {
-                "statement": "We maintain a low appetite for operational risks that could impact service delivery, data security, or regulatory compliance.",
-                "score_thresholds": {"low": 6, "medium": 10, "high": 16},
-                "kris": [
-                    {
-                        "id": "op_001",
-                        "name": "System Uptime",
-                        "unit": "%",
-                        "logic": "descending",
-                        "reference": 99.9,
-                        "in_tolerance": 99.5,
-                        "out_of_tolerance": 98.0,
-                        "description": "System availability percentage"
-                    },
-                    {
-                        "id": "op_002",
-                        "name": "Process Error Rate", 
-                        "unit": "%",
-                        "logic": "ascending",
-                        "reference": 0.1,
-                        "in_tolerance": 0.2,
-                        "out_of_tolerance": 0.5,
-                        "description": "Percentage of process errors"
-                    }
-                ]
-            },
-            "market": {
-                "statement": "We accept moderate market risk exposure in line with our diversification strategy and market position.",
-                "score_thresholds": {"low": 8, "medium": 14, "high": 22},
-                "kris": [
-                    {
-                        "id": "mkt_001",
-                        "name": "Market Share",
-                        "unit": "%",
-                        "logic": "descending",
-                        "reference": 15,
-                        "in_tolerance": 13,
-                        "out_of_tolerance": 11,
-                        "description": "Company market share percentage"
-                    },
-                    {
-                        "id": "mkt_002",
-                        "name": "Revenue Volatility",
-                        "unit": "%", 
-                        "logic": "ascending",
-                        "reference": 10,
-                        "in_tolerance": 15,
-                        "out_of_tolerance": 20,
-                        "description": "Revenue volatility percentage"
-                    }
-                ]
-            },
-            "compliance_reputational": {
-                "statement": "We have zero tolerance for compliance breaches and maintain strict controls to protect our reputation and regulatory standing.",
-                "score_thresholds": {"low": 4, "medium": 8, "high": 12},
-                "kris": [
-                    {
-                        "id": "comp_001",
-                        "name": "Regulatory Violations",
-                        "unit": "count",
-                        "logic": "ascending",
-                        "reference": 0,
-                        "in_tolerance": 1,
-                        "out_of_tolerance": 2,
-                        "description": "Number of regulatory violations"
-                    },
-                    {
-                        "id": "comp_002",
-                        "name": "Customer Complaints",
-                        "unit": "per 1000",
-                        "logic": "ascending", 
-                        "reference": 2,
-                        "in_tolerance": 5,
-                        "out_of_tolerance": 10,
-                        "description": "Customer complaints per 1000 customers"
-                    }
-                ]
-            },
-            "strategic": {
-                "statement": "We accept strategic risks that align with our long-term objectives and provide sustainable competitive advantage.",
-                "score_thresholds": {"low": 8, "medium": 12, "high": 20},
-                "kris": [
-                    {
-                        "id": "str_001",
-                        "name": "Strategic Initiative Success Rate",
-                        "unit": "%",
-                        "logic": "descending",
-                        "reference": 80,
-                        "in_tolerance": 70,
-                        "out_of_tolerance": 60,
-                        "description": "Success rate of strategic initiatives"
-                    },
-                    {
-                        "id": "str_002",
-                        "name": "Innovation Investment",
-                        "unit": "% of revenue",
-                        "logic": "descending",
-                        "reference": 15,
-                        "in_tolerance": 10,
-                        "out_of_tolerance": 5,
-                        "description": "Innovation investment as percentage of revenue"
-                    }
-                ]
-            },
-            "external": {
-                "statement": "We monitor and prepare for external risks while accepting that some environmental and systemic risks are beyond our direct control.",
-                "score_thresholds": {"low": 10, "medium": 16, "high": 25},
-                "kris": [
-                    {
-                        "id": "ext_001",
-                        "name": "Supply Chain Disruption",
-                        "unit": "days per year",
-                        "logic": "ascending",
-                        "reference": 2,
-                        "in_tolerance": 5,
-                        "out_of_tolerance": 10,
-                        "description": "Days of supply chain disruption per year"
-                    },
-                    {
-                        "id": "ext_002",
-                        "name": "ESG Score",
-                        "unit": "score",
-                        "logic": "descending",
-                        "reference": 85,
-                        "in_tolerance": 75,
-                        "out_of_tolerance": 65,
-                        "description": "Environmental, Social, Governance score"
-                    }
-                ]
-            }
-        }
+        # First try to fetch from database
+        stored_config = await db.risk_appetite.find_one({})
         
-        return {"kri_thresholds": default_thresholds}
+        if stored_config and "kri_thresholds" in stored_config:
+            # Return stored configuration
+            stored_config.pop("_id", None)  # Remove MongoDB _id
+            return stored_config
+        else:
+            # Return default configuration if none exists in database
+            default_thresholds = {
+                "financial": {
+                    "statement": "We have a moderate appetite for financial risks that support strategic growth while maintaining financial stability and regulatory capital requirements.",
+                    "score_thresholds": {"low": 8, "medium": 15, "high": 25},
+                    "kris": [
+                        {
+                            "id": "fin_001",
+                            "name": "EBITDA",
+                            "unit": "TL",
+                            "logic": "ascending",
+                            "reference": 100000,
+                            "in_tolerance": 200000, 
+                            "out_of_tolerance": 300000,
+                            "description": "Earnings before interest, taxes, depreciation, and amortization"
+                        },
+                        {
+                            "id": "fin_002",
+                            "name": "Return on Equity (ROE)",
+                            "unit": "%",
+                            "logic": "descending",
+                            "reference": 15,
+                            "in_tolerance": 12,
+                            "out_of_tolerance": 8,
+                            "description": "Return on equity ratio"
+                        }
+                    ]
+                },
+                "operational": {
+                    "statement": "We maintain low tolerance for operational risks that could significantly impact business continuity and service delivery.",
+                    "score_thresholds": {"low": 6, "medium": 12, "high": 20},
+                    "kris": [
+                        {
+                            "id": "op_001",
+                            "name": "System Uptime",
+                            "unit": "%",
+                            "logic": "descending",
+                            "reference": 99.9,
+                            "in_tolerance": 99.5,
+                            "out_of_tolerance": 98.0,
+                            "description": "System availability percentage"
+                        },
+                        {
+                            "id": "op_002",
+                            "name": "Process Error Rate",
+                            "unit": "%",
+                            "logic": "ascending",
+                            "reference": 0.1,
+                            "in_tolerance": 0.5,
+                            "out_of_tolerance": 1.0,
+                            "description": "Process error rate percentage"
+                        }
+                    ]
+                },
+                "market": {
+                    "statement": "We accept moderate market risk exposure in line with our diversification strategy and market position.",
+                    "score_thresholds": {"low": 8, "medium": 14, "high": 22},
+                    "kris": [
+                        {
+                            "id": "mkt_001",
+                            "name": "Market Share",
+                            "unit": "%",
+                            "logic": "descending",
+                            "reference": 15,
+                            "in_tolerance": 13,
+                            "out_of_tolerance": 11,
+                            "description": "Company market share percentage"
+                        },
+                        {
+                            "id": "mkt_002",
+                            "name": "Revenue Volatility",
+                            "unit": "%", 
+                            "logic": "ascending",
+                            "reference": 10,
+                            "in_tolerance": 15,
+                            "out_of_tolerance": 20,
+                            "description": "Revenue volatility percentage"
+                        }
+                    ]
+                },
+                "compliance_reputational": {
+                    "statement": "We have zero tolerance for compliance breaches and maintain strict controls to protect our reputation and regulatory standing.",
+                    "score_thresholds": {"low": 4, "medium": 8, "high": 12},
+                    "kris": [
+                        {
+                            "id": "comp_001",
+                            "name": "Regulatory Violations",
+                            "unit": "count",
+                            "logic": "ascending",
+                            "reference": 0,
+                            "in_tolerance": 1,
+                            "out_of_tolerance": 2,
+                            "description": "Number of regulatory violations"
+                        },
+                        {
+                            "id": "comp_002",
+                            "name": "Reputation Score",
+                            "unit": "score",
+                            "logic": "descending",
+                            "reference": 85,
+                            "in_tolerance": 75,
+                            "out_of_tolerance": 65,
+                            "description": "Corporate reputation score"
+                        }
+                    ]
+                },
+                "external": {
+                    "statement": "We actively monitor and prepare for external risks while maintaining operational resilience against factors beyond our direct control.",
+                    "score_thresholds": {"low": 7, "medium": 13, "high": 21},
+                    "kris": [
+                        {
+                            "id": "ext_001",
+                            "name": "Supply Chain Disruption",
+                            "unit": "days",
+                            "logic": "ascending",
+                            "reference": 1,
+                            "in_tolerance": 3,
+                            "out_of_tolerance": 7,
+                            "description": "Days of supply chain disruption per year"
+                        },
+                        {
+                            "id": "ext_002",
+                            "name": "ESG Score",
+                            "unit": "score",
+                            "logic": "descending",
+                            "reference": 85,
+                            "in_tolerance": 75,
+                            "out_of_tolerance": 65,
+                            "description": "Environmental, Social, Governance score"
+                        }
+                    ]
+                }
+            }
+            
+            return {"kri_thresholds": default_thresholds}
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching KRI thresholds: {str(e)}")
