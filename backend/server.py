@@ -3081,9 +3081,9 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
                 description = f'Risk score ({risk_score}) is critically high, far exceeding tolerance ({out_of_tolerance})'
         else:
             # Descending: Lower values = more risk (6 levels)  
+            # For descending logic: reference > in_tolerance > out_of_tolerance
             # Calculate additional thresholds for 6-level system
-            very_low_threshold = reference * 1.05
-            very_high_threshold = out_of_tolerance * 0.8
+            very_low_threshold = reference + (reference - in_tolerance) * 0.5  # Above reference
             
             if risk_score >= very_low_threshold:
                 level = 'very_low'
@@ -3101,7 +3101,7 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
                 level = 'high'
                 label = 'High'
                 description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            elif risk_score >= very_high_threshold:
+            elif risk_score >= out_of_tolerance * 0.8:
                 level = 'very_high'
                 label = 'Very High'
                 description = f'Risk score ({risk_score}) is below tolerance threshold ({out_of_tolerance})'
