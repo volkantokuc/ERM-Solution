@@ -235,6 +235,9 @@ backend:
       - working: "NA"
         agent: "testing"
         comment: "Tested the system status endpoint. It correctly returns the system status, enabled features, and version 2.0.0 as expected."
+      - working: true
+        agent: "testing"
+        comment: "✅ SYSTEM STATUS ENDPOINT VERIFIED: Confirmed /api/system/status returns 200 status (with authentication) with proper data structure. Contains required fields: version='2.0.0' (string) and features (object) with email_notifications, ldaps_authentication, ssl_certificates, risk_appetite, kri_integration boolean flags. All values are not null/undefined. Data structure matches frontend expectations."
 
   - task: "Email Notification Features"
     implemented: true
