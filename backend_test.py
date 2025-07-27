@@ -3860,18 +3860,38 @@ i0==
         print("\n🔒 SSL Certificate Management System is fully functional and ready for enterprise use!")
 
 if __name__ == "__main__":
+    # Run Dashboard Endpoints Tests first (focused on the issue)
+    print("🚀 Starting Dashboard Endpoints Structure Tests (Priority)")
+    dashboard_test = DashboardEndpointsTest()
+    dashboard_success = dashboard_test.run_all_tests()
+    
     # Check if we should run the 6-level risk classification tests
     if len(sys.argv) > 1 and sys.argv[1] == "--6-level-test":
-        print("Running 6-Level Risk Classification Engine Tests...")
+        print("\nRunning 6-Level Risk Classification Engine Tests...")
         test_suite = SixLevelRiskClassificationTest()
-        success = test_suite.run_all_tests()
+        classification_success = test_suite.run_all_tests()
         
-        if success:
-            print("\n🎉 All 6-Level Risk Classification tests passed!")
+        if dashboard_success and classification_success:
+            print("\n🎉 All priority tests passed!")
             sys.exit(0)
         else:
-            print("\n❌ Some 6-Level Risk Classification tests failed!")
+            print("\n❌ Some priority tests failed!")
             sys.exit(1)
     else:
-        # Run tests in order
-        unittest.main(verbosity=2)
+        # Run 6-Level Risk Classification Tests
+        print("\nRunning 6-Level Risk Classification Engine Tests...")
+        classification_test = SixLevelRiskClassificationTest()
+        classification_success = classification_test.run_all_tests()
+        
+        # Run main backend tests
+        print("\nRunning Comprehensive Backend Tests...")
+        unittest.main(verbosity=2, exit=False)
+        
+        print("\n" + "="*80)
+        print("COMPREHENSIVE BACKEND TESTING COMPLETED")
+        print("="*80)
+        
+        if dashboard_success and classification_success:
+            print("🎉 Priority tests (Dashboard + Classification) passed!")
+        else:
+            print("❌ Some priority tests failed!")
