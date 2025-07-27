@@ -2694,7 +2694,20 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
             residual_score = risk_doc.get("residual_score")
             if residual_score is not None:
                 # Use KRI-based calculation for residual score as well
-                if kri_data:
+                if kri_data and risk_doc.get("kri_current_value") is not None:
+                    # Use KRI current value for residual classification when available
+                    kri_current_value = risk_doc.get("kri_current_value")
+                    kri_config = KRI(**kri_data)
+                    kri_classification = calculate_risk_classification(kri_current_value, kri_config)
+                    risk_doc["residual_appetite_status"] = {
+                        "level": kri_classification.level,
+                        "label": kri_classification.label,
+                        "color_rgb": kri_classification.color_rgb,
+                        "description": kri_classification.description,
+                        "kri_based": True
+                    }
+                elif kri_data:
+                    # Fallback to residual score-based KRI calculation
                     residual_classification_dict = calculate_kri_based_risk_status(residual_score, kri_data)
                     if residual_classification_dict:
                         risk_doc["residual_appetite_status"] = residual_classification_dict
