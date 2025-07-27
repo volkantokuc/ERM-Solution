@@ -2634,17 +2634,14 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
                 kri_id = risk_doc["kri_id"]
                 category = risk_doc.get("category", "financial")
                 
-                # Search for KRI in appetites configuration
-                for enterprise_id, enterprise_data in appetites.items():
-                    if isinstance(enterprise_data, dict) and category in enterprise_data:
-                        category_data = enterprise_data[category]
-                        if 'kris' in category_data:
-                            for kri in category_data['kris']:
-                                if kri.get('id') == kri_id:
-                                    kri_data = kri
-                                    break
-                    if kri_data:
-                        break
+                # Search for KRI in appetites configuration - fixed structure
+                if category in appetites:
+                    category_data = appetites[category]
+                    if 'kris' in category_data:
+                        for kri in category_data['kris']:
+                            if kri.get('id') == kri_id:
+                                kri_data = kri
+                                break
             
             # Calculate 6-level appetite status for inherent score
             inherent_score = risk_doc.get("inherent_score", 0)
