@@ -1003,6 +1003,46 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
               </select>
             </div>
             
+            {/* KRI Selection Field */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                📊 Key Risk Indicator (KRI)
+                <span className="text-xs text-gray-500 ml-1">(Optional - for accurate risk status calculation)</span>
+              </label>
+              <select
+                value={formData.kri_id}
+                onChange={(e) => setFormData({...formData, kri_id: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="">No KRI Selected (Score-based calculation)</option>
+                {availableKRIs.map(kri => (
+                  <option key={kri.id} value={kri.id}>
+                    {kri.name} - {kri.unit} ({kri.logic === 'ascending' ? 'Higher = More Risk' : 'Lower = More Risk'})
+                  </option>
+                ))}
+              </select>
+              {formData.kri_id && availableKRIs.length > 0 && (
+                <div className="mt-2 p-2 bg-blue-50 rounded-lg">
+                  {(() => {
+                    const selectedKRI = availableKRIs.find(kri => kri.id === formData.kri_id);
+                    return selectedKRI ? (
+                      <div>
+                        <p className="text-xs text-blue-700 font-medium">Selected KRI: {selectedKRI.name}</p>
+                        <p className="text-xs text-blue-600">
+                          Description: {selectedKRI.description || 'No description'}
+                        </p>
+                        <div className="flex space-x-4 mt-1 text-xs">
+                          <span className="text-green-700">📍 Reference: {formatNumber(selectedKRI.reference)} {selectedKRI.unit}</span>
+                          <span className="text-yellow-700">⚠️ In-Tolerance: {formatNumber(selectedKRI.in_tolerance)} {selectedKRI.unit}</span>
+                          <span className="text-red-700">🚨 Out-of-Tolerance: {formatNumber(selectedKRI.out_of_tolerance)} {selectedKRI.unit}</span>
+                        </div>
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+              )}
+            </div>
+            
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
               <select
