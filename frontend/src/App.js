@@ -868,6 +868,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
         title: formData.title,
         description: formData.description,
         category: formData.category,
+        owner_id: user?.id || "default-user-id", // Add the missing owner_id
         likelihood: parseFloat(formData.likelihood),
         impact: parseFloat(formData.impact),
         impact_unit: formData.impact_unit,
