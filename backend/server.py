@@ -2756,23 +2756,50 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
         total_risks = 0
         high_risks = 0
         medium_risks = 0
+        low_risks = 0
         overdue_actions = 0  # This would need actions implementation
+        
+        # Category and status breakdowns
+        risks_by_category = {}
+        risks_by_status = {}
+        aggregate_by_currency = {}
         
         async for risk_doc in risks_cursor:
             total_risks += 1
             risk_score = risk_doc.get("residual_score") or risk_doc.get("inherent_score", 0)
+            category = risk_doc.get("category", "unknown")
+            status = risk_doc.get("status", "active")
+            impact_unit = risk_doc.get("impact_unit", "")
             
             # Count risks by score ranges (simplified)
             if risk_score >= 15:
                 high_risks += 1
             elif risk_score >= 9:
                 medium_risks += 1
+            else:
+                low_risks += 1
+            
+            # Count by category
+            risks_by_category[category] = risks_by_category.get(category, 0) + 1
+            
+            # Count by status
+            risks_by_status[status] = risks_by_status.get(status, 0) + 1
+            
+            # Aggregate by currency for amount-based risks
+            if any(unit in impact_unit for unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]):
+                if impact_unit not in aggregate_by_currency:
+                    aggregate_by_currency[impact_unit] = 0
+                aggregate_by_currency[impact_unit] += risk_score
                 
         return {
             "total_risks": total_risks,
             "high_risks": high_risks,
             "medium_risks": medium_risks,
-            "overdue_actions": overdue_actions
+            "low_risks": low_risks,
+            "overdue_actions": overdue_actions,
+            "risks_by_category": risks_by_category,
+            "risks_by_status": risks_by_status,
+            "aggregate_by_currency": aggregate_by_currency
         }
         
     except Exception as e:
