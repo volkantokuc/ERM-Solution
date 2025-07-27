@@ -757,12 +757,19 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     }
   }, [formData.category]);
   
-  // Also fetch KRIs on initial load
+  // Also fetch KRIs on initial load and when risk prop changes
   useEffect(() => {
     if (formData.category) {
       fetchKRIsByCategory(formData.category);
     }
   }, []);
+
+  // Fetch KRIs when risk prop changes (for editing existing risks)
+  useEffect(() => {
+    if (risk && risk.category) {
+      fetchKRIsByCategory(risk.category);
+    }
+  }, [risk]);
 
   const fetchKRIsByCategory = async (category) => {
     try {
