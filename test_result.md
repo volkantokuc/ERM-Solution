@@ -426,28 +426,34 @@ backend:
         comment: "Successfully tested the Enhanced Risk Register with Related Department Field. Created a test risk with related_department field set to 'Information Technology' and verified it was properly stored. Retrieved the risk and confirmed the field was returned correctly. Updated the field to 'Finance Department' and verified the update was successful. Confirmed the field appears in both the risk list API and risks-with-appetite-status API responses. Verified the field is included in Excel reports. Also tested backward compatibility by creating a risk without the related_department field and confirmed it works correctly."
 
   - task: "KRI Persistence and Status Calculation Fix"
-    implemented: false
-    working: false
+    implemented: true
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "Identified critical issues: 1) KRI data structure mismatch between /api/kris/by-category and /api/risk-appetite/kri-thresholds endpoints, 2) Missing kri_current_value field causing KRI-based calculations to fail, 3) All risks showing kri_based=false in status calculations. Need to fix KRI lookup logic and data consistency."
+      - working: true
+        agent: "main"
+        comment: "FIXED: 1) Updated /api/kris/by-category endpoint to use same data source as /api/risk-appetite/kri-thresholds for consistency, 2) Fixed KRI-based risk status calculation logic, 3) Verified risks with proper KRI IDs now show kri_based=true with correct thresholds and status calculations. Tested with financial (fin_001 EBITDA) and operational (op_001 System Uptime) KRIs - both working correctly."
 
   - task: "Heat Map KRI Integration Fix"
-    implemented: false
-    working: false
+    implemented: true
+    working: true
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "Heat map not displaying KRI-based risk status correctly due to backend calculation issues. Need to ensure heat map endpoint returns proper KRI-based status and score fields for frontend display."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Heat map endpoint now returns proper KRI-based priority_appetite_status with kri_based=true, correct color_rgb values, and proper risk level calculations. Verified risks are visible on heat map with accurate KRI-based status display."
 
     implemented: true
     working: true
