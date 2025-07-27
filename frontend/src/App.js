@@ -57,7 +57,7 @@ const getDepartmentColor = (index) => {
   return colors[index % colors.length];
 };
 
-// Simple Pie Chart Component
+// Enhanced Pie Chart Component with better scaling for mixed value ranges
 const PieChart = ({ departments, total }) => {
   const size = 200;
   const center = size / 2;
@@ -86,10 +86,35 @@ const PieChart = ({ departments, total }) => {
     );
   }
 
-  let currentAngle = 0;
+  // Check if we have extreme scale differences (one value is >1000x larger than another)
+  const scores = departments.map(d => d.aggregate_score || 0).filter(s => s > 0);
+  const maxScore = Math.max(...scores);
+  const minScore = Math.min(...scores);
+  const hasExtremeScale = maxScore / minScore > 1000;
 
+  let currentAngle = 0;
+  
+  // If extreme scale differences, use a hybrid visualization approach
   const paths = departments.map((dept, index) => {
-    const percentage = (dept.aggregate_score || 0) / total;
+    let percentage, displayPercentage;
+    
+    if (hasExtremeScale) {
+      // For extreme scales, ensure minimum visibility (at least 5% for any non-zero value)
+      const actualPercentage = (dept.aggregate_score || 0) / total;
+      const minVisiblePercentage = 0.05; // 5% minimum visibility
+      
+      if (actualPercentage > 0 && actualPercentage < minVisiblePercentage) {
+        percentage = minVisiblePercentage;
+        displayPercentage = actualPercentage * 100; // Keep real percentage for display
+      } else {
+        percentage = actualPercentage;
+        displayPercentage = actualPercentage * 100;
+      }
+    } else {
+      percentage = (dept.aggregate_score || 0) / total;
+      displayPercentage = percentage * 100;
+    }
+    
     const angle = percentage * 2 * Math.PI;
     
     if (angle === 0) return null;
@@ -116,8 +141,45 @@ const PieChart = ({ departments, total }) => {
       pathData,
       department: dept.department,
       score: dept.aggregate_score,
-      percentage: formatNumber(percentage * 100, { decimals: 1, showDecimals: true })
+      percentage: formatNumber(displayPercentage, { decimals: 1, showDecimals: true }),
+      isAdjustedForVisibility: hasExtremeScale && ((dept.aggregate_score || 0) / total) < 0.05
     };
+  }).filter(Boolean);
+
+  return (
+    <div className="relative">
+      <svg width={size} height={size} className="transform -rotate-90">
+        {paths.map((path, index) => (
+          <path
+            key={index}
+            d={path.pathData}
+            fill={getDepartmentColor(index)}
+            stroke="white"
+            strokeWidth="2"
+            className="hover:opacity-80 transition-opacity"
+          />
+        ))}
+      </svg>
+      
+      {/* Center label */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-xs font-bold text-gray-600">{departments.length}</div>
+          <div className="text-xs text-gray-500">Depts</div>
+        </div>
+      </div>
+      
+      {/* Scale adjustment notice */}
+      {hasExtremeScale && (
+        <div className="absolute -bottom-6 left-0 right-0 text-center">
+          <div className="text-xs text-orange-600 bg-orange-50 px-2 py-1 rounded">
+            ⚠️ Adjusted for visibility
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
   }).filter(Boolean);
 
   return (
