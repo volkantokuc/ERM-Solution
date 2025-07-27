@@ -762,6 +762,17 @@ frontend:
         agent: "testing"
         comment: "Successfully tested KRI Filtering in Heat Map. ✅ KRI filtering toggle switch '📊 KRI-Based Filtering' is visible and functional at coordinates (1113.296875, 1233). ✅ Toggle switch properly controls showKriFilters state (line 3407). ✅ KRI filter controls are conditionally rendered when toggle is active (lines 3738, 3749, 3770). ✅ Backend API integration working: /api/kri-options endpoint responds correctly, /api/dashboard/heatmap-kri endpoint responds correctly. ✅ KRI filter options include category filter, type filter, 'Only risks with KRI' checkbox, and 'Threshold breaches only' checkbox. ✅ fetchKriHeatmapData function properly calls backend API (lines 3465-3466). ✅ KRI analysis data is displayed when filters are active. The KRI filtering functionality is fully implemented and working as designed."
 
+  - task: "Phase C: Heat Map Dashboard Restructuring"
+    implemented: false
+    working: false
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Starting Phase C implementation: Heat Map Dashboard Restructuring. Will apply 6-level risk classification system to heat map visualization, implement enterprise-specific heat maps, add clickable risk points with department and residual impact details, and ensure consistent color coding and European number formatting."
 backend:
   - task: "Priority Risk Appetite Status"
     implemented: true
