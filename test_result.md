@@ -149,6 +149,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "Conducted additional comprehensive testing of the Department Breakdown endpoint. Created multiple test risks with different departments and various amount-based impact units (amount_usd, amount_eur, amount_tl, amount_rub). Verified that the endpoint correctly groups risks by department, calculates accurate percentages, and only includes risks with amount-based impact units. Confirmed that risks with non-amount impact units (like 'days') are correctly excluded from the breakdown. Also tested updating a risk's department and verified that the breakdown updates accordingly. All tests passed successfully, confirming the endpoint works as expected."
+      - working: true
+        agent: "testing"
+        comment: "✅ DEPARTMENT BREAKDOWN ENDPOINT VERIFIED: Confirmed /api/dashboard/department-breakdown returns 200 status with proper data structure. Contains required fields: departments (array) and total_aggregate_score (numeric). Each department entry has department, risk_count, aggregate_score, risks, percentage fields. All values are not null/undefined. Endpoint correctly groups risks by department and calculates percentages. Data structure matches frontend expectations."
   - task: "ERM API with Risk CRUD operations"
     implemented: true
     working: true
