@@ -425,7 +425,30 @@ backend:
         agent: "testing"
         comment: "Successfully tested the Enhanced Risk Register with Related Department Field. Created a test risk with related_department field set to 'Information Technology' and verified it was properly stored. Retrieved the risk and confirmed the field was returned correctly. Updated the field to 'Finance Department' and verified the update was successful. Confirmed the field appears in both the risk list API and risks-with-appetite-status API responses. Verified the field is included in Excel reports. Also tested backward compatibility by creating a risk without the related_department field and confirmed it works correctly."
 
-  - task: "KRI-Based Impact Units API"
+  - task: "KRI Persistence and Status Calculation Fix"
+    implemented: false
+    working: false
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Identified critical issues: 1) KRI data structure mismatch between /api/kris/by-category and /api/risk-appetite/kri-thresholds endpoints, 2) Missing kri_current_value field causing KRI-based calculations to fail, 3) All risks showing kri_based=false in status calculations. Need to fix KRI lookup logic and data consistency."
+
+  - task: "Heat Map KRI Integration Fix"
+    implemented: false
+    working: false
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Heat map not displaying KRI-based risk status correctly due to backend calculation issues. Need to ensure heat map endpoint returns proper KRI-based status and score fields for frontend display."
+
     implemented: true
     working: true
     file: "server.py"
