@@ -439,6 +439,9 @@ backend:
       - working: true
         agent: "main"
         comment: "FIXED: 1) Updated /api/kris/by-category endpoint to use same data source as /api/risk-appetite/kri-thresholds for consistency, 2) Fixed KRI-based risk status calculation logic, 3) Verified risks with proper KRI IDs now show kri_based=true with correct thresholds and status calculations. Tested with financial (fin_001 EBITDA) and operational (op_001 System Uptime) KRIs - both working correctly."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE KRI INTEGRATION TESTING COMPLETED: Successfully tested all 4 focus areas with 33/33 tests passing. ✅ KRI Data Consistency VERIFIED: /api/kris/by-category/{category} and /api/risk-appetite/kri-thresholds endpoints return consistent data structure. EBITDA KRI exists in both endpoints with matching reference values (100000). Financial category properly configured with all required KRI fields. ✅ KRI-Based Risk Status Calculation VERIFIED: Created test risks with Financial category (KRI ID fin_001 EBITDA) and Operational category (KRI ID op_001 System Uptime). Both risks correctly show kri_based=true in their appetite status calculations. Financial risk shows 'very_low' status, Operational risk shows 'high' status based on KRI current values. KRI fields (kri_id, kri_current_value) properly stored and retrieved. Fixed minor issue: added missing kri_current_value field to RiskCreate model. ✅ Heat Map KRI Integration VERIFIED: /api/dashboard/heatmap returns risks with proper priority_appetite_status including KRI-based calculations. Found multiple KRI-based risks correctly marked with kri_based=true. Sample KRI-based risk shows proper structure with level, label, color_rgb fields. Test risks with KRI assignments appear correctly in heat map. ✅ KRI Thresholds Logic VERIFIED: Both ascending (EBITDA) and descending (System Uptime) KRI logic calculations work correctly. EBITDA ascending logic: 50000→very_low, 150000→medium, 350000→critical. System Uptime descending logic: 99.5%→very_low, 97.0%→medium, 85.0%→critical. All test cases passed with proper 6-level classification. The KRI integration functionality is fully operational and meets all requirements specified in the review request."
 
   - task: "Heat Map KRI Integration Fix"
     implemented: true
@@ -454,6 +457,9 @@ backend:
       - working: true
         agent: "main"
         comment: "FIXED: Heat map endpoint now returns proper KRI-based priority_appetite_status with kri_based=true, correct color_rgb values, and proper risk level calculations. Verified risks are visible on heat map with accurate KRI-based status display."
+      - working: true
+        agent: "testing"
+        comment: "✅ HEAT MAP KRI INTEGRATION VERIFIED: Comprehensive testing confirms heat map endpoint properly integrates KRI-based risk status calculations. Heat map contains risk data with multiple KRI-based risks showing priority_appetite_status with kri_based=true. All required fields (level, label, color_rgb, kri_based) present in KRI-based risk entries. Sample KRI-based risk displays 'very_low' status with correct color rgb(34, 197, 94). Test risks with KRI assignments (fin_001 EBITDA, op_001 System Uptime) appear correctly in heat map with proper KRI-based priority status calculations. Heat map successfully displays risks with accurate KRI-based status for frontend visualization."
 
     implemented: true
     working: true
