@@ -1258,6 +1258,8 @@ class RiskCreate(BaseModel):
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)
     related_department: Optional[str] = Field(default=None)
+    # KRI Integration - Link to Risk Appetite KRI
+    kri_id: Optional[str] = Field(default=None)  # Links to Risk Appetite KRI
 
 class RiskUpdate(BaseModel):
     title: Optional[str] = None
