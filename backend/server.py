@@ -1262,6 +1262,7 @@ class RiskCreate(BaseModel):
     related_department: Optional[str] = Field(default=None)
     # KRI Integration - Link to Risk Appetite KRI
     kri_id: Optional[str] = Field(default=None)  # Links to Risk Appetite KRI
+    kri_current_value: Optional[float] = Field(default=None)  # Current KRI value
 
 class RiskUpdate(BaseModel):
     title: Optional[str] = None
