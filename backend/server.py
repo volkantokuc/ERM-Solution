@@ -3011,34 +3011,26 @@ async def get_system_status(current_user: dict = Depends(verify_token)):
 async def get_kris_by_category(category: str, current_user: dict = Depends(verify_token)):
     """Get KRIs for a specific risk category"""
     try:
-        # Get risk appetite thresholds to extract KRIs
-        thresholds_cursor = db.risk_appetite.find()
-        kris = []
+        # Use the same data source as risk-appetite-thresholds for consistency
+        appetites_response = await get_kri_thresholds(current_user)
+        appetites = appetites_response["kri_thresholds"]
         
-        async for threshold_doc in thresholds_cursor:
-            # Look for enterprise-specific appetites
-            for enterprise_id, enterprise_data in threshold_doc.items():
-                if enterprise_id.startswith('_'):  # Skip MongoDB internal fields
-                    continue
-                    
-                if isinstance(enterprise_data, dict) and category in enterprise_data:
-                    category_data = enterprise_data[category]
-                    if 'kris' in category_data:
-                        for kri in category_data['kris']:
-                            # Ensure each KRI has required fields
-                            kri_item = {
-                                'id': kri.get('id', ''),
-                                'name': kri.get('name', ''),
-                                'description': kri.get('description', ''),
-                                'unit': kri.get('unit', '%'),
-                                'logic': kri.get('logic', 'ascending'),
-                                'reference': kri.get('reference', 0),
-                                'in_tolerance': kri.get('in_tolerance', 0),
-                                'out_of_tolerance': kri.get('out_of_tolerance', 0),
-                                'enterprise_id': enterprise_id,
-                                'category': category
-                            }
-                            kris.append(kri_item)
+        kris = []
+        if category in appetites and 'kris' in appetites[category]:
+            for kri in appetites[category]['kris']:
+                # Return consistent KRI structure
+                kri_item = {
+                    'id': kri.get('id', ''),
+                    'name': kri.get('name', ''),
+                    'description': kri.get('description', ''),
+                    'unit': kri.get('unit', '%'),
+                    'logic': kri.get('logic', 'ascending'),
+                    'reference': kri.get('reference', 0),
+                    'in_tolerance': kri.get('in_tolerance', 0),
+                    'out_of_tolerance': kri.get('out_of_tolerance', 0),
+                    'category': category
+                }
+                kris.append(kri_item)
         
         return {"kris": kris}
         
