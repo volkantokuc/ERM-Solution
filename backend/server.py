@@ -2649,7 +2649,20 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
             category = risk_doc.get("category", "financial")
             
             # Use KRI-based calculation if available, otherwise use score-based
-            if kri_data:
+            if kri_data and risk_doc.get("kri_current_value") is not None:
+                # Use KRI current value for classification when available
+                kri_current_value = risk_doc.get("kri_current_value")
+                kri_config = KRI(**kri_data)
+                kri_classification = calculate_risk_classification(kri_current_value, kri_config)
+                risk_doc["inherent_appetite_status"] = {
+                    "level": kri_classification.level,
+                    "label": kri_classification.label,
+                    "color_rgb": kri_classification.color_rgb,
+                    "description": kri_classification.description,
+                    "kri_based": True
+                }
+            elif kri_data:
+                # Fallback to risk score-based KRI calculation
                 inherent_classification_dict = calculate_kri_based_risk_status(inherent_score, kri_data)
                 if inherent_classification_dict:
                     risk_doc["inherent_appetite_status"] = inherent_classification_dict
