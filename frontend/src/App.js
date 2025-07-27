@@ -1058,6 +1058,10 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
                   </option>
                 ))}
               </select>
+              {/* Debug info */}
+              <div className="mt-1 text-xs text-gray-500">
+                Debug: Available KRIs: {availableKRIs.length} | Category: {formData.category}
+              </div>
               {formData.kri_id && availableKRIs.length > 0 && (
                 <div className="mt-2 p-2 bg-blue-50 rounded-lg">
                   {(() => {
