@@ -425,7 +425,35 @@ backend:
         agent: "testing"
         comment: "Successfully tested the Enhanced Risk Register with Related Department Field. Created a test risk with related_department field set to 'Information Technology' and verified it was properly stored. Retrieved the risk and confirmed the field was returned correctly. Updated the field to 'Finance Department' and verified the update was successful. Confirmed the field appears in both the risk list API and risks-with-appetite-status API responses. Verified the field is included in Excel reports. Also tested backward compatibility by creating a risk without the related_department field and confirmed it works correctly."
 
-  - task: "KRI Persistence and Status Calculation Fix"
+  - task: "KRI-Based Risk Status and Heat Map Critical Calculation Fix"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"  
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User reported: 1) Risk with 8.8% residual score showing 'High' instead of 'Critical' status despite being below out-of-tolerance threshold (11%), 2) Risk not appearing on heat map despite having proper KRI-based status."
+      - working: true
+        agent: "main"
+        comment: "FIXED BOTH ISSUES: 1) Updated KRI calculation logic to properly implement 6-level classification (very_low, low, medium, high, very_high, critical) for descending logic - risk with 8.8% now correctly shows 'Critical' status since it's below 11% out-of-tolerance threshold. 2) Fixed heat map display by normalizing impact values from raw values (like 11) to 1-5 scale expected by frontend - risk now appears as red cell with '1' in correct position (80% likelihood → 4th column, normalized impact 1 → 1st row)."
+
+  - task: "Heat Map Impact Value Normalization"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Heat map frontend expects impact values on 1-5 scale but backend was returning raw values (e.g., 11), causing risks to be filtered out and not displayed on the map."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Added normalization logic in /api/dashboard/heatmap endpoint to convert raw impact values to 1-5 scale while preserving original values in raw_impact field. Heat map now displays risks correctly with proper grid positioning."
     implemented: true
     working: true
     file: "server.py"
