@@ -3097,18 +3097,18 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
                 level = 'medium'
                 label = 'Medium'
                 description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score >= out_of_tolerance:
+            elif risk_score > out_of_tolerance:  # Changed from >= to >
                 level = 'high'
                 label = 'High'
                 description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            elif risk_score >= out_of_tolerance * 0.8:
+            elif risk_score >= out_of_tolerance * 0.9:  # Narrow band for very_high
                 level = 'very_high'
                 label = 'Very High'
-                description = f'Risk score ({risk_score}) is below tolerance threshold ({out_of_tolerance})'
+                description = f'Risk score ({risk_score}) is at critical threshold ({out_of_tolerance})'
             else:
                 level = 'critical'
                 label = 'Critical'
-                description = f'Risk score ({risk_score}) is critically low, far below tolerance ({out_of_tolerance})'
+                description = f'Risk score ({risk_score}) is critically low, below tolerance ({out_of_tolerance})'
         
         # Map to 6-level classification colors
         color_map = {
