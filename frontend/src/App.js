@@ -5337,6 +5337,27 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     }, []);
     
     // Fetch KRI options
+    // Helper function to get 6-level risk color styling
+    const getRisk6LevelColor = (risk) => {
+      const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+      
+      if (!appetiteStatus) {
+        // Fallback to gray if no appetite status
+        return { backgroundColor: '#f3f4f6', color: '#6b7280' };
+      }
+      
+      const colorMap = {
+        'very_low': { backgroundColor: 'rgb(34, 197, 94)', color: 'white' },
+        'low': { backgroundColor: 'rgb(250, 180, 20)', color: 'black' },
+        'medium': { backgroundColor: 'rgb(255, 100, 0)', color: 'white' },
+        'high': { backgroundColor: 'rgb(170, 30, 0)', color: 'white' },
+        'very_high': { backgroundColor: 'rgb(100, 0, 0)', color: 'white' },
+        'critical': { backgroundColor: 'rgb(0, 0, 0)', color: 'white' }
+      };
+      
+      return colorMap[appetiteStatus.level] || { backgroundColor: '#f3f4f6', color: '#6b7280' };
+    };
+
     // Handle risk cell click
     const handleRiskCellClick = (cellRisks) => {
       if (cellRisks && cellRisks.length > 0) {
