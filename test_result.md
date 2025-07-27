@@ -833,7 +833,9 @@ frontend:
 
 test_plan:
   current_focus: 
-    - "6-Level KRI Classification with Median-Based Thresholds"
+    - "Department Risk Aggregation"
+    - "Action Management Endpoints"
+    - "KRI Persistence"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
