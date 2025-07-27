@@ -5320,23 +5320,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     const [selectedRisk, setSelectedRisk] = useState(null);
     const [showRiskDetail, setShowRiskDetail] = useState(false);
     
-    // KRI Integration State
-    const [showKriFilters, setShowKriFilters] = useState(false);
-    const [kriFilters, setKriFilters] = useState({
-      category: '',
-      type: '',
-      showOnlyWithKRI: false,
-      showThresholdBreaches: false
-    });
-    const [kriHeatmapData, setKriHeatmapData] = useState([]);
-    const [kriOptions, setKriOptions] = useState({
-      categories: [],
-      types: {},
-      frequencies: [],
-      units: []
-    });
-    const [kriAnalysis, setKriAnalysis] = useState(null);
-    
     // Debug: Log heatmap data
     console.log('HeatMap received data:', heatmapData.length, 'risks');
     
