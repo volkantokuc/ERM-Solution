@@ -5153,9 +5153,9 @@ if __name__ == "__main__":
     dashboard_test = DashboardEndpointsTest()
     dashboard_success = dashboard_test.run_all_tests()
     
-    # Run 6-level risk classification tests
-    classification_test = SixLevelRiskClassificationTest()
-    classification_success = classification_test.run_all_tests()
+    # Run 6-level KRI classification tests (Priority test based on review request)
+    kri_classification_test = SixLevelKRIClassificationTest()
+    kri_classification_success = kri_classification_test.run_all_tests()
     
     # Overall summary
     print(f"\n{'='*80}")
@@ -5163,8 +5163,8 @@ if __name__ == "__main__":
     print(f"KRI-Based Risk Status: {'✅ PASSED' if kri_success else '❌ FAILED'}")
     print(f"Phase C Heat Map Dashboard: {'✅ PASSED' if phase_c_success else '❌ FAILED'}")
     print(f"Dashboard Endpoints: {'✅ PASSED' if dashboard_success else '❌ FAILED'}")
-    print(f"6-Level Classification: {'✅ PASSED' if classification_success else '❌ FAILED'}")
+    print(f"6-Level KRI Classification: {'✅ PASSED' if kri_classification_success else '❌ FAILED'}")
     print(f"{'='*80}")
     
-    if not (kri_success and phase_c_success and dashboard_success and classification_success):
+    if not (kri_success and phase_c_success and dashboard_success and kri_classification_success):
         sys.exit(1)
