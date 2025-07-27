@@ -3085,23 +3085,23 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
                 level = 'very_low'
                 label = 'Very Low'
                 description = f'Risk score ({risk_score}) is at or below reference threshold ({reference})'
-            elif risk_score <= median_ref_in:
+            elif risk_score > reference and risk_score < median_ref_in:
                 level = 'low'
                 label = 'Low'
                 description = f'Risk score ({risk_score}) is between reference ({reference}) and median ({median_ref_in})'
-            elif risk_score <= in_tolerance:
+            elif risk_score >= median_ref_in and risk_score < in_tolerance:
                 level = 'medium'
                 label = 'Medium'
                 description = f'Risk score ({risk_score}) is between median ({median_ref_in}) and in-tolerance ({in_tolerance})'
-            elif risk_score <= median_in_out:
+            elif risk_score >= in_tolerance and risk_score < median_in_out:
                 level = 'high'
                 label = 'High'
                 description = f'Risk score ({risk_score}) is between in-tolerance ({in_tolerance}) and median ({median_in_out})'
-            elif risk_score < out_of_tolerance:
+            elif risk_score >= median_in_out and risk_score < out_of_tolerance:
                 level = 'very_high'
                 label = 'Very High'
                 description = f'Risk score ({risk_score}) is between median ({median_in_out}) and out-of-tolerance ({out_of_tolerance})'
-            else:
+            else:  # risk_score >= out_of_tolerance
                 level = 'critical'
                 label = 'Critical'
                 description = f'Risk score ({risk_score}) is at or above out-of-tolerance threshold ({out_of_tolerance})'
