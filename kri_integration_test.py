@@ -126,7 +126,7 @@ class KRIIntegrationTest:
                 data = response.json()
                 kris = data.get("kris", [])
                 if len(kris) > 0:
-                    kri_id = kris[0].get("id")
+                    kri_id = str(kris[0].get("id"))  # Ensure it's a string
         except:
             pass
         
