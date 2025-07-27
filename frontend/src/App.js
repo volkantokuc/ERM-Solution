@@ -752,24 +752,34 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
   
   // Fetch KRIs when category changes or on initial load
   useEffect(() => {
-    if (formData.category) {
-      fetchKRIsByCategory(formData.category);
+    if (formData.category && user) {
+      // Small delay to ensure token is set
+      const timer = setTimeout(() => {
+        fetchKRIsByCategory(formData.category);
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [formData.category]);
+  }, [formData.category, user]);
   
   // Also fetch KRIs on initial load and when risk prop changes
   useEffect(() => {
-    if (formData.category) {
-      fetchKRIsByCategory(formData.category);
+    if (formData.category && user) {
+      const timer = setTimeout(() => {
+        fetchKRIsByCategory(formData.category);
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, []);
+  }, [user]);
 
   // Fetch KRIs when risk prop changes (for editing existing risks)
   useEffect(() => {
-    if (risk && risk.category) {
-      fetchKRIsByCategory(risk.category);
+    if (risk && risk.category && user) {
+      const timer = setTimeout(() => {
+        fetchKRIsByCategory(risk.category);
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [risk]);
+  }, [risk, user]);
 
   const fetchKRIsByCategory = async (category) => {
     try {
