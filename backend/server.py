@@ -1227,6 +1227,8 @@ class Risk(BaseModel):
     opportunity_impact: Optional[float] = Field(default=None, ge=0.0)  # Potential positive impact
     opportunity_likelihood: Optional[float] = Field(default=None, ge=0.1, le=100.0)  # Percentage for opportunity
     related_department: Optional[str] = Field(default=None)
+    # KRI Integration - Link to Risk Appetite KRI
+    kri_id: Optional[str] = Field(default=None)  # Links to Risk Appetite KRI
     # KRI Integration Fields
     kri_category: Optional[KRICategory] = Field(default=None)
     kri_type: Optional[KRIType] = Field(default=None)
