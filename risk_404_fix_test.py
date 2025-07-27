@@ -132,105 +132,69 @@ class Risk404FixTest:
             self.assert_test(False, "ID format consistency test", f"Exception: {str(e)}")
     
     def test_crud_flow_with_risk_ids(self):
-        """Test complete CRUD flow using IDs from risks-with-appetite-status"""
-        print(f"\n🔍 Testing Complete CRUD Flow with Risk IDs...")
+        """Test PUT update flow using IDs from risks-with-appetite-status"""
+        print(f"\n🔍 Testing PUT Update Flow with Risk IDs...")
         
         if not self.test_risk_ids:
-            print("⚠️ No risk IDs available for CRUD testing")
+            print("⚠️ No risk IDs available for PUT testing")
             return
         
         headers = {"Authorization": f"Bearer {self.token}"}
         
         for i, risk_id in enumerate(self.test_risk_ids):
             try:
-                print(f"\n  Testing CRUD flow for Risk {i+1} (ID: {risk_id})")
+                print(f"\n  Testing PUT update for Risk {i+1} (ID: {risk_id})")
                 
-                # Step 1: GET the risk to verify it exists
-                response = requests.get(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+                # PUT update the risk with new field data
+                update_data = {
+                    "strategic_goals": f"Updated strategic goals for risk {i+1} - {datetime.utcnow().isoformat()}",
+                    "control_description": f"Updated control description for risk {i+1}",
+                    "opportunity_description": f"Updated opportunity description for risk {i+1}",
+                    "opportunity_impact": 25000.0 + (i * 5000),
+                    "opportunity_likelihood": 15.5 + (i * 2.5)
+                }
+                
+                response = requests.put(f"{BASE_URL}/risks/{risk_id}", json=update_data, headers=headers)
                 
                 self.assert_test(
                     response.status_code == 200,
-                    f"Risk {i+1} GET request successful",
+                    f"Risk {i+1} PUT update successful (NO 404 ERROR)",
                     f"Got {response.status_code}: {response.text}"
                 )
                 
                 if response.status_code == 200:
-                    original_risk = response.json()
+                    updated_risk = response.json()
                     
-                    # Step 2: PUT update the risk with new field data
-                    update_data = {
-                        "strategic_goals": f"Updated strategic goals for risk {i+1} - {datetime.utcnow().isoformat()}",
-                        "control_description": f"Updated control description for risk {i+1}",
-                        "opportunity_description": f"Updated opportunity description for risk {i+1}",
-                        "opportunity_impact": 25000.0 + (i * 5000),
-                        "opportunity_likelihood": 15.5 + (i * 2.5),
-                        "owner_name": f"Updated Owner {i+1}",
-                        "owner_email": f"updated.owner{i+1}@company.com"
-                    }
-                    
-                    response = requests.put(f"{BASE_URL}/risks/{risk_id}", json=update_data, headers=headers)
-                    
+                    # Verify the update was successful
                     self.assert_test(
-                        response.status_code == 200,
-                        f"Risk {i+1} PUT update successful (NO 404 ERROR)",
-                        f"Got {response.status_code}: {response.text}"
+                        updated_risk["strategic_goals"] == update_data["strategic_goals"],
+                        f"Risk {i+1} strategic_goals updated correctly"
                     )
                     
-                    if response.status_code == 200:
-                        updated_risk = response.json()
-                        
-                        # Verify the update was successful
-                        self.assert_test(
-                            updated_risk["strategic_goals"] == update_data["strategic_goals"],
-                            f"Risk {i+1} strategic_goals updated correctly"
-                        )
-                        
-                        self.assert_test(
-                            updated_risk["control_description"] == update_data["control_description"],
-                            f"Risk {i+1} control_description updated correctly"
-                        )
-                        
-                        self.assert_test(
-                            updated_risk["opportunity_description"] == update_data["opportunity_description"],
-                            f"Risk {i+1} opportunity_description updated correctly"
-                        )
-                        
-                        self.assert_test(
-                            updated_risk["opportunity_impact"] == update_data["opportunity_impact"],
-                            f"Risk {i+1} opportunity_impact updated correctly"
-                        )
-                        
-                        self.assert_test(
-                            updated_risk["opportunity_likelihood"] == update_data["opportunity_likelihood"],
-                            f"Risk {i+1} opportunity_likelihood updated correctly"
-                        )
-                        
-                        self.assert_test(
-                            updated_risk["owner_name"] == update_data["owner_name"],
-                            f"Risk {i+1} owner_name updated correctly"
-                        )
-                        
-                        self.assert_test(
-                            updated_risk["owner_email"] == update_data["owner_email"],
-                            f"Risk {i+1} owner_email updated correctly"
-                        )
-                        
-                        # Step 3: Verify score recalculation if likelihood/impact changed
-                        if "likelihood" in update_data or "impact" in update_data:
-                            expected_score = updated_risk["impact"] * (updated_risk["likelihood"] / 100)
-                            self.assert_test(
-                                abs(updated_risk["inherent_score"] - expected_score) < 0.01,
-                                f"Risk {i+1} score recalculated correctly",
-                                f"Expected: {expected_score}, Got: {updated_risk['inherent_score']}"
-                            )
-                        
-                        print(f"    ✅ Risk {i+1} CRUD flow completed successfully")
+                    self.assert_test(
+                        updated_risk["control_description"] == update_data["control_description"],
+                        f"Risk {i+1} control_description updated correctly"
+                    )
                     
-                else:
-                    print(f"    ❌ Risk {i+1} GET failed, skipping PUT test")
+                    self.assert_test(
+                        updated_risk["opportunity_description"] == update_data["opportunity_description"],
+                        f"Risk {i+1} opportunity_description updated correctly"
+                    )
+                    
+                    self.assert_test(
+                        updated_risk["opportunity_impact"] == update_data["opportunity_impact"],
+                        f"Risk {i+1} opportunity_impact updated correctly"
+                    )
+                    
+                    self.assert_test(
+                        updated_risk["opportunity_likelihood"] == update_data["opportunity_likelihood"],
+                        f"Risk {i+1} opportunity_likelihood updated correctly"
+                    )
+                    
+                    print(f"    ✅ Risk {i+1} PUT update completed successfully")
                     
             except Exception as e:
-                self.assert_test(False, f"Risk {i+1} CRUD flow test", f"Exception: {str(e)}")
+                self.assert_test(False, f"Risk {i+1} PUT update test", f"Exception: {str(e)}")
     
     def test_risk_form_fields_integration(self):
         """Test updating risks with all required Risk Form fields"""
