@@ -5484,13 +5484,10 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
     };
     
-    // Process heat map data based on view mode, enterprise filter, and KRI filters
+    // Process heat map data based on view mode and enterprise filter
     const getProcessedHeatmapData = () => {
-      // Use KRI-filtered data if KRI filters are active
-      let sourceData = showKriFilters ? kriHeatmapData : heatmapData;
-      
       // Apply enterprise filtering
-      sourceData = sourceData.filter(risk => 
+      let sourceData = heatmapData.filter(risk => 
         risk.enterprise_id === selectedEnterprise || (!risk.enterprise_id && selectedEnterprise === 'default')
       );
       
@@ -5501,26 +5498,8 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         filteredData = sourceData.filter(risk => risk.type === 'residual');
       } else if (viewMode === 'both') {
         filteredData = sourceData; // Show all inherent and residual
-      }
-      else if (viewMode === 'residual_priority') {
-        // Show residual risks where available, otherwise inherent
-        const residualRisks = sourceData.filter(risk => risk.type === 'residual');
-        const inherentRisks = sourceData.filter(risk => 
-          risk.type === 'inherent' && !residualRisks.some(r => r.original_id === risk.id)
-        );
-        filteredData = [...residualRisks, ...inherentRisks];
       } else {
         filteredData = sourceData;
-      }
-      
-      // Apply additional KRI filters if KRI mode is active
-      if (showKriFilters) {
-        if (kriFilters.showOnlyWithKRI) {
-          filteredData = filteredData.filter(risk => risk.has_kri);
-        }
-        if (kriFilters.showThresholdBreaches) {
-          filteredData = filteredData.filter(risk => risk.threshold_breach);
-        }
       }
       
       return filteredData;
