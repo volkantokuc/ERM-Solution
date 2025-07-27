@@ -370,25 +370,32 @@ class ValidationFixTest:
             created_risk = response.json()
             risk_id = created_risk["id"]
             
-            # READ
-            response = requests.get(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+            # READ (via list endpoint since individual GET doesn't exist)
+            response = requests.get(f"{BASE_URL}/risks", headers=headers)
             self.assert_test(
                 response.status_code == 200,
-                "CRUD - Risk retrieval succeeds",
+                "CRUD - Risk list retrieval succeeds",
                 f"Got {response.status_code}: {response.text}"
             )
             
             if response.status_code == 200:
-                retrieved_risk = response.json()
+                risks = response.json()
+                retrieved_risk = next((r for r in risks if r["id"] == risk_id), None)
                 self.assert_test(
-                    retrieved_risk["title"] == risk_data["title"],
-                    "CRUD - Retrieved risk has correct title"
+                    retrieved_risk is not None,
+                    "CRUD - Created risk found in list"
                 )
                 
-                self.assert_test(
-                    retrieved_risk["owner_id"] == self.user_id,
-                    "CRUD - Retrieved risk has correct owner_id"
-                )
+                if retrieved_risk:
+                    self.assert_test(
+                        retrieved_risk["title"] == risk_data["title"],
+                        "CRUD - Retrieved risk has correct title"
+                    )
+                    
+                    self.assert_test(
+                        retrieved_risk["owner_id"] == self.user_id,
+                        "CRUD - Retrieved risk has correct owner_id"
+                    )
             
             # UPDATE
             update_data = {
@@ -423,11 +430,11 @@ class ValidationFixTest:
                     f"CRUD - Risk score recalculated correctly after update (expected: {expected_score})"
                 )
             
-            # VERIFY in list
+            # VERIFY in list again
             response = requests.get(f"{BASE_URL}/risks", headers=headers)
             self.assert_test(
                 response.status_code == 200,
-                "CRUD - Risk list retrieval succeeds"
+                "CRUD - Risk list retrieval after update succeeds"
             )
             
             if response.status_code == 200:
