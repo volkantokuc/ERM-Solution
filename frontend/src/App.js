@@ -5823,7 +5823,28 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             <h3 className="text-lg font-semibold">{getViewModeLabel()}</h3>
             <p className="text-sm text-gray-600">{getViewModeDescription()}</p>
           </div>
-          
+        </div>
+        
+        {/* Enterprise Selector */}
+        <div className="mb-4 bg-purple-50 p-3 rounded-lg">
+          <div className="flex items-center space-x-4">
+            <label className="text-sm font-medium text-gray-700">Enterprise:</label>
+            <select
+              value={selectedEnterprise}
+              onChange={(e) => setSelectedEnterprise(e.target.value)}
+              className="px-3 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            >
+              {enterprises.map(enterprise => (
+                <option key={enterprise.id} value={enterprise.id}>
+                  {enterprise.name}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-gray-500">
+              Showing heat map for selected enterprise
+            </span>
+          </div>
+        </div>
         {/* Risk Appetite Overlay Controls */}
         <div className="flex justify-between items-center mb-4 bg-gray-50 p-3 rounded-lg">
           <div className="flex items-center space-x-4">
