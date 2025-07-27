@@ -2866,59 +2866,79 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
 
 @api_router.get("/dashboard/heatmap")
 async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
-    """Get heatmap data for dashboard"""
+    """Get heatmap data for dashboard - prioritizes residual risks with KRI-based status"""
     try:
         # Get all risks with appetite status
         response = await get_risks_with_appetite_status(current_user)
         risks = response["risks"]
         
-        # Transform risks for heatmap - create both inherent and residual entries
+        # Transform risks for heatmap - prioritize residual risks
         heatmap_data = []
         
         for risk in risks:
-            # Add inherent risk entry
-            inherent_entry = {
-                "id": risk["id"],
-                "title": risk["title"],
-                "category": risk["category"],
-                "owner_name": risk.get("owner_name", ""),
-                "owner_email": risk.get("owner_email", ""),
-                "related_department": risk.get("related_department", ""),
-                "likelihood": risk.get("likelihood", 0),
-                "impact": risk.get("impact", 0),
-                "impact_unit": risk.get("impact_unit", ""),
-                "inherent_score": risk.get("inherent_score", 0),
-                "status": risk.get("status", "active"),
-                "type": "inherent",
-                "inherent_appetite_status": risk.get("inherent_appetite_status"),
-                "priority_appetite_status": risk.get("priority_appetite_status"),
-                "has_kri": bool(risk.get("kri_id")),
-                "threshold_breach": False  # Would need KRI logic
-            }
-            heatmap_data.append(inherent_entry)
+            # Prioritize residual risk data when available
+            has_residual = risk.get("residual_likelihood") and risk.get("residual_impact")
             
-            # Add residual risk entry if residual values exist
-            if risk.get("residual_likelihood") and risk.get("residual_impact"):
-                residual_entry = {
-                    "id": f"{risk['id']}_residual",
-                    "original_id": risk["id"],
-                    "title": f"{risk['title']} (Residual)",
+            if has_residual:
+                # Use residual data as primary entry
+                risk_entry = {
+                    "id": risk["id"],
+                    "title": risk["title"],
                     "category": risk["category"],
                     "owner_name": risk.get("owner_name", ""),
                     "owner_email": risk.get("owner_email", ""),
                     "related_department": risk.get("related_department", ""),
-                    "likelihood": risk.get("residual_likelihood", 0),
-                    "impact": risk.get("residual_impact", 0),
+                    "likelihood": risk["residual_likelihood"],
+                    "impact": risk["residual_impact"],
                     "impact_unit": risk.get("impact_unit", ""),
                     "residual_score": risk.get("residual_score", 0),
+                    "inherent_score": risk.get("inherent_score", 0),
                     "status": risk.get("status", "active"),
                     "type": "residual",
+                    "description": risk.get("description", ""),
+                    "strategic_goals": risk.get("strategic_goals"),
+                    "control_description": risk.get("control_description"),
+                    "opportunity_description": risk.get("opportunity_description"),
+                    "opportunity_impact": risk.get("opportunity_impact"),
+                    "opportunity_likelihood": risk.get("opportunity_likelihood"),
+                    "kri_id": risk.get("kri_id"),
+                    # Use residual appetite status (KRI-based if available)
+                    "priority_appetite_status": risk.get("residual_appetite_status"),
                     "residual_appetite_status": risk.get("residual_appetite_status"),
-                    "priority_appetite_status": risk.get("priority_appetite_status"),
+                    "inherent_appetite_status": risk.get("inherent_appetite_status"),
+                    "has_kri": bool(risk.get("kri_id")),
+                    "threshold_breach": False  # Would need KRI threshold comparison logic
+                }
+                heatmap_data.append(risk_entry)
+            else:
+                # Use inherent data when no residual data available
+                risk_entry = {
+                    "id": risk["id"],
+                    "title": risk["title"],
+                    "category": risk["category"],
+                    "owner_name": risk.get("owner_name", ""),
+                    "owner_email": risk.get("owner_email", ""),
+                    "related_department": risk.get("related_department", ""),
+                    "likelihood": risk.get("likelihood", 0),
+                    "impact": risk.get("impact", 0),
+                    "impact_unit": risk.get("impact_unit", ""),
+                    "inherent_score": risk.get("inherent_score", 0),
+                    "status": risk.get("status", "active"),
+                    "type": "inherent",
+                    "description": risk.get("description", ""),
+                    "strategic_goals": risk.get("strategic_goals"),
+                    "control_description": risk.get("control_description"),
+                    "opportunity_description": risk.get("opportunity_description"),
+                    "opportunity_impact": risk.get("opportunity_impact"),
+                    "opportunity_likelihood": risk.get("opportunity_likelihood"),
+                    "kri_id": risk.get("kri_id"),
+                    # Use inherent appetite status (KRI-based if available)
+                    "priority_appetite_status": risk.get("inherent_appetite_status"),
+                    "inherent_appetite_status": risk.get("inherent_appetite_status"),
                     "has_kri": bool(risk.get("kri_id")),
                     "threshold_breach": False
                 }
-                heatmap_data.append(residual_entry)
+                heatmap_data.append(risk_entry)
         
         return {"risks": heatmap_data}
         
