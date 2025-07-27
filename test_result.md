@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management. Update risk register features to have customizable impact units matching KRI values for each risk category. Implement LDAPS authentication configuration interface with domain, service account, and USER DN configuration areas for TCP 636 port connection."
+user_problem_statement: "Build a comprehensive Enterprise Risk Management (ERM) system with Risk Register, automated scoring, dashboard, heat map, and user management. Update risk register features to have customizable impact units matching KRI values for each risk category. Implement LDAPS authentication configuration interface with domain, service account, and USER DN configuration areas for TCP 636 port connection. CURRENT ISSUES: 1) KRI Persistence Issue - newly added KRIs not staying on risk appetite page after navigation, 2) Risk Status Calculation - KRI comparison logic not working properly in risk register, 3) Heat Map Display - risks not visible based on calculated status from risk register."
 
 backend:
   - task: "Enterprise SMTP Configuration System"
