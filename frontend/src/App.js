@@ -5663,6 +5663,158 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
     };
 
+    // Risk Detail Modal Component
+    const RiskDetailModal = ({ risk, onClose }) => {
+      if (!risk) return null;
+
+      const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+      const residualScore = risk.residual_score || null;
+      
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">{risk.title}</h2>
+                  <p className="text-sm text-gray-600 mt-1">{risk.category?.replace('_', '/')}</p>
+                </div>
+                <button
+                  onClick={onClose}
+                  className="text-gray-400 hover:text-gray-600 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              {/* Risk Classification */}
+              {appetiteStatus && (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h3 className="text-lg font-semibold mb-3">Risk Classification</h3>
+                  <div className="flex items-center space-x-3">
+                    <div 
+                      className="px-3 py-1 rounded-full text-sm font-medium"
+                      style={getRisk6LevelColor(risk)}
+                    >
+                      {appetiteStatus.label}
+                    </div>
+                    <span className="text-gray-600 text-sm">{appetiteStatus.description}</span>
+                  </div>
+                </div>
+              )}
+              
+              {/* Risk Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Risk Information</h4>
+                  <div className="space-y-2 text-sm">
+                    <div><span className="font-medium">Owner:</span> {risk.owner_name || 'Not assigned'}</div>
+                    <div><span className="font-medium">Email:</span> {risk.owner_email || 'Not provided'}</div>
+                    <div><span className="font-medium">Department:</span> {risk.related_department || 'Unassigned'}</div>
+                    <div><span className="font-medium">Status:</span> <span className="capitalize">{risk.status}</span></div>
+                  </div>
+                </div>
+                
+                <div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Risk Scores</h4>
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <span className="font-medium">Inherent Score:</span> 
+                      <span className="ml-2">{formatNumber(risk.inherent_score || 0, { decimals: 2, showDecimals: true })}</span>
+                    </div>
+                    {residualScore && (
+                      <div>
+                        <span className="font-medium">Residual Score:</span> 
+                        <span className="ml-2">{formatNumber(residualScore, { decimals: 2, showDecimals: true })}</span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="font-medium">Likelihood:</span> 
+                      <span className="ml-2">{formatNumber(risk.likelihood || 0, { decimals: 1, showDecimals: true })}%</span>
+                    </div>
+                    <div>
+                      <span className="font-medium">Impact:</span> 
+                      <span className="ml-2">{formatNumber(risk.impact || 0, { decimals: 2, showDecimals: true })} {risk.impact_unit || ''}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Description */}
+              <div>
+                <h4 className="font-semibold text-gray-900 mb-2">Description</h4>
+                <p className="text-gray-700 text-sm">{risk.description || 'No description provided'}</p>
+              </div>
+              
+              {/* Enhanced Fields */}
+              {(risk.strategic_goals || risk.control_description || risk.opportunity_description) && (
+                <div className="space-y-4">
+                  {risk.strategic_goals && (
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-2">Strategic Goals</h4>
+                      <p className="text-gray-700 text-sm">{risk.strategic_goals}</p>
+                    </div>
+                  )}
+                  
+                  {risk.control_description && (
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-2">Control Description</h4>
+                      <p className="text-gray-700 text-sm">{risk.control_description}</p>
+                    </div>
+                  )}
+                  
+                  {risk.opportunity_description && (
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-2">Opportunity Description</h4>
+                      <p className="text-gray-700 text-sm">{risk.opportunity_description}</p>
+                      {(risk.opportunity_impact || risk.opportunity_likelihood) && (
+                        <div className="mt-2 text-sm text-gray-600">
+                          Impact: {formatNumber(risk.opportunity_impact || 0, { decimals: 2, showDecimals: true })} {risk.impact_unit || ''} | 
+                          Likelihood: {formatNumber(risk.opportunity_likelihood || 0, { decimals: 1, showDecimals: true })}%
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Residual Impact Details */}
+              {(risk.residual_likelihood || risk.residual_impact) && (
+                <div className="bg-blue-50 p-4 rounded-lg">
+                  <h4 className="font-semibold text-gray-900 mb-2">Residual Risk Details</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    {risk.residual_likelihood && (
+                      <div>
+                        <span className="font-medium">Residual Likelihood:</span>
+                        <span className="ml-2">{formatNumber(risk.residual_likelihood, { decimals: 1, showDecimals: true })}%</span>
+                      </div>
+                    )}
+                    {risk.residual_impact && (
+                      <div>
+                        <span className="font-medium">Residual Impact:</span>
+                        <span className="ml-2">{formatNumber(risk.residual_impact, { decimals: 2, showDecimals: true })} {risk.impact_unit || ''}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <div className="border-t border-gray-200 p-4">
+              <button
+                onClick={onClose}
+                className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
     return (
       <div className="bg-white p-6 rounded-lg shadow-md">
         {/* Header with Toggle */}
