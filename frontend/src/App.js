@@ -6401,7 +6401,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h3 className="text-lg font-semibold mb-4">Risks by Category</h3>
           <div className="space-y-3">
-            {Object.entries(stats.risks_by_category).map(([category, count]) => (
+            {stats?.risks_by_category && Object.entries(stats.risks_by_category).map(([category, count]) => (
               <div key={category} className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-700 capitalize">
                   {category.replace('_', ' ')}
@@ -6410,13 +6410,18 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                   <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
                     <div 
                       className="bg-blue-600 h-2 rounded-full" 
-                      style={{ width: `${stats.total_risks > 0 ? (count / stats.total_risks) * 100 : 0}%` }}
+                      style={{ width: `${(stats?.total_risks || 0) > 0 ? (count / stats.total_risks) * 100 : 0}%` }}
                     ></div>
                   </div>
-                  <span className="text-sm font-bold text-gray-900 w-8">{count}</span>
+                  <span className="text-sm font-bold text-gray-900 w-8">{formatNumber(count)}</span>
                 </div>
               </div>
             ))}
+            {(!stats?.risks_by_category || Object.keys(stats.risks_by_category).length === 0) && (
+              <div className="text-center text-gray-500 py-4">
+                <span>No risk category data available</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -6424,7 +6429,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h3 className="text-lg font-semibold mb-4">Risks by Status</h3>
           <div className="space-y-3">
-            {Object.entries(stats.risks_by_status).map(([status, count]) => (
+            {stats?.risks_by_status && Object.entries(stats.risks_by_status).map(([status, count]) => (
               <div key={status} className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-700 capitalize">
                   {status.replace('_', ' ')}
@@ -6433,13 +6438,18 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                   <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
                     <div 
                       className="bg-green-600 h-2 rounded-full" 
-                      style={{ width: `${stats.total_risks > 0 ? (count / stats.total_risks) * 100 : 0}%` }}
+                      style={{ width: `${(stats?.total_risks || 0) > 0 ? (count / stats.total_risks) * 100 : 0}%` }}
                     ></div>
                   </div>
-                  <span className="text-sm font-bold text-gray-900 w-8">{count}</span>
+                  <span className="text-sm font-bold text-gray-900 w-8">{formatNumber(count)}</span>
                 </div>
               </div>
             ))}
+            {(!stats?.risks_by_status || Object.keys(stats.risks_by_status).length === 0) && (
+              <div className="text-center text-gray-500 py-4">
+                <span>No risk status data available</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
