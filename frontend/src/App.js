@@ -890,7 +890,30 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
       await onSave(riskData);
     } catch (error) {
       console.error('Error submitting risk form:', error);
-      alert('Error saving risk. Please try again.');
+      
+      // Better error handling to show specific validation errors
+      if (error.response) {
+        const status = error.response.status;
+        const errorData = error.response.data;
+        
+        if (status === 422 && errorData.detail) {
+          // Validation error - show specific field errors
+          if (Array.isArray(errorData.detail)) {
+            const errorMessages = errorData.detail.map(err => `${err.loc?.join(' → ') || 'Field'}: ${err.msg}`).join('\n');
+            alert(`Validation Error:\n\n${errorMessages}`);
+          } else {
+            alert(`Validation Error: ${errorData.detail}`);
+          }
+        } else if (status === 400) {
+          alert(`Bad Request: ${errorData.detail || 'Invalid data provided'}`);
+        } else {
+          alert(`Server Error (${status}): ${errorData.detail || errorData.message || 'Unknown error'}`);
+        }
+      } else if (error.request) {
+        alert('Network error. Please check your connection and try again.');
+      } else {
+        alert(`Error: ${error.message || 'Unknown error occurred'}`);
+      }
     }
   };
 
