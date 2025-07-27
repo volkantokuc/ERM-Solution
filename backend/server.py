@@ -2872,6 +2872,30 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
         response = await get_risks_with_appetite_status(current_user)
         risks = response["risks"]
         
+        # Get all impact values to determine normalization range
+        all_impacts = []
+        for risk in risks:
+            if risk.get("residual_impact"):
+                all_impacts.append(risk["residual_impact"])
+            if risk.get("impact"):
+                all_impacts.append(risk["impact"])
+        
+        # Calculate normalization parameters
+        if all_impacts:
+            min_impact = min(all_impacts)
+            max_impact = max(all_impacts)
+            impact_range = max_impact - min_impact if max_impact > min_impact else 1
+        else:
+            min_impact, max_impact, impact_range = 0, 5, 5
+            
+        def normalize_impact(impact_value):
+            """Normalize impact value to 1-5 scale for heatmap display"""
+            if impact_value is None:
+                return 1
+            # Normalize to 1-5 scale
+            normalized = 1 + ((impact_value - min_impact) / impact_range) * 4
+            return max(1, min(5, normalized))  # Ensure within 1-5 range
+        
         # Transform risks for heatmap - prioritize residual risks
         heatmap_data = []
         
@@ -2880,7 +2904,7 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
             has_residual = risk.get("residual_likelihood") and risk.get("residual_impact")
             
             if has_residual:
-                # Use residual data as primary entry
+                # Use residual data as primary entry with normalized impact
                 risk_entry = {
                     "id": risk["id"],
                     "title": risk["title"],
@@ -2889,7 +2913,8 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
                     "owner_email": risk.get("owner_email", ""),
                     "related_department": risk.get("related_department", ""),
                     "likelihood": risk["residual_likelihood"],
-                    "impact": risk["residual_impact"],
+                    "impact": normalize_impact(risk["residual_impact"]),  # Normalized impact
+                    "raw_impact": risk["residual_impact"],  # Keep original value for reference
                     "impact_unit": risk.get("impact_unit", ""),
                     "score": risk.get("residual_score", 0),  # Added score field
                     "residual_score": risk.get("residual_score", 0),
@@ -2913,7 +2938,7 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
                 }
                 heatmap_data.append(risk_entry)
             else:
-                # Use inherent data when no residual data available
+                # Use inherent data when no residual data available with normalized impact
                 risk_entry = {
                     "id": risk["id"],
                     "title": risk["title"],
@@ -2922,7 +2947,8 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
                     "owner_email": risk.get("owner_email", ""),
                     "related_department": risk.get("related_department", ""),
                     "likelihood": risk.get("likelihood", 0),
-                    "impact": risk.get("impact", 0),
+                    "impact": normalize_impact(risk.get("impact", 0)),  # Normalized impact
+                    "raw_impact": risk.get("impact", 0),  # Keep original value for reference
                     "impact_unit": risk.get("impact_unit", ""),
                     "score": risk.get("inherent_score", 0),  # Added score field
                     "inherent_score": risk.get("inherent_score", 0),
