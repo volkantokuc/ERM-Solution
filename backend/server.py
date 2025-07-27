@@ -3051,53 +3051,61 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
         
         if logic == 'ascending':
             # Higher values = more risk (6 levels)
-            if risk_score <= reference * 0.8:  # Well below reference
+            # Calculate additional thresholds for 6-level system
+            very_low_threshold = reference * 0.8
+            very_high_threshold = out_of_tolerance * 1.2
+            
+            if risk_score <= very_low_threshold:
                 level = 'very_low'
                 label = 'Very Low'
                 description = f'Risk score ({risk_score}) is well below reference threshold ({reference})'
-            elif risk_score <= reference:  # At or below reference
+            elif risk_score <= reference:
                 level = 'low'
                 label = 'Low' 
                 description = f'Risk score ({risk_score}) is at or below reference threshold ({reference})'
-            elif risk_score <= in_tolerance:  # Within tolerance
+            elif risk_score <= in_tolerance:
                 level = 'medium'
                 label = 'Medium'
                 description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score <= out_of_tolerance:  # Near critical
+            elif risk_score <= out_of_tolerance:
                 level = 'high'
                 label = 'High'
                 description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            elif risk_score <= out_of_tolerance * 1.5:  # Beyond tolerance
+            elif risk_score <= very_high_threshold:
                 level = 'very_high'
                 label = 'Very High'
                 description = f'Risk score ({risk_score}) exceeds tolerance threshold ({out_of_tolerance})'
-            else:  # Far beyond tolerance
+            else:
                 level = 'critical'
                 label = 'Critical'
                 description = f'Risk score ({risk_score}) is critically high, far exceeding tolerance ({out_of_tolerance})'
         else:
-            # Descending: Lower values = more risk (6 levels)
-            if risk_score >= reference * 1.05:  # Well above reference  
+            # Descending: Lower values = more risk (6 levels)  
+            # Calculate additional thresholds for 6-level system
+            very_low_threshold = reference * 1.05
+            very_high_threshold = out_of_tolerance * 0.8
+            
+            if risk_score >= very_low_threshold:
                 level = 'very_low'
                 label = 'Very Low'
                 description = f'Risk score ({risk_score}) is well above reference threshold ({reference})'
-            elif risk_score >= reference:  # At or above reference
+            elif risk_score >= reference:
                 level = 'low'
                 label = 'Low'
                 description = f'Risk score ({risk_score}) is at or above reference threshold ({reference})'
-            elif risk_score >= in_tolerance:  # Within tolerance
+            elif risk_score >= in_tolerance:
                 level = 'medium'
                 label = 'Medium'
                 description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score >= out_of_tolerance:  # Near critical
+            elif risk_score >= out_of_tolerance:
                 level = 'high'
                 label = 'High'
                 description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            elif risk_score >= out_of_tolerance * 0.7:  # Below tolerance
+            elif risk_score >= very_high_threshold:
                 level = 'very_high'
                 label = 'Very High'
                 description = f'Risk score ({risk_score}) is below tolerance threshold ({out_of_tolerance})'
-            else:  # Far below tolerance
+            else:
                 level = 'critical'
                 label = 'Critical'
                 description = f'Risk score ({risk_score}) is critically low, far below tolerance ({out_of_tolerance})'
