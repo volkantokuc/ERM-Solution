@@ -6081,11 +6081,10 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               {grid.map((cell, index) => (
                 <div
                   key={index}
-                  className={`${getCell6LevelColor(cell.risks)} 
+                  className={`${getRiskLevelColor(cell.level || 'low')} ${cell.level === 'high' ? 'bg-opacity-80' : cell.level === 'medium' ? 'bg-opacity-60' : 'bg-opacity-40'} 
                             ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
-                            flex items-center justify-center font-bold text-sm relative group cursor-pointer transition-all hover:scale-105`}
-                  style={getCellBackgroundStyle(cell.risks)}
-                  title={`${cell.likelihoodRange} x I${cell.impact} (${formatNumber(cell.count)} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
+                            flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
+                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
                   onClick={() => handleRiskCellClick(cell.risks)}
                 >
                   {cell.count > 0 && (
@@ -6094,18 +6093,12 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                     </span>
                   )}
                   
-                  {/* Enhanced Tooltip with 6-Level Classification Info */}
+                  {/* Enhanced Tooltip with Risk Type Info */}
                   <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
                     <div className="whitespace-nowrap">
                       <strong>{cell.likelihoodRange} × I{cell.impact}</strong>
                       <br />
                       {formatNumber(cell.count)} risk{cell.count !== 1 ? 's' : ''}
-                      {cell.classification && (
-                        <div className="mt-1 text-blue-300">
-                          <span className="text-xs">🎯 </span>
-                          <span>{cell.classification.label}</span>
-                        </div>
-                      )}
                       {showAppetiteOverlay && cell.appetiteZone && (
                         <div className="mt-1 text-blue-300">
                           <span className="text-xs">🎯 </span>
@@ -6155,7 +6148,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                             <div className="text-gray-400">... and {formatNumber(cell.risks.length - 3)} more</div>
                           )}
                           <div className="mt-1 text-xs text-gray-400">
-                            Click cell to view risk details
+                            Click cell to view details
                           </div>
                         </div>
                       )}
