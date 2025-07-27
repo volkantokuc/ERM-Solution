@@ -2876,11 +2876,6 @@ async def get_department_breakdown(current_user: dict = Depends(verify_token)):
         total_score = 0
         
         async for risk_doc in risks_cursor:
-            # Only include amount-based impact units
-            impact_unit = risk_doc.get("impact_unit", "")
-            if not any(unit in impact_unit for unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]):
-                continue
-                
             department = risk_doc.get("related_department", "Unassigned")
             risk_score = risk_doc.get("residual_score") or risk_doc.get("inherent_score", 0)
             
@@ -2897,7 +2892,8 @@ async def get_department_breakdown(current_user: dict = Depends(verify_token)):
             department_data[department]["risks"].append({
                 "id": risk_doc.get("id", str(risk_doc["_id"])),
                 "title": risk_doc.get("title", ""),
-                "score": risk_score
+                "score": risk_score,
+                "impact_unit": risk_doc.get("impact_unit", "")
             })
             
             total_score += risk_score
@@ -2909,7 +2905,8 @@ async def get_department_breakdown(current_user: dict = Depends(verify_token)):
         
         return {
             "departments": departments,
-            "total_aggregate_score": total_score
+            "total_aggregate_score": total_score,
+            "department_count": len(departments)
         }
         
     except Exception as e:
