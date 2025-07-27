@@ -2745,6 +2745,163 @@ async def test_risk_classification(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error testing classification: {str(e)}")
 
+# Dashboard Endpoints
+@api_router.get("/dashboard/stats")
+async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
+    """Get dashboard statistics"""
+    try:
+        # Get all risks
+        risks_cursor = db.risks.find()
+        risks = []
+        total_risks = 0
+        high_risks = 0
+        medium_risks = 0
+        overdue_actions = 0  # This would need actions implementation
+        
+        async for risk_doc in risks_cursor:
+            total_risks += 1
+            risk_score = risk_doc.get("residual_score") or risk_doc.get("inherent_score", 0)
+            
+            # Count risks by score ranges (simplified)
+            if risk_score >= 15:
+                high_risks += 1
+            elif risk_score >= 9:
+                medium_risks += 1
+                
+        return {
+            "total_risks": total_risks,
+            "high_risks": high_risks,
+            "medium_risks": medium_risks,
+            "overdue_actions": overdue_actions
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching dashboard stats: {str(e)}")
+
+@api_router.get("/dashboard/heatmap")
+async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
+    """Get heatmap data for dashboard"""
+    try:
+        # Get all risks with appetite status
+        response = await get_risks_with_appetite_status(current_user)
+        risks = response["risks"]
+        
+        # Transform risks for heatmap - create both inherent and residual entries
+        heatmap_data = []
+        
+        for risk in risks:
+            # Add inherent risk entry
+            inherent_entry = {
+                "id": risk["id"],
+                "title": risk["title"],
+                "category": risk["category"],
+                "owner_name": risk.get("owner_name", ""),
+                "owner_email": risk.get("owner_email", ""),
+                "related_department": risk.get("related_department", ""),
+                "likelihood": risk.get("likelihood", 0),
+                "impact": risk.get("impact", 0),
+                "impact_unit": risk.get("impact_unit", ""),
+                "inherent_score": risk.get("inherent_score", 0),
+                "status": risk.get("status", "active"),
+                "type": "inherent",
+                "inherent_appetite_status": risk.get("inherent_appetite_status"),
+                "priority_appetite_status": risk.get("priority_appetite_status"),
+                "has_kri": bool(risk.get("kri_id")),
+                "threshold_breach": False  # Would need KRI logic
+            }
+            heatmap_data.append(inherent_entry)
+            
+            # Add residual risk entry if residual values exist
+            if risk.get("residual_likelihood") and risk.get("residual_impact"):
+                residual_entry = {
+                    "id": f"{risk['id']}_residual",
+                    "original_id": risk["id"],
+                    "title": f"{risk['title']} (Residual)",
+                    "category": risk["category"],
+                    "owner_name": risk.get("owner_name", ""),
+                    "owner_email": risk.get("owner_email", ""),
+                    "related_department": risk.get("related_department", ""),
+                    "likelihood": risk.get("residual_likelihood", 0),
+                    "impact": risk.get("residual_impact", 0),
+                    "impact_unit": risk.get("impact_unit", ""),
+                    "residual_score": risk.get("residual_score", 0),
+                    "status": risk.get("status", "active"),
+                    "type": "residual",
+                    "residual_appetite_status": risk.get("residual_appetite_status"),
+                    "priority_appetite_status": risk.get("priority_appetite_status"),
+                    "has_kri": bool(risk.get("kri_id")),
+                    "threshold_breach": False
+                }
+                heatmap_data.append(residual_entry)
+        
+        return {"risks": heatmap_data}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching heatmap data: {str(e)}")
+
+@api_router.get("/dashboard/department-breakdown")
+async def get_department_breakdown(current_user: dict = Depends(verify_token)):
+    """Get department breakdown data"""
+    try:
+        # Get all risks
+        risks_cursor = db.risks.find()
+        department_data = {}
+        total_score = 0
+        
+        async for risk_doc in risks_cursor:
+            # Only include amount-based impact units
+            impact_unit = risk_doc.get("impact_unit", "")
+            if not any(unit in impact_unit for unit in ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"]):
+                continue
+                
+            department = risk_doc.get("related_department", "Unassigned")
+            risk_score = risk_doc.get("residual_score") or risk_doc.get("inherent_score", 0)
+            
+            if department not in department_data:
+                department_data[department] = {
+                    "department": department,
+                    "risk_count": 0,
+                    "aggregate_score": 0,
+                    "risks": []
+                }
+            
+            department_data[department]["risk_count"] += 1
+            department_data[department]["aggregate_score"] += risk_score
+            department_data[department]["risks"].append({
+                "id": risk_doc.get("id", str(risk_doc["_id"])),
+                "title": risk_doc.get("title", ""),
+                "score": risk_score
+            })
+            
+            total_score += risk_score
+        
+        # Calculate percentages
+        departments = list(department_data.values())
+        for dept in departments:
+            dept["percentage"] = (dept["aggregate_score"] / total_score * 100) if total_score > 0 else 0
+        
+        return {
+            "departments": departments,
+            "total_aggregate_score": total_score
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching department breakdown: {str(e)}")
+
+@api_router.get("/system/status")
+async def get_system_status(current_user: dict = Depends(verify_token)):
+    """Get system status information"""
+    return {
+        "version": "2.0.0",
+        "features": {
+            "email_notifications": True,
+            "ldaps_authentication": True,
+            "ssl_certificates": True,
+            "risk_appetite": True,
+            "kri_integration": True
+        }
+    }
+
 # Add the app router
 app.add_middleware(
     CORSMiddleware,
