@@ -774,11 +774,22 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
   const fetchKRIsByCategory = async (category) => {
     try {
       console.log(`Fetching KRIs for category: ${category}`);
-      const response = await axios.get(`${API}/kris/by-category/${category}`);
+      // Get token from localStorage to ensure we have it
+      const token = localStorage.getItem('token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      
+      const response = await axios.get(`${API}/kris/by-category/${category}`, { headers });
       console.log(`KRI response:`, response.data);
       setAvailableKRIs(response.data.kris || []);
+      
+      if (response.data.kris && response.data.kris.length > 0) {
+        console.log(`Found ${response.data.kris.length} KRIs for category ${category}`);
+      } else {
+        console.log(`No KRIs found for category ${category}`);
+      }
     } catch (error) {
       console.error('Error fetching KRIs by category:', error);
+      console.error('Error details:', error.response?.data);
       setAvailableKRIs([]);
     }
   };
