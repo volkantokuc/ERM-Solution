@@ -2625,34 +2625,89 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
             # Remove MongoDB _id but keep the document's own id field
             risk_doc.pop("_id", None)
             
+            # Get KRI data if risk has a KRI assigned
+            kri_data = None
+            if risk_doc.get("kri_id"):
+                # Fetch KRI data from risk appetite configuration
+                kri_id = risk_doc["kri_id"]
+                category = risk_doc.get("category", "financial")
+                
+                # Search for KRI in appetites configuration
+                for enterprise_id, enterprise_data in appetites.items():
+                    if isinstance(enterprise_data, dict) and category in enterprise_data:
+                        category_data = enterprise_data[category]
+                        if 'kris' in category_data:
+                            for kri in category_data['kris']:
+                                if kri.get('id') == kri_id:
+                                    kri_data = kri
+                                    break
+                    if kri_data:
+                        break
+            
             # Calculate 6-level appetite status for inherent score
             inherent_score = risk_doc.get("inherent_score", 0)
             category = risk_doc.get("category", "financial")
             
-            inherent_classification = calculate_score_based_classification(
-                inherent_score, category, appetites
-            )
-            
-            risk_doc["inherent_appetite_status"] = {
-                "level": inherent_classification.level,
-                "label": inherent_classification.label,
-                "color_rgb": inherent_classification.color_rgb,
-                "description": inherent_classification.description
-            }
+            # Use KRI-based calculation if available, otherwise use score-based
+            if kri_data:
+                inherent_classification_dict = calculate_kri_based_risk_status(inherent_score, kri_data)
+                if inherent_classification_dict:
+                    risk_doc["inherent_appetite_status"] = inherent_classification_dict
+                else:
+                    # Fallback to score-based if KRI calculation fails
+                    inherent_classification = calculate_score_based_classification(
+                        inherent_score, category, appetites
+                    )
+                    risk_doc["inherent_appetite_status"] = {
+                        "level": inherent_classification.level,
+                        "label": inherent_classification.label,
+                        "color_rgb": inherent_classification.color_rgb,
+                        "description": inherent_classification.description,
+                        "kri_based": False
+                    }
+            else:
+                inherent_classification = calculate_score_based_classification(
+                    inherent_score, category, appetites
+                )
+                risk_doc["inherent_appetite_status"] = {
+                    "level": inherent_classification.level,
+                    "label": inherent_classification.label,
+                    "color_rgb": inherent_classification.color_rgb,
+                    "description": inherent_classification.description,
+                    "kri_based": False
+                }
             
             # Calculate 6-level appetite status for residual score if exists
             residual_score = risk_doc.get("residual_score")
             if residual_score is not None:
-                residual_classification = calculate_score_based_classification(
-                    residual_score, category, appetites
-                )
-                
-                risk_doc["residual_appetite_status"] = {
-                    "level": residual_classification.level,
-                    "label": residual_classification.label, 
-                    "color_rgb": residual_classification.color_rgb,
-                    "description": residual_classification.description
-                }
+                # Use KRI-based calculation for residual score as well
+                if kri_data:
+                    residual_classification_dict = calculate_kri_based_risk_status(residual_score, kri_data)
+                    if residual_classification_dict:
+                        risk_doc["residual_appetite_status"] = residual_classification_dict
+                    else:
+                        # Fallback to score-based
+                        residual_classification = calculate_score_based_classification(
+                            residual_score, category, appetites
+                        )
+                        risk_doc["residual_appetite_status"] = {
+                            "level": residual_classification.level,
+                            "label": residual_classification.label,
+                            "color_rgb": residual_classification.color_rgb,
+                            "description": residual_classification.description,
+                            "kri_based": False
+                        }
+                else:
+                    residual_classification = calculate_score_based_classification(
+                        residual_score, category, appetites
+                    )
+                    risk_doc["residual_appetite_status"] = {
+                        "level": residual_classification.level,
+                        "label": residual_classification.label,
+                        "color_rgb": residual_classification.color_rgb,
+                        "description": residual_classification.description,
+                        "kri_based": False
+                    }
             else:
                 risk_doc["residual_appetite_status"] = None
                 
