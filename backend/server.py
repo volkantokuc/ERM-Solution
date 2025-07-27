@@ -2605,12 +2605,134 @@ async def update_kri_thresholds(
 ):
     """Update risk appetite KRI thresholds"""
     try:
-        # In a real implementation, this would save to database
-        # For now, just return success
-        return {"message": "Risk appetite thresholds updated successfully", "updated_categories": list(thresholds.keys())}
+        # Save to database - replace the existing document or create new one
+        result = await db.risk_appetite.replace_one(
+            {},  # Find any existing document (assuming single config document)
+            {"kri_thresholds": thresholds},
+            upsert=True  # Create if doesn't exist
+        )
+        
+        return {
+            "message": "Risk appetite thresholds updated successfully", 
+            "updated_categories": list(thresholds.keys()),
+            "upserted_id": str(result.upserted_id) if result.upserted_id else None,
+            "modified_count": result.modified_count
+        }
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating KRI thresholds: {str(e)}")
+
+# Action Management Endpoints
+@api_router.get("/actions")
+async def get_actions(current_user: dict = Depends(verify_token)):
+    """Get all actions"""
+    try:
+        actions_cursor = db.actions.find()
+        actions = []
+        
+        async for action_doc in actions_cursor:
+            action_doc.pop("_id", None)  # Remove MongoDB _id
+            actions.append(action_doc)
+        
+        return actions
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching actions: {str(e)}")
+
+@api_router.post("/actions")
+async def create_action(action_data: ActionCreate, current_user: dict = Depends(verify_token)):
+    """Create a new action"""
+    try:
+        action = Action(**action_data.dict())
+        action_dict = action.dict()
+        
+        # Insert into database
+        result = await db.actions.insert_one(action_dict)
+        
+        # Return created action
+        action_dict.pop("_id", None)
+        return action_dict
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error creating action: {str(e)}")
+
+@api_router.put("/actions/{action_id}")
+async def update_action(
+    action_id: str, 
+    action_data: ActionUpdate, 
+    current_user: dict = Depends(verify_token)
+):
+    """Update an existing action"""
+    try:
+        # Update fields that are provided
+        update_data = {k: v for k, v in action_data.dict().items() if v is not None}
+        update_data["updated_at"] = datetime.utcnow()
+        
+        result = await db.actions.update_one(
+            {"id": action_id},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Action not found")
+            
+        # Return updated action
+        updated_action = await db.actions.find_one({"id": action_id})
+        if updated_action:
+            updated_action.pop("_id", None)
+            return updated_action
+        else:
+            raise HTTPException(status_code=404, detail="Action not found after update")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating action: {str(e)}")
+
+@api_router.delete("/actions/{action_id}")
+async def delete_action(action_id: str, current_user: dict = Depends(verify_token)):
+    """Delete an action"""
+    try:
+        result = await db.actions.delete_one({"id": action_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Action not found")
+            
+        return {"message": "Action deleted successfully"}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting action: {str(e)}")
+
+@api_router.post("/actions/{action_id}/comments")
+async def add_action_comment(
+    action_id: str, 
+    comment_data: CommentAdd, 
+    current_user: dict = Depends(verify_token)
+):
+    """Add a comment to an action"""
+    try:
+        # Find the action
+        action = await db.actions.find_one({"id": action_id})
+        if not action:
+            raise HTTPException(status_code=404, detail="Action not found")
+            
+        # Add comment with timestamp
+        timestamp = datetime.utcnow().isoformat()
+        comment_with_timestamp = f"[{timestamp}] {current_user.get('email', 'Unknown')}: {comment_data.comment}"
+        
+        result = await db.actions.update_one(
+            {"id": action_id},
+            {
+                "$push": {"comments": comment_with_timestamp},
+                "$set": {"updated_at": datetime.utcnow()}
+            }
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Action not found")
+            
+        return {"message": "Comment added successfully"}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error adding comment: {str(e)}")
 
 @api_router.get("/risks-with-appetite-status")
 async def get_risks_with_appetite_status(current_user: dict = Depends(verify_token)):
