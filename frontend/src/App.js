@@ -6223,6 +6223,17 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
           )}
         </div>
+        
+        {/* Risk Detail Modal */}
+        {showRiskDetail && selectedRisk && (
+          <RiskDetailModal 
+            risk={selectedRisk} 
+            onClose={() => {
+              setShowRiskDetail(false);
+              setSelectedRisk(null);
+            }} 
+          />
+        )}
       </div>
     );
   };
