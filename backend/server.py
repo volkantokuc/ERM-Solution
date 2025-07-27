@@ -2923,6 +2923,7 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
                     "likelihood": risk.get("likelihood", 0),
                     "impact": risk.get("impact", 0),
                     "impact_unit": risk.get("impact_unit", ""),
+                    "score": risk.get("inherent_score", 0),  # Added score field
                     "inherent_score": risk.get("inherent_score", 0),
                     "status": risk.get("status", "active"),
                     "type": "inherent",
