@@ -5568,7 +5568,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
     };
     
-    // Create 5x5 grid for heat map with corrected likelihood positioning
+    // Create 5x5 grid for heat map with 6-level classification and clickable cells
     const grid = [];
     for (let impact = 5; impact >= 1; impact--) {
       for (let likelihood = 1; likelihood <= 5; likelihood++) {
@@ -5579,9 +5579,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         const cellRisks = filteredHeatmapData.filter(r => {
           const riskLikelihood = r.likelihood;
           const riskImpact = r.impact;
-          
-          // Debug: Log risk evaluation
-          console.log(`Evaluating risk "${r.title}" - likelihood: ${riskLikelihood}, impact: ${riskImpact}, grid: likelihood=${likelihood}, impact=${impact}`);
           
           // Check if risk falls in this cell based on impact scale (1-5)
           const isInImpactRange = Math.round(riskImpact) === impact || 
@@ -5596,18 +5593,27 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             (riskLikelihood >= 0.1 && riskLikelihood <= likelihoodMax) :
             (riskLikelihood > likelihoodMin && riskLikelihood <= likelihoodMax);
           
-          const matchesCell = isInImpactRange && isInLikelihoodRange;
-          
-          console.log(`  Impact range check: ${isInImpactRange}, Likelihood range check: ${isInLikelihoodRange}, Matches cell: ${matchesCell}`);
-          
-          return matchesCell;
+          return isInImpactRange && isInLikelihoodRange;
         });
         
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
-        const level = score >= 15 ? 'high' : score >= 9 ? 'medium' : 'low';
+        
+        // Get the most critical 6-level classification in this cell
+        let cellClassification = { level: 'very_low', label: 'Very Low' };
+        if (cellRisks.length > 0) {
+          const riskLevels = ['very_low', 'low', 'medium', 'high', 'very_high', 'critical'];
+          let highestLevel = 'very_low';
+          
+          cellRisks.forEach(risk => {
+            const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+            if (appetiteStatus && riskLevels.indexOf(appetiteStatus.level) > riskLevels.indexOf(highestLevel)) {
+              highestLevel = appetiteStatus.level;
+              cellClassification = appetiteStatus;
+            }
+          });
+        }
         
         // Determine appetite zone based on the most common category in the cell
-        // or use selected category if no risks in cell
         let appetiteZone = null;
         if (cellRisks.length > 0) {
           const categoryCount = {};
@@ -5626,19 +5632,14 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         
         grid.push({
           likelihood,
-          likelihoodRange: `${likelihoodMin + 0.1}%-${likelihoodMax}%`,
+          likelihoodRange: `${formatNumber(likelihoodMin + 0.1, { decimals: 1, showDecimals: true })}%-${formatNumber(likelihoodMax, { decimals: 0 })}%`,
           impact,
           score,
-          level,
+          classification: cellClassification,
           risks: cellRisks,
           count: cellRisks.length,
           appetiteZone
         });
-        
-        // Debug: Log cell info
-        if (cellRisks.length > 0) {
-          console.log(`Grid cell [${impact}, ${likelihood}] has ${cellRisks.length} risks:`, cellRisks.map(r => r.title));
-        }
       }
     }
 
