@@ -6361,7 +6361,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                   }
                   return null;
                 }).filter(Boolean)}
-                {(!stats.aggregate_by_currency || Object.values(stats.aggregate_by_currency).every(amount => amount === 0)) && (
+                {(!stats?.aggregate_by_currency || Object.values(stats.aggregate_by_currency).every(amount => amount === 0)) && (
                   <p className="text-lg font-bold text-gray-900">No amount-based risks</p>
                 )}
               </div>
