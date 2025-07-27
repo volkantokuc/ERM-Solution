@@ -14,6 +14,352 @@ logger = logging.getLogger(__name__)
 # Base URL from frontend/.env
 BASE_URL = "https://d6f8092f-8d05-471f-92e9-56be2560b059.preview.emergentagent.com/api"
 
+class DashboardEndpointsTest:
+    """Test suite for Dashboard Endpoints causing frontend errors"""
+    
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+        self.errors = []
+        self.token = None
+        
+    def assert_test(self, condition, test_name, error_msg=""):
+        if condition:
+            print(f"✅ {test_name}")
+            self.passed += 1
+        else:
+            print(f"❌ {test_name}: {error_msg}")
+            self.failed += 1
+            self.errors.append(f"{test_name}: {error_msg}")
+            
+    def print_summary(self):
+        total = self.passed + self.failed
+        print(f"\n{'='*60}")
+        print(f"DASHBOARD ENDPOINTS TEST SUMMARY: {self.passed}/{total} tests passed")
+        if self.failed > 0:
+            print(f"FAILED TESTS:")
+            for error in self.errors:
+                print(f"  - {error}")
+        print(f"{'='*60}")
+        
+    def authenticate(self):
+        """Get authentication token"""
+        try:
+            response = requests.post(f"{BASE_URL}/auth/login", json={
+                "email": "test@company.com",
+                "password": "password123"
+            })
+            
+            if response.status_code == 200:
+                self.token = response.json().get("access_token")
+                print(f"✅ Authentication successful")
+                return True
+            else:
+                print(f"❌ Authentication failed: {response.status_code}")
+                return False
+        except Exception as e:
+            print(f"❌ Authentication error: {str(e)}")
+            return False
+    
+    def test_dashboard_stats_structure(self):
+        """Test GET /api/dashboard/stats data structure"""
+        print(f"\n🔍 Testing Dashboard Stats Data Structure...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Dashboard stats endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check required fields for frontend
+                required_fields = ["total_risks", "high_risks", "medium_risks", "overdue_actions"]
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"Dashboard stats contains {field}",
+                        f"Missing field: {field}"
+                    )
+                    
+                    # Check that values are not null/undefined
+                    self.assert_test(
+                        data.get(field) is not None,
+                        f"Dashboard stats {field} is not null",
+                        f"Field {field} is null/undefined"
+                    )
+                    
+                    # Check that values are numbers
+                    self.assert_test(
+                        isinstance(data.get(field), (int, float)),
+                        f"Dashboard stats {field} is numeric",
+                        f"Field {field} is not numeric: {type(data.get(field))}"
+                    )
+                
+                # Check additional fields that might be expected
+                additional_fields = ["low_risks", "risks_by_category", "risks_by_status", "aggregate_risk_score"]
+                for field in additional_fields:
+                    if field in data:
+                        self.assert_test(
+                            data.get(field) is not None,
+                            f"Dashboard stats {field} is not null",
+                            f"Field {field} is null/undefined"
+                        )
+                
+                # Check risks_by_category structure if present
+                if "risks_by_category" in data:
+                    risks_by_category = data["risks_by_category"]
+                    self.assert_test(
+                        isinstance(risks_by_category, dict),
+                        "risks_by_category is an object/dict",
+                        f"risks_by_category is {type(risks_by_category)}"
+                    )
+                
+                # Check risks_by_status structure if present
+                if "risks_by_status" in data:
+                    risks_by_status = data["risks_by_status"]
+                    self.assert_test(
+                        isinstance(risks_by_status, dict),
+                        "risks_by_status is an object/dict",
+                        f"risks_by_status is {type(risks_by_status)}"
+                    )
+                
+                print(f"📊 Dashboard stats data: {json.dumps(data, indent=2)}")
+                
+        except Exception as e:
+            self.assert_test(False, "Dashboard stats structure test", f"Exception: {str(e)}")
+    
+    def test_dashboard_heatmap_structure(self):
+        """Test GET /api/dashboard/heatmap data structure"""
+        print(f"\n🔍 Testing Dashboard Heatmap Data Structure...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Dashboard heatmap endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check required fields for frontend
+                self.assert_test(
+                    "risks" in data,
+                    "Dashboard heatmap contains risks array",
+                    "Missing risks field"
+                )
+                
+                self.assert_test(
+                    data.get("risks") is not None,
+                    "Dashboard heatmap risks is not null",
+                    "risks field is null/undefined"
+                )
+                
+                self.assert_test(
+                    isinstance(data.get("risks"), list),
+                    "Dashboard heatmap risks is an array",
+                    f"risks is {type(data.get('risks'))}"
+                )
+                
+                # Check risk entries structure
+                risks = data.get("risks", [])
+                if len(risks) > 0:
+                    first_risk = risks[0]
+                    
+                    # Check required fields in each risk
+                    risk_required_fields = ["id", "title", "likelihood", "impact", "score", "type"]
+                    for field in risk_required_fields:
+                        self.assert_test(
+                            field in first_risk,
+                            f"Risk entry contains {field}",
+                            f"Missing field: {field}"
+                        )
+                        
+                        self.assert_test(
+                            first_risk.get(field) is not None,
+                            f"Risk {field} is not null",
+                            f"Field {field} is null/undefined"
+                        )
+                    
+                    # Check for inherent/residual entries
+                    inherent_risks = [r for r in risks if r.get("type") == "inherent"]
+                    residual_risks = [r for r in risks if r.get("type") == "residual"]
+                    
+                    self.assert_test(
+                        len(inherent_risks) > 0,
+                        "Heatmap contains inherent risk entries",
+                        "No inherent risks found"
+                    )
+                    
+                    if len(residual_risks) > 0:
+                        residual_risk = residual_risks[0]
+                        self.assert_test(
+                            "original_id" in residual_risk,
+                            "Residual risk contains original_id",
+                            "Missing original_id in residual risk"
+                        )
+                
+                print(f"📊 Heatmap data structure: risks array with {len(risks)} entries")
+                if len(risks) > 0:
+                    print(f"Sample risk: {json.dumps(risks[0], indent=2)}")
+                
+        except Exception as e:
+            self.assert_test(False, "Dashboard heatmap structure test", f"Exception: {str(e)}")
+    
+    def test_department_breakdown_structure(self):
+        """Test GET /api/dashboard/department-breakdown data structure"""
+        print(f"\n🔍 Testing Department Breakdown Data Structure...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/department-breakdown", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Department breakdown endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check required fields for frontend
+                required_fields = ["departments", "total_aggregate_score"]
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"Department breakdown contains {field}",
+                        f"Missing field: {field}"
+                    )
+                    
+                    self.assert_test(
+                        data.get(field) is not None,
+                        f"Department breakdown {field} is not null",
+                        f"Field {field} is null/undefined"
+                    )
+                
+                # Check departments array structure
+                departments = data.get("departments", [])
+                self.assert_test(
+                    isinstance(departments, list),
+                    "departments is an array",
+                    f"departments is {type(departments)}"
+                )
+                
+                # Check total_aggregate_score is numeric
+                total_score = data.get("total_aggregate_score")
+                self.assert_test(
+                    isinstance(total_score, (int, float)),
+                    "total_aggregate_score is numeric",
+                    f"total_aggregate_score is {type(total_score)}"
+                )
+                
+                # Check department entry structure if departments exist
+                if len(departments) > 0:
+                    first_dept = departments[0]
+                    dept_required_fields = ["department", "total_score", "risk_count", "percentage"]
+                    for field in dept_required_fields:
+                        self.assert_test(
+                            field in first_dept,
+                            f"Department entry contains {field}",
+                            f"Missing field: {field}"
+                        )
+                        
+                        self.assert_test(
+                            first_dept.get(field) is not None,
+                            f"Department {field} is not null",
+                            f"Field {field} is null/undefined"
+                        )
+                
+                print(f"📊 Department breakdown: {len(departments)} departments, total score: {total_score}")
+                if len(departments) > 0:
+                    print(f"Sample department: {json.dumps(departments[0], indent=2)}")
+                
+        except Exception as e:
+            self.assert_test(False, "Department breakdown structure test", f"Exception: {str(e)}")
+    
+    def test_system_status_structure(self):
+        """Test GET /api/system/status data structure"""
+        print(f"\n🔍 Testing System Status Data Structure...")
+        
+        try:
+            response = requests.get(f"{BASE_URL}/system/status")
+            
+            self.assert_test(
+                response.status_code == 200,
+                "System status endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check required fields for frontend
+                required_fields = ["version", "features"]
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"System status contains {field}",
+                        f"Missing field: {field}"
+                    )
+                    
+                    self.assert_test(
+                        data.get(field) is not None,
+                        f"System status {field} is not null",
+                        f"Field {field} is null/undefined"
+                    )
+                
+                # Check version is string
+                version = data.get("version")
+                self.assert_test(
+                    isinstance(version, str),
+                    "version is a string",
+                    f"version is {type(version)}"
+                )
+                
+                # Check features is object
+                features = data.get("features")
+                self.assert_test(
+                    isinstance(features, dict),
+                    "features is an object/dict",
+                    f"features is {type(features)}"
+                )
+                
+                print(f"📊 System status: version {version}, features: {features}")
+                
+        except Exception as e:
+            self.assert_test(False, "System status structure test", f"Exception: {str(e)}")
+    
+    def run_all_tests(self):
+        """Run all dashboard endpoint tests"""
+        print("🚀 Starting Dashboard Endpoints Structure Tests")
+        print(f"Backend URL: {BASE_URL}")
+        
+        if not self.authenticate():
+            print("❌ Cannot proceed without authentication")
+            return False
+        
+        self.test_dashboard_stats_structure()
+        self.test_dashboard_heatmap_structure()
+        self.test_department_breakdown_structure()
+        self.test_system_status_structure()
+        
+        self.print_summary()
+        
+        return self.failed == 0
+
 class SixLevelRiskClassificationTest:
     """Test suite for 6-Level Risk Classification Engine (Phase A)"""
     
