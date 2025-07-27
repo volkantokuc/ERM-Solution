@@ -6025,6 +6025,8 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           )}
         </div>
           
+        {/* View Mode Controls */}
+        <div className="mb-4">
           {/* View Mode Toggle */}
           <div className="flex bg-gray-100 rounded-lg p-1">
             <button
