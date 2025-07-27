@@ -3039,7 +3039,7 @@ async def get_kris_by_category(category: str, current_user: dict = Depends(verif
         raise HTTPException(status_code=500, detail=f"Error fetching KRIs by category: {str(e)}")
 
 def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
-    """Calculate risk status based on KRI thresholds"""
+    """Calculate risk status based on KRI thresholds with 6-level classification"""
     if not kri_data:
         return None
         
@@ -3050,41 +3050,57 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
         logic = kri_data.get('logic', 'ascending')
         
         if logic == 'ascending':
-            # Higher values = more risk
-            if risk_score <= reference:
+            # Higher values = more risk (6 levels)
+            if risk_score <= reference * 0.8:  # Well below reference
                 level = 'very_low'
                 label = 'Very Low'
+                description = f'Risk score ({risk_score}) is well below reference threshold ({reference})'
+            elif risk_score <= reference:  # At or below reference
+                level = 'low'
+                label = 'Low' 
                 description = f'Risk score ({risk_score}) is at or below reference threshold ({reference})'
-            elif risk_score <= in_tolerance:
-                level = 'low'
-                label = 'Low'
-                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score <= out_of_tolerance:
+            elif risk_score <= in_tolerance:  # Within tolerance
                 level = 'medium'
                 label = 'Medium'
-                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            else:
+                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
+            elif risk_score <= out_of_tolerance:  # Near critical
                 level = 'high'
                 label = 'High'
+                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
+            elif risk_score <= out_of_tolerance * 1.5:  # Beyond tolerance
+                level = 'very_high'
+                label = 'Very High'
                 description = f'Risk score ({risk_score}) exceeds tolerance threshold ({out_of_tolerance})'
+            else:  # Far beyond tolerance
+                level = 'critical'
+                label = 'Critical'
+                description = f'Risk score ({risk_score}) is critically high, far exceeding tolerance ({out_of_tolerance})'
         else:
-            # Descending: Lower values = more risk
-            if risk_score >= reference:
+            # Descending: Lower values = more risk (6 levels)
+            if risk_score >= reference * 1.05:  # Well above reference  
                 level = 'very_low'
                 label = 'Very Low'
-                description = f'Risk score ({risk_score}) is at or above reference threshold ({reference})'
-            elif risk_score >= in_tolerance:
+                description = f'Risk score ({risk_score}) is well above reference threshold ({reference})'
+            elif risk_score >= reference:  # At or above reference
                 level = 'low'
                 label = 'Low'
-                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score >= out_of_tolerance:
+                description = f'Risk score ({risk_score}) is at or above reference threshold ({reference})'
+            elif risk_score >= in_tolerance:  # Within tolerance
                 level = 'medium'
                 label = 'Medium'
-                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            else:
+                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
+            elif risk_score >= out_of_tolerance:  # Near critical
                 level = 'high'
                 label = 'High'
+                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
+            elif risk_score >= out_of_tolerance * 0.7:  # Below tolerance
+                level = 'very_high'
+                label = 'Very High'
                 description = f'Risk score ({risk_score}) is below tolerance threshold ({out_of_tolerance})'
+            else:  # Far below tolerance
+                level = 'critical'
+                label = 'Critical'
+                description = f'Risk score ({risk_score}) is critically low, far below tolerance ({out_of_tolerance})'
         
         # Map to 6-level classification colors
         color_map = {
