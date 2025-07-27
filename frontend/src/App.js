@@ -5635,7 +5635,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
           likelihoodRange: `${formatNumber(likelihoodMin + 0.1, { decimals: 1, showDecimals: true })}%-${formatNumber(likelihoodMax, { decimals: 0 })}%`,
           impact,
           score,
-          classification: cellClassification,
+          level: score >= 15 ? 'high' : score >= 9 ? 'medium' : 'low',
           risks: cellRisks,
           count: cellRisks.length,
           appetiteZone
