@@ -1068,7 +1068,7 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
               {formData.kri_id && availableKRIs.length > 0 && (
                 <div className="mt-2 p-2 bg-blue-50 rounded-lg">
                   {(() => {
-                    const selectedKRI = availableKRIs.find(kri => kri.id === formData.kri_id);
+                    const selectedKRI = availableKRIs.find(kri => String(kri.id) === formData.kri_id);
                     return selectedKRI ? (
                       <div>
                         <p className="text-xs text-blue-700 font-medium">Selected KRI: {selectedKRI.name}</p>
