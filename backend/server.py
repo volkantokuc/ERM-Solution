@@ -3065,7 +3065,7 @@ async def get_kris_by_category(category: str, current_user: dict = Depends(verif
         raise HTTPException(status_code=500, detail=f"Error fetching KRIs by category: {str(e)}")
 
 def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
-    """Calculate risk status based on KRI thresholds with 6-level classification"""
+    """Calculate risk status based on KRI thresholds with 6-level classification using median values"""
     if not kri_data:
         return None
         
@@ -3076,65 +3076,65 @@ def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
         logic = kri_data.get('logic', 'ascending')
         
         if logic == 'ascending':
-            # Higher values = more risk (6 levels)
-            # Calculate additional thresholds for 6-level system
-            very_low_threshold = reference * 0.8
-            very_high_threshold = out_of_tolerance * 1.2
+            # Higher values = more risk
+            # Calculate median values between thresholds
+            median_ref_in = (reference + in_tolerance) / 2  # Median of Reference-InTolerance
+            median_in_out = (in_tolerance + out_of_tolerance) / 2  # Median of InTolerance-OutOfTolerance
             
-            if risk_score <= very_low_threshold:
+            if risk_score <= reference:
                 level = 'very_low'
                 label = 'Very Low'
-                description = f'Risk score ({risk_score}) is well below reference threshold ({reference})'
-            elif risk_score <= reference:
-                level = 'low'
-                label = 'Low' 
                 description = f'Risk score ({risk_score}) is at or below reference threshold ({reference})'
+            elif risk_score <= median_ref_in:
+                level = 'low'
+                label = 'Low'
+                description = f'Risk score ({risk_score}) is between reference ({reference}) and median ({median_ref_in})'
             elif risk_score <= in_tolerance:
                 level = 'medium'
                 label = 'Medium'
-                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score <= out_of_tolerance:
+                description = f'Risk score ({risk_score}) is between median ({median_ref_in}) and in-tolerance ({in_tolerance})'
+            elif risk_score <= median_in_out:
                 level = 'high'
                 label = 'High'
-                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            elif risk_score <= very_high_threshold:
+                description = f'Risk score ({risk_score}) is between in-tolerance ({in_tolerance}) and median ({median_in_out})'
+            elif risk_score < out_of_tolerance:
                 level = 'very_high'
                 label = 'Very High'
-                description = f'Risk score ({risk_score}) exceeds tolerance threshold ({out_of_tolerance})'
+                description = f'Risk score ({risk_score}) is between median ({median_in_out}) and out-of-tolerance ({out_of_tolerance})'
             else:
                 level = 'critical'
                 label = 'Critical'
-                description = f'Risk score ({risk_score}) is critically high, far exceeding tolerance ({out_of_tolerance})'
+                description = f'Risk score ({risk_score}) is at or above out-of-tolerance threshold ({out_of_tolerance})'
         else:
-            # Descending: Lower values = more risk (6 levels)  
-            # For descending logic: reference > in_tolerance > out_of_tolerance
-            # Calculate additional thresholds for 6-level system
-            very_low_threshold = reference + (reference - in_tolerance) * 0.5  # Above reference
+            # Descending: Lower values = more risk
+            # Calculate median values between thresholds  
+            median_ref_in = (reference + in_tolerance) / 2  # Median of Reference-InTolerance
+            median_in_out = (in_tolerance + out_of_tolerance) / 2  # Median of InTolerance-OutOfTolerance
             
-            if risk_score >= very_low_threshold:
+            if risk_score >= reference:
                 level = 'very_low'
                 label = 'Very Low'
-                description = f'Risk score ({risk_score}) is well above reference threshold ({reference})'
-            elif risk_score >= reference:
+                description = f'Risk score ({risk_score}) is at or above reference threshold ({reference})'
+            elif risk_score > median_ref_in:
                 level = 'low'
                 label = 'Low'
-                description = f'Risk score ({risk_score}) is at or above reference threshold ({reference})'
-            elif risk_score >= in_tolerance:
+                description = f'Risk score ({risk_score}) is between median ({median_ref_in}) and reference ({reference})'
+            elif risk_score > in_tolerance:
                 level = 'medium'
                 label = 'Medium'
-                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
-            elif risk_score > out_of_tolerance:  # Changed from >= to >
+                description = f'Risk score ({risk_score}) is between in-tolerance ({in_tolerance}) and median ({median_ref_in})'
+            elif risk_score > median_in_out:
                 level = 'high'
                 label = 'High'
-                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
-            elif risk_score >= out_of_tolerance * 0.9:  # Narrow band for very_high
+                description = f'Risk score ({risk_score}) is between median ({median_in_out}) and in-tolerance ({in_tolerance})'
+            elif risk_score > out_of_tolerance:
                 level = 'very_high'
                 label = 'Very High'
-                description = f'Risk score ({risk_score}) is at critical threshold ({out_of_tolerance})'
+                description = f'Risk score ({risk_score}) is between out-of-tolerance ({out_of_tolerance}) and median ({median_in_out})'
             else:
                 level = 'critical'
                 label = 'Critical'
-                description = f'Risk score ({risk_score}) is critically low, below tolerance ({out_of_tolerance})'
+                description = f'Risk score ({risk_score}) is at or below out-of-tolerance threshold ({out_of_tolerance})'
         
         # Map to 6-level classification colors
         color_map = {
