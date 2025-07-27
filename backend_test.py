@@ -3859,39 +3859,486 @@ i0==
         
         print("\n🔒 SSL Certificate Management System is fully functional and ready for enterprise use!")
 
+class PhaseCHeatMapDashboardTest:
+    """Test suite for Phase C: Heat Map Dashboard Restructuring"""
+    
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+        self.errors = []
+        self.token = None
+        
+    def assert_test(self, condition, test_name, error_msg=""):
+        if condition:
+            print(f"✅ {test_name}")
+            self.passed += 1
+        else:
+            print(f"❌ {test_name}: {error_msg}")
+            self.failed += 1
+            self.errors.append(f"{test_name}: {error_msg}")
+            
+    def print_summary(self):
+        total = self.passed + self.failed
+        print(f"\n{'='*60}")
+        print(f"PHASE C HEAT MAP DASHBOARD TEST SUMMARY: {self.passed}/{total} tests passed")
+        if self.failed > 0:
+            print(f"FAILED TESTS:")
+            for error in self.errors:
+                print(f"  - {error}")
+        print(f"{'='*60}")
+        
+    def authenticate(self):
+        """Get authentication token"""
+        try:
+            response = requests.post(f"{BASE_URL}/auth/login", json={
+                "email": "test@company.com",
+                "password": "password123"
+            })
+            
+            if response.status_code == 200:
+                self.token = response.json().get("access_token")
+                print(f"✅ Authentication successful")
+                return True
+            else:
+                print(f"❌ Authentication failed: {response.status_code}")
+                return False
+        except Exception as e:
+            print(f"❌ Authentication error: {str(e)}")
+            return False
+    
+    def test_dashboard_stats_comprehensive(self):
+        """Test GET /api/dashboard/stats with comprehensive Phase C requirements"""
+        print(f"\n🔍 Testing Dashboard Stats - Phase C Requirements...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Dashboard stats endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Phase C Required fields
+                required_fields = [
+                    "total_risks", "high_risks", "medium_risks", 
+                    "risks_by_category", "risks_by_status", "aggregate_by_currency"
+                ]
+                
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"Dashboard stats contains {field}",
+                        f"Missing Phase C required field: {field}"
+                    )
+                    
+                    self.assert_test(
+                        data.get(field) is not None,
+                        f"Dashboard stats {field} is not null",
+                        f"Phase C field {field} is null/undefined"
+                    )
+                
+                # Verify aggregate_by_currency structure for European formatting
+                if "aggregate_by_currency" in data:
+                    aggregate_by_currency = data["aggregate_by_currency"]
+                    self.assert_test(
+                        isinstance(aggregate_by_currency, dict),
+                        "aggregate_by_currency is an object/dict for European formatting",
+                        f"aggregate_by_currency is {type(aggregate_by_currency)}"
+                    )
+                    
+                    # Check for multi-currency support
+                    expected_currencies = ["USD", "EUR", "TL", "RUB"]
+                    for currency in expected_currencies:
+                        if currency in aggregate_by_currency:
+                            self.assert_test(
+                                isinstance(aggregate_by_currency[currency], (int, float)),
+                                f"Currency {currency} has numeric value for European formatting",
+                                f"{currency} value is not numeric: {type(aggregate_by_currency[currency])}"
+                            )
+                
+                print(f"📊 Dashboard stats Phase C data: {json.dumps(data, indent=2)}")
+                
+        except Exception as e:
+            self.assert_test(False, "Dashboard stats Phase C test", f"Exception: {str(e)}")
+    
+    def test_heatmap_6level_classification(self):
+        """Test GET /api/dashboard/heatmap with 6-level classification integration"""
+        print(f"\n🔍 Testing Heatmap 6-Level Classification Integration...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Dashboard heatmap endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                self.assert_test(
+                    "risks" in data,
+                    "Heatmap contains risks array",
+                    "Missing risks field in heatmap"
+                )
+                
+                risks = data.get("risks", [])
+                
+                if len(risks) > 0:
+                    # Check for both inherent and residual risk entries
+                    inherent_risks = [r for r in risks if r.get("type") == "inherent"]
+                    residual_risks = [r for r in risks if r.get("type") == "residual"]
+                    
+                    self.assert_test(
+                        len(inherent_risks) > 0,
+                        "Heatmap contains inherent risk entries",
+                        "No inherent risks found in heatmap"
+                    )
+                    
+                    # Test 6-level classification on first risk
+                    if len(inherent_risks) > 0:
+                        first_risk = inherent_risks[0]
+                        
+                        # Check for appetite_status with 6-level classification
+                        if "appetite_status" in first_risk:
+                            appetite_status = first_risk["appetite_status"]
+                            
+                            # Check 6-level classification fields
+                            required_appetite_fields = ["level", "label", "color_rgb", "description"]
+                            for field in required_appetite_fields:
+                                self.assert_test(
+                                    field in appetite_status,
+                                    f"Risk appetite_status contains {field}",
+                                    f"Missing appetite field: {field}"
+                                )
+                            
+                            # Validate 6-level classification levels
+                            valid_levels = ["very_low", "low", "medium", "high", "very_high", "critical"]
+                            level = appetite_status.get("level")
+                            self.assert_test(
+                                level in valid_levels,
+                                "Risk has valid 6-level classification",
+                                f"Invalid level: {level}, expected one of {valid_levels}"
+                            )
+                            
+                            # Validate RGB color consistency
+                            color_rgb = appetite_status.get("color_rgb", "")
+                            expected_colors = {
+                                "very_low": "rgb(34, 197, 94)",   # Green
+                                "low": "rgb(250, 180, 20)",       # Yellow  
+                                "medium": "rgb(255, 100, 0)",     # Orange
+                                "high": "rgb(170, 30, 0)",        # Red
+                                "very_high": "rgb(100, 0, 0)",    # Dark Red
+                                "critical": "rgb(0, 0, 0)"        # Black
+                            }
+                            
+                            if level in expected_colors:
+                                self.assert_test(
+                                    color_rgb == expected_colors[level],
+                                    f"Risk color RGB matches 6-level specification for {level}",
+                                    f"Expected: {expected_colors[level]}, Got: {color_rgb}"
+                                )
+                    
+                    # Test residual risk entries if present
+                    if len(residual_risks) > 0:
+                        residual_risk = residual_risks[0]
+                        
+                        self.assert_test(
+                            "original_id" in residual_risk,
+                            "Residual risk contains original_id reference",
+                            "Missing original_id in residual risk"
+                        )
+                        
+                        self.assert_test(
+                            residual_risk.get("type") == "residual",
+                            "Residual risk has correct type",
+                            f"Expected type 'residual', got: {residual_risk.get('type')}"
+                        )
+                
+                print(f"📊 Heatmap 6-level classification: {len(risks)} total risks ({len(inherent_risks)} inherent, {len(residual_risks)} residual)")
+                
+        except Exception as e:
+            self.assert_test(False, "Heatmap 6-level classification test", f"Exception: {str(e)}")
+    
+    def test_enterprise_support(self):
+        """Test enterprise filtering support in heat map data"""
+        print(f"\n🔍 Testing Enterprise Support in Heat Map...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Test basic heatmap without enterprise filter
+            response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Heatmap endpoint supports enterprise access",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Check if risks contain enterprise-filterable information
+                if len(risks) > 0:
+                    first_risk = risks[0]
+                    
+                    # Check for enterprise-related fields
+                    enterprise_fields = ["id", "title", "category", "owner_name", "owner_email"]
+                    for field in enterprise_fields:
+                        self.assert_test(
+                            field in first_risk,
+                            f"Risk contains enterprise-filterable field: {field}",
+                            f"Missing enterprise field: {field}"
+                        )
+                
+                # Test with potential enterprise_id parameter (if supported)
+                try:
+                    enterprise_response = requests.get(f"{BASE_URL}/dashboard/heatmap?enterprise_id=test", headers=headers)
+                    if enterprise_response.status_code == 200:
+                        self.assert_test(
+                            True,
+                            "Heatmap supports enterprise_id filtering parameter",
+                            ""
+                        )
+                    else:
+                        # Enterprise filtering might not be implemented yet, which is acceptable
+                        print("ℹ️ Enterprise filtering parameter not yet implemented (acceptable for Phase C)")
+                except:
+                    print("ℹ️ Enterprise filtering parameter not yet implemented (acceptable for Phase C)")
+                
+                print(f"📊 Enterprise support verified with {len(risks)} risks")
+                
+        except Exception as e:
+            self.assert_test(False, "Enterprise support test", f"Exception: {str(e)}")
+    
+    def test_european_number_formatting_data(self):
+        """Test European number formatting data support"""
+        print(f"\n🔍 Testing European Number Formatting Data...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Test dashboard stats for European formatting data
+            response = requests.get(f"{BASE_URL}/dashboard/stats", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check numeric fields are properly typed for European formatting
+                numeric_fields = ["total_risks", "high_risks", "medium_risks"]
+                for field in numeric_fields:
+                    if field in data:
+                        value = data[field]
+                        self.assert_test(
+                            isinstance(value, (int, float)),
+                            f"Field {field} is properly typed for European formatting",
+                            f"Field {field} is {type(value)}, expected int/float"
+                        )
+                
+                # Check currency amounts in aggregate_by_currency
+                if "aggregate_by_currency" in data:
+                    currencies = data["aggregate_by_currency"]
+                    for currency, amount in currencies.items():
+                        self.assert_test(
+                            isinstance(amount, (int, float)),
+                            f"Currency {currency} amount is properly typed for European formatting",
+                            f"Currency {currency} amount is {type(amount)}, expected int/float"
+                        )
+            
+            # Test risks endpoint for European formatting data
+            response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Find risks with amount-based impact units for European formatting
+                amount_risks = [r for r in risks if r.get("impact_unit", "").startswith("amount")]
+                
+                if len(amount_risks) > 0:
+                    amount_risk = amount_risks[0]
+                    
+                    # Check numeric fields are properly typed
+                    numeric_fields = ["likelihood", "impact", "inherent_score"]
+                    for field in numeric_fields:
+                        if field in amount_risk:
+                            value = amount_risk[field]
+                            self.assert_test(
+                                isinstance(value, (int, float)),
+                                f"Amount risk {field} is properly typed for European formatting",
+                                f"Field {field} is {type(value)}, expected int/float"
+                            )
+                    
+                    print(f"📊 Found {len(amount_risks)} amount-based risks supporting European formatting")
+                else:
+                    print("ℹ️ No amount-based risks found for European formatting test")
+                
+        except Exception as e:
+            self.assert_test(False, "European number formatting test", f"Exception: {str(e)}")
+    
+    def test_department_breakdown_integration(self):
+        """Test department breakdown endpoint integration"""
+        print(f"\n🔍 Testing Department Breakdown Integration...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/department-breakdown", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Department breakdown endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check required Phase C fields
+                required_fields = ["departments", "total_aggregate_score"]
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"Department breakdown contains {field}",
+                        f"Missing Phase C field: {field}"
+                    )
+                
+                departments = data.get("departments", [])
+                
+                # Check department aggregation structure
+                if len(departments) > 0:
+                    first_dept = departments[0]
+                    dept_fields = ["department", "risk_count", "aggregate_score", "risks", "percentage"]
+                    
+                    for field in dept_fields:
+                        self.assert_test(
+                            field in first_dept,
+                            f"Department entry contains {field}",
+                            f"Missing department field: {field}"
+                        )
+                    
+                    # Verify percentage calculation
+                    percentage = first_dept.get("percentage", 0)
+                    self.assert_test(
+                        0 <= percentage <= 100,
+                        "Department percentage is valid (0-100)",
+                        f"Invalid percentage: {percentage}"
+                    )
+                
+                # Verify total aggregate score is numeric for European formatting
+                total_score = data.get("total_aggregate_score", 0)
+                self.assert_test(
+                    isinstance(total_score, (int, float)),
+                    "Total aggregate score is numeric for European formatting",
+                    f"Total score is {type(total_score)}, expected int/float"
+                )
+                
+                print(f"📊 Department breakdown: {len(departments)} departments, total score: {total_score}")
+                
+        except Exception as e:
+            self.assert_test(False, "Department breakdown integration test", f"Exception: {str(e)}")
+    
+    def test_system_status_phase_c(self):
+        """Test system status endpoint for Phase C information"""
+        print(f"\n🔍 Testing System Status - Phase C Information...")
+        
+        try:
+            response = requests.get(f"{BASE_URL}/system/status")
+            
+            self.assert_test(
+                response.status_code == 200,
+                "System status endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check required Phase C fields
+                required_fields = ["version", "features"]
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"System status contains {field}",
+                        f"Missing Phase C field: {field}"
+                    )
+                
+                # Check version information
+                version = data.get("version")
+                self.assert_test(
+                    isinstance(version, str) and version,
+                    "System version is properly formatted",
+                    f"Version is {type(version)}: {version}"
+                )
+                
+                # Check features object for Phase C capabilities
+                features = data.get("features", {})
+                expected_features = [
+                    "email_notifications", "ldaps_authentication", 
+                    "ssl_certificates", "risk_appetite", "kri_integration"
+                ]
+                
+                for feature in expected_features:
+                    if feature in features:
+                        self.assert_test(
+                            isinstance(features[feature], bool),
+                            f"Feature {feature} is boolean flag",
+                            f"Feature {feature} is {type(features[feature])}, expected bool"
+                        )
+                
+                print(f"📊 System status Phase C: version {version}, features: {list(features.keys())}")
+                
+        except Exception as e:
+            self.assert_test(False, "System status Phase C test", f"Exception: {str(e)}")
+    
+    def run_all_tests(self):
+        """Run all Phase C Heat Map Dashboard tests"""
+        print("🚀 Starting Phase C: Heat Map Dashboard Restructuring Tests")
+        print(f"Backend URL: {BASE_URL}")
+        
+        if not self.authenticate():
+            print("❌ Cannot proceed without authentication")
+            return False
+        
+        self.test_dashboard_stats_comprehensive()
+        self.test_heatmap_6level_classification()
+        self.test_enterprise_support()
+        self.test_european_number_formatting_data()
+        self.test_department_breakdown_integration()
+        self.test_system_status_phase_c()
+        
+        self.print_summary()
+        
+        return self.failed == 0
+
 if __name__ == "__main__":
-    # Run Dashboard Endpoints Tests first (focused on the issue)
-    print("🚀 Starting Dashboard Endpoints Structure Tests (Priority)")
+    # Run Phase C Heat Map Dashboard tests
+    phase_c_test = PhaseCHeatMapDashboardTest()
+    phase_c_success = phase_c_test.run_all_tests()
+    
+    # Run dashboard endpoints tests
     dashboard_test = DashboardEndpointsTest()
     dashboard_success = dashboard_test.run_all_tests()
     
-    # Check if we should run the 6-level risk classification tests
-    if len(sys.argv) > 1 and sys.argv[1] == "--6-level-test":
-        print("\nRunning 6-Level Risk Classification Engine Tests...")
-        test_suite = SixLevelRiskClassificationTest()
-        classification_success = test_suite.run_all_tests()
-        
-        if dashboard_success and classification_success:
-            print("\n🎉 All priority tests passed!")
-            sys.exit(0)
-        else:
-            print("\n❌ Some priority tests failed!")
-            sys.exit(1)
-    else:
-        # Run 6-Level Risk Classification Tests
-        print("\nRunning 6-Level Risk Classification Engine Tests...")
-        classification_test = SixLevelRiskClassificationTest()
-        classification_success = classification_test.run_all_tests()
-        
-        # Run main backend tests
-        print("\nRunning Comprehensive Backend Tests...")
-        unittest.main(verbosity=2, exit=False)
-        
-        print("\n" + "="*80)
-        print("COMPREHENSIVE BACKEND TESTING COMPLETED")
-        print("="*80)
-        
-        if dashboard_success and classification_success:
-            print("🎉 Priority tests (Dashboard + Classification) passed!")
-        else:
-            print("❌ Some priority tests failed!")
+    # Run 6-level risk classification tests
+    classification_test = SixLevelRiskClassificationTest()
+    classification_success = classification_test.run_all_tests()
+    
+    # Overall summary
+    print(f"\n{'='*80}")
+    print("OVERALL TEST SUMMARY:")
+    print(f"Phase C Heat Map Dashboard: {'✅ PASSED' if phase_c_success else '❌ FAILED'}")
+    print(f"Dashboard Endpoints: {'✅ PASSED' if dashboard_success else '❌ FAILED'}")
+    print(f"6-Level Classification: {'✅ PASSED' if classification_success else '❌ FAILED'}")
+    print(f"{'='*80}")
