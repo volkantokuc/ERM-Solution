@@ -2618,7 +2618,7 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
         risks = []
         
         async for risk_doc in risks_cursor:
-            risk_doc["id"] = str(risk_doc["_id"])
+            # Remove MongoDB _id but keep the document's own id field
             risk_doc.pop("_id", None)
             
             # Calculate 6-level appetite status for inherent score
