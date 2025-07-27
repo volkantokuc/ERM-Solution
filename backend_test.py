@@ -4322,7 +4322,460 @@ class PhaseCHeatMapDashboardTest:
         
         return self.failed == 0
 
+class KRIBasedRiskStatusTest:
+    """Test suite for KRI-Based Risk Status and Heat Map Critical Calculation Fix"""
+    
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+        self.errors = []
+        self.token = None
+        self.test_risk_id = None
+        
+    def assert_test(self, condition, test_name, error_msg=""):
+        if condition:
+            print(f"✅ {test_name}")
+            self.passed += 1
+        else:
+            print(f"❌ {test_name}: {error_msg}")
+            self.failed += 1
+            self.errors.append(f"{test_name}: {error_msg}")
+            
+    def print_summary(self):
+        total = self.passed + self.failed
+        print(f"\n{'='*60}")
+        print(f"KRI-BASED RISK STATUS TEST SUMMARY: {self.passed}/{total} tests passed")
+        if self.failed > 0:
+            print(f"FAILED TESTS:")
+            for error in self.errors:
+                print(f"  - {error}")
+        print(f"{'='*60}")
+        
+    def authenticate(self):
+        """Get authentication token"""
+        try:
+            response = requests.post(f"{BASE_URL}/auth/login", json={
+                "email": "test@company.com",
+                "password": "password123"
+            })
+            
+            if response.status_code == 200:
+                self.token = response.json().get("access_token")
+                print(f"✅ Authentication successful")
+                return True
+            else:
+                print(f"❌ Authentication failed: {response.status_code}")
+                return False
+        except Exception as e:
+            print(f"❌ Authentication error: {str(e)}")
+            return False
+    
+    def test_market_share_kri_descending_logic(self):
+        """Test Market Share KRI with descending logic classification"""
+        print(f"\n🔍 Testing Market Share KRI Descending Logic...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        # Test the specific case: 8.8% residual score should show "Critical" status
+        market_share_config = {
+            "id": "mkt_001",
+            "name": "Market Share",
+            "unit": "%",
+            "logic": "descending",
+            "reference": 15,
+            "in_tolerance": 13,
+            "out_of_tolerance": 11
+        }
+        
+        # Test case: 8.8% should be "Critical" (below 11% out-of-tolerance threshold)
+        test_data = {
+            "risk_value": 8.8,
+            "kri_config": market_share_config
+        }
+        
+        try:
+            response = requests.post(f"{BASE_URL}/risk-appetite/test-classification", 
+                                   headers=headers, json=test_data)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Market Share KRI classification endpoint accessible",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                classification = data.get("classification", {})
+                
+                self.assert_test(
+                    classification.get("level") == "critical",
+                    "8.8% Market Share correctly classified as 'Critical'",
+                    f"Expected: critical, Got: {classification.get('level')}"
+                )
+                
+                # Verify 6-level system is working
+                valid_levels = ["very_low", "low", "medium", "high", "very_high", "critical"]
+                self.assert_test(
+                    classification.get("level") in valid_levels,
+                    "Classification uses 6-level system",
+                    f"Got level: {classification.get('level')}"
+                )
+                
+                print(f"📊 Market Share 8.8% → {classification.get('level')} (Expected: critical)")
+                
+        except Exception as e:
+            self.assert_test(False, "Market Share KRI descending logic test", f"Exception: {str(e)}")
+    
+    def test_create_kri_test_risk(self):
+        """Create the specific test risk mentioned in the review request"""
+        print(f"\n🔍 Creating KRI Test Risk - Data Breach Impact...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        # Create the specific test risk with Market Share KRI
+        risk_data = {
+            "title": "KRI Test Risk - Data Breach Impact",
+            "description": "Test risk for KRI-based status calculation with Market Share KRI",
+            "category": "market",
+            "owner_id": "test-user-id",
+            "owner_name": "Test User",
+            "owner_email": "test@company.com",
+            "likelihood": 80.0,  # 80% likelihood (4th column in heat map)
+            "impact": 11,  # Raw impact value 11
+            "impact_unit": "score",
+            "residual_likelihood": 80.0,  # Same likelihood
+            "residual_impact": 8.8,  # 8.8% residual score
+            "kri_id": "mkt_001",  # Market Share KRI
+            "kri_current_value": 8.8,  # Current value for KRI calculation
+            "tags": ["kri-test", "data-breach"]
+        }
+        
+        try:
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "KRI Test Risk created successfully",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                risk = response.json()
+                self.test_risk_id = risk["id"]
+                
+                # Verify risk data
+                self.assert_test(
+                    risk["title"] == risk_data["title"],
+                    "Risk title matches expected value"
+                )
+                
+                self.assert_test(
+                    risk["likelihood"] == 80.0,
+                    "Risk likelihood is 80% (4th column)",
+                    f"Expected: 80.0, Got: {risk.get('likelihood')}"
+                )
+                
+                self.assert_test(
+                    risk["impact"] == 11,
+                    "Risk impact is 11 (raw value)",
+                    f"Expected: 11, Got: {risk.get('impact')}"
+                )
+                
+                self.assert_test(
+                    risk.get("kri_id") == "mkt_001",
+                    "Risk has Market Share KRI ID",
+                    f"Expected: mkt_001, Got: {risk.get('kri_id')}"
+                )
+                
+                self.assert_test(
+                    risk.get("kri_current_value") == 8.8,
+                    "Risk has correct KRI current value",
+                    f"Expected: 8.8, Got: {risk.get('kri_current_value')}"
+                )
+                
+                print(f"📊 Test risk created with ID: {self.test_risk_id}")
+                
+        except Exception as e:
+            self.assert_test(False, "Create KRI test risk", f"Exception: {str(e)}")
+    
+    def test_kri_based_status_integration(self):
+        """Test that risks with KRI IDs show kri_based=true in appetite status"""
+        print(f"\n🔍 Testing KRI-Based Status Integration...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Risks with appetite status endpoint accessible",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Find risks with KRI IDs
+                kri_based_risks = [r for r in risks if r.get("kri_id")]
+                
+                self.assert_test(
+                    len(kri_based_risks) > 0,
+                    "Found risks with KRI IDs in the system",
+                    f"No KRI-based risks found in {len(risks)} total risks"
+                )
+                
+                if len(kri_based_risks) > 0:
+                    kri_risk = kri_based_risks[0]
+                    
+                    # Check if risk has priority_appetite_status
+                    self.assert_test(
+                        "priority_appetite_status" in kri_risk,
+                        "KRI-based risk has priority_appetite_status"
+                    )
+                    
+                    if "priority_appetite_status" in kri_risk:
+                        priority_status = kri_risk["priority_appetite_status"]
+                        
+                        self.assert_test(
+                            priority_status.get("kri_based") == True,
+                            "KRI-based risk shows kri_based=true",
+                            f"Expected: True, Got: {priority_status.get('kri_based')}"
+                        )
+                        
+                        # Check for required KRI status fields
+                        required_fields = ["level", "label", "color_rgb"]
+                        for field in required_fields:
+                            self.assert_test(
+                                field in priority_status,
+                                f"Priority appetite status contains {field}"
+                            )
+                        
+                        print(f"📊 KRI-based risk status: {priority_status.get('level')} (kri_based: {priority_status.get('kri_based')})")
+                
+        except Exception as e:
+            self.assert_test(False, "KRI-based status integration test", f"Exception: {str(e)}")
+    
+    def test_heat_map_impact_normalization(self):
+        """Test heat map impact value normalization (raw values to 1-5 scale)"""
+        print(f"\n🔍 Testing Heat Map Impact Normalization...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Heat map endpoint accessible",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                self.assert_test(
+                    len(risks) > 0,
+                    "Heat map contains risk data",
+                    f"No risks found in heat map"
+                )
+                
+                if len(risks) > 0:
+                    # Check for impact normalization
+                    normalized_risks = []
+                    raw_impact_preserved = []
+                    
+                    for risk in risks:
+                        impact = risk.get("impact")
+                        raw_impact = risk.get("raw_impact")
+                        
+                        # Check if impact is normalized to 1-5 scale
+                        if impact is not None and 1 <= impact <= 5:
+                            normalized_risks.append(risk)
+                        
+                        # Check if raw_impact field is preserved
+                        if raw_impact is not None:
+                            raw_impact_preserved.append(risk)
+                    
+                    self.assert_test(
+                        len(normalized_risks) > 0,
+                        "Heat map contains risks with normalized impact values (1-5 scale)",
+                        f"Found {len(normalized_risks)} normalized risks out of {len(risks)} total"
+                    )
+                    
+                    self.assert_test(
+                        len(raw_impact_preserved) > 0,
+                        "Heat map preserves original impact values in raw_impact field",
+                        f"Found {len(raw_impact_preserved)} risks with raw_impact preserved"
+                    )
+                    
+                    # Look for our specific test case: likelihood=80% (4th column), normalized impact=1 (1st row)
+                    test_case_risks = [r for r in risks if r.get("likelihood") == 80 and r.get("impact") == 1]
+                    
+                    if len(test_case_risks) > 0:
+                        test_risk = test_case_risks[0]
+                        self.assert_test(
+                            True,
+                            "Found test case risk: likelihood=80% (4th column), normalized impact=1 (1st row)"
+                        )
+                        
+                        # Check if it has raw_impact preserved
+                        if test_risk.get("raw_impact"):
+                            self.assert_test(
+                                test_risk.get("raw_impact") > 1,
+                                "Test risk has raw_impact value preserved",
+                                f"Raw impact: {test_risk.get('raw_impact')}"
+                            )
+                        
+                        print(f"📊 Test case risk found: likelihood={test_risk.get('likelihood')}%, impact={test_risk.get('impact')} (normalized), raw_impact={test_risk.get('raw_impact')}")
+                    
+                    # Sample a few risks to show normalization
+                    sample_risks = risks[:3]
+                    for i, risk in enumerate(sample_risks):
+                        print(f"📊 Sample risk {i+1}: likelihood={risk.get('likelihood')}%, impact={risk.get('impact')} (normalized), raw_impact={risk.get('raw_impact')}")
+                
+        except Exception as e:
+            self.assert_test(False, "Heat map impact normalization test", f"Exception: {str(e)}")
+    
+    def test_heat_map_kri_status_display(self):
+        """Test that heat map data includes proper KRI status for display"""
+        print(f"\n🔍 Testing Heat Map KRI Status Display...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Find risks with KRI-based status
+                kri_risks = []
+                for risk in risks:
+                    priority_status = risk.get("priority_appetite_status", {})
+                    if priority_status.get("kri_based") == True:
+                        kri_risks.append(risk)
+                
+                self.assert_test(
+                    len(kri_risks) > 0,
+                    "Heat map contains risks with KRI-based status",
+                    f"Found {len(kri_risks)} KRI-based risks out of {len(risks)} total"
+                )
+                
+                if len(kri_risks) > 0:
+                    kri_risk = kri_risks[0]
+                    priority_status = kri_risk.get("priority_appetite_status", {})
+                    
+                    # Check required fields for frontend display
+                    required_fields = ["level", "label", "color_rgb", "kri_based"]
+                    for field in required_fields:
+                        self.assert_test(
+                            field in priority_status,
+                            f"KRI-based risk has {field} in priority_appetite_status"
+                        )
+                    
+                    # Verify color_rgb format
+                    color_rgb = priority_status.get("color_rgb", "")
+                    self.assert_test(
+                        color_rgb.startswith("rgb(") and color_rgb.endswith(")"),
+                        "KRI-based risk has proper RGB color format",
+                        f"Got color: {color_rgb}"
+                    )
+                    
+                    print(f"📊 KRI-based risk in heat map: level={priority_status.get('level')}, color={color_rgb}, kri_based={priority_status.get('kri_based')}")
+                
+        except Exception as e:
+            self.assert_test(False, "Heat map KRI status display test", f"Exception: {str(e)}")
+    
+    def test_specific_critical_status_case(self):
+        """Test the specific case: 8.8% residual score should show 'Critical' status"""
+        print(f"\n🔍 Testing Specific Critical Status Case (8.8% → Critical)...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        # If we created the test risk, check its status
+        if self.test_risk_id:
+            try:
+                response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    risks = data.get("risks", [])
+                    
+                    # Find our test risk
+                    test_risk = None
+                    for risk in risks:
+                        if risk.get("id") == self.test_risk_id:
+                            test_risk = risk
+                            break
+                    
+                    if test_risk:
+                        priority_status = test_risk.get("priority_appetite_status", {})
+                        
+                        self.assert_test(
+                            priority_status.get("level") == "critical",
+                            "Test risk with 8.8% KRI value shows 'Critical' status",
+                            f"Expected: critical, Got: {priority_status.get('level')}"
+                        )
+                        
+                        self.assert_test(
+                            priority_status.get("kri_based") == True,
+                            "Test risk shows kri_based=true",
+                            f"Expected: True, Got: {priority_status.get('kri_based')}"
+                        )
+                        
+                        print(f"📊 Test risk status: {priority_status.get('level')} (kri_based: {priority_status.get('kri_based')})")
+                    else:
+                        self.assert_test(False, "Find test risk in appetite status", "Test risk not found")
+                        
+            except Exception as e:
+                self.assert_test(False, "Specific critical status case test", f"Exception: {str(e)}")
+        else:
+            print("⚠️ Test risk not created, skipping specific case test")
+    
+    def run_all_tests(self):
+        """Run all KRI-based risk status and heat map tests"""
+        print("🚀 Starting KRI-Based Risk Status and Heat Map Critical Calculation Tests")
+        print(f"Backend URL: {BASE_URL}")
+        
+        if not self.authenticate():
+            print("❌ Cannot proceed without authentication")
+            return False
+        
+        # Test the 6-level KRI classification with descending logic
+        self.test_market_share_kri_descending_logic()
+        
+        # Create the specific test risk mentioned in the review request
+        self.test_create_kri_test_risk()
+        
+        # Test KRI-based status integration
+        self.test_kri_based_status_integration()
+        
+        # Test heat map impact normalization
+        self.test_heat_map_impact_normalization()
+        
+        # Test heat map KRI status display
+        self.test_heat_map_kri_status_display()
+        
+        # Test the specific critical status case
+        self.test_specific_critical_status_case()
+        
+        self.print_summary()
+        
+        return self.failed == 0
+
 if __name__ == "__main__":
+    # Run KRI-Based Risk Status Test (Priority test based on review request)
+    print("🚀 Starting KRI-Based Risk Status and Heat Map Critical Calculation Tests")
+    print("=" * 80)
+    kri_test = KRIBasedRiskStatusTest()
+    kri_success = kri_test.run_all_tests()
+    
+    print("\n" + "=" * 80)
+    
     # Run Phase C Heat Map Dashboard tests
     phase_c_test = PhaseCHeatMapDashboardTest()
     phase_c_success = phase_c_test.run_all_tests()
@@ -4338,7 +4791,11 @@ if __name__ == "__main__":
     # Overall summary
     print(f"\n{'='*80}")
     print("OVERALL TEST SUMMARY:")
+    print(f"KRI-Based Risk Status: {'✅ PASSED' if kri_success else '❌ FAILED'}")
     print(f"Phase C Heat Map Dashboard: {'✅ PASSED' if phase_c_success else '❌ FAILED'}")
     print(f"Dashboard Endpoints: {'✅ PASSED' if dashboard_success else '❌ FAILED'}")
     print(f"6-Level Classification: {'✅ PASSED' if classification_success else '❌ FAILED'}")
     print(f"{'='*80}")
+    
+    if not (kri_success and phase_c_success and dashboard_success and classification_success):
+        sys.exit(1)
