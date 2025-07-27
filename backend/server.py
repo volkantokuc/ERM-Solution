@@ -2890,10 +2890,12 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
                     "likelihood": risk["residual_likelihood"],
                     "impact": risk["residual_impact"],
                     "impact_unit": risk.get("impact_unit", ""),
+                    "score": risk.get("residual_score", 0),  # Added score field
                     "residual_score": risk.get("residual_score", 0),
                     "inherent_score": risk.get("inherent_score", 0),
                     "status": risk.get("status", "active"),
                     "type": "residual",
+                    "original_id": risk["id"],  # Added original_id field
                     "description": risk.get("description", ""),
                     "strategic_goals": risk.get("strategic_goals"),
                     "control_description": risk.get("control_description"),
