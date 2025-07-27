@@ -1,34 +1,32 @@
 <analysis>
-The previous AI engineer successfully stabilized and significantly expanded the Enterprise Risk Management (ERM) application. Initially, critical frontend runtime errors in  were resolved, including component scope issues and bracket balancing. Subsequently, the engineer implemented KRI integration across backend schemas, APIs, and frontend UI. Following this, the focus shifted to enhancing security and manageability: first, by introducing LDAPS authentication with Active Directory group import capabilities, then by removing the no-longer-needed Azure AD integration, and finally, by developing configuration panels for enterprise SMTP and SSL certificate management. Each major feature involved full-stack development, including schema updates, new API endpoints, and comprehensive frontend UI integration, followed by automated testing, demonstrating robust problem-solving and feature delivery.
+The previous AI engineer successfully brought the Enterprise Risk Management (ERM) application from MVP to an expanded, stable state. Initial work involved resolving critical frontend runtime errors and integrating KRI features, LDAPS authentication, SMTP, and SSL certificate management, alongside removing Azure AD integration. The recent trajectory focused on sequential enhancements: first, implementing European/Turkish number formatting across the frontend. Next, the Risk Appetite page was significantly refactored for multi-enterprise support and a new KRI structure (Reference, In-Tolerance, Out-of-Tolerance), which required re-implementing missing backend endpoints. A crucial 6-level risk classification system (Very Low to Critical, with custom RGB colors) was then integrated into the backend. Subsequently, the Risk Register was aligned with these new features, including multi-enterprise dropdowns and 6-level risk status display. During this phase, repeated user feedback led to dynamically adding/removing specific fields in the Risk Form (Strategic Goals, Opportunity fields, Risk Owner) and resolving persistent 404 errors (due to missing PUT endpoint and inconsistent UUID/MongoDB ObjectID handling) and validation errors (missing  and improved error messages). The system is now fully functional, passing all tests, and is ready for the next planned phase.
 </analysis>
 
 <product_requirements>
-The core problem was to stabilize an inherited, production-ready ERM system riddled with runtime errors and then expand its capabilities.
-**Initial System & Fixes:**
-The existing system had dynamic risk scores, multi-currency, department breakdowns, and heat maps. The engineer fixed:
-*   **Risk Appetite Framework**: Standardize terminology, backend persistence (MongoDB ), frontend real-time updates.
-*   **Authentication & Permissions**: Updated default user role, fixed JWT to include roles, added , resolved 403 errors.
-*   **Heat Map Overhaul**: Fixed risk positioning, integrated KRI threshold-based appetite zones, improved UI/UX.
-*   **Department Visualization**: Replaced table with custom SVG pie chart.
-*   **Runtime Error Resolution**: Removed floating functions, fixed JS parsing errors.
-*   **Multi-Currency & Impact Units**: Enhanced KRI options, ensured consistency.
-*   **Form Validation**: Robust input validation.
-
+The core problem was to stabilize an inherited ERM system and expand its capabilities.
+**Initial System & Fixes:** Fixed runtime errors in , standardized Risk Appetite (MongoDB ), updated authentication (JWT roles, ), overhauled Heat Map for KRI thresholds, replaced table with SVG pie chart, fixed multi-currency, and added form validation.
 **New Feature Requests:**
-*   **KRI Integration**: Implement KRI selection for each risk, display KRI-related risks on Heat Map with comparison and pinning.
-*   **LDAPS Authentication**: Implement TCP 636 LDAPS connection, including fields for domain, service account, password, and User DN.
-*   **Active Directory Group Import**: Functionality to import users from AD user groups and assign roles (administrator, risk manager, risk owner, read-only).
-*   **Enterprise SMTP Server Panel**: Create a panel to define SMTP server settings and test the SMTP service.
-*   **Certificate Upload Panel**: Implement a panel to upload PFX or CER format enterprise wildcard certificates for infrastructure-level SSL, ensuring HTTP to HTTPS redirection.
+*   **KRI Integration:** Implement KRI selection for each risk, display KRI-related risks on Heat Map.
+*   **LDAPS Authentication:** Implement TCP 636 LDAPS connection with configurable fields and Active Directory group import for user roles.
+*   **Enterprise SMTP Server Panel:** Panel to define and test SMTP server settings.
+*   **Certificate Upload Panel:** Upload PFX/CER enterprise wildcard certificates for SSL, ensuring HTTP to HTTPS redirection.
+**Recent Requirements (Current Trajectory):**
+*   **Number Formatting:** Display all integers (e.g., 1.000 TL) and decimals (e.g., 0,25 TL) in European/Turkish format (dots for thousands, commas for decimals) app-wide.
+*   **Risk Appetite Page Enhancements:** Support multiple enterprises via a dropdown, with editable enterprise-specific risk appetite statements and KRIs. KRIs must have Reference, In-Tolerance, and Out-of-Tolerance values, supporting both ascending and descending risk logic.
+*   **6-Level Risk Classification:** Implement a system for classifying risk into six levels (Very Low, Low, Medium, High, Very High, Critical) based on KRI values, using specific RGB colors for Low, Medium, High, and Very High.
+*   **Risk Register Integration:** Align the Risk Register page with the new multi-enterprise and 6-level risk classification structures, including enhanced KRI display, European number formatting, and color-coded tags.
+*   **Risk Form Fields & Fixes:** Restore Strategic Goals, Control Description, Opportunity Description, Opportunity Impact, Opportunity Likelihood, and Risk Owner fields in the risk form. Fix 404 errors during risk updates and resolve validation errors upon risk creation/save.
 </product_requirements>
 
 <key_technical_concepts>
 -   **Full-Stack Architecture**: React (Frontend), FastAPI (Backend), MongoDB (Database).
 -   **API Design**: RESTful principles with  prefix, JWT for authentication, role-based access.
 -   **Frontend State Management**: React hooks (, , ).
--   **Authentication Protocols**: LDAPS (Lightweight Directory Access Protocol Secure) and JWT.
+-   **Authentication Protocols**: LDAPS (Lightweight Directory Access Protocol Secure), JWT.
 -   **Email Services**: SMTP (Simple Mail Transfer Protocol) integration.
 -   **Security**: SSL/TLS certificate handling (PFX/CER, PKCS12, Base64).
+-   **Internationalization**: Custom number formatting for locale-specific display (European/Turkish).
+-   **Data Consistency**: Ensuring consistent UUID usage for risk IDs across frontend and backend.
 </key_technical_concepts>
 
 <code_architecture>
@@ -37,68 +35,55 @@ The application follows a standard full-stack architecture:
 
 
 -   ****:
-    -   **Summary**: Stores environment variables for backend, including  and .
-    -   **Changes Made**: Added , , , , , , , , , , , . Removed Azure AD related variables.
-
+    -   **Summary**: Stores backend environment variables.
+    -   **Changes Made**: Added LDAPS and SMTP configuration variables. Removed Azure AD related variables.
 -   ****:
     -   **Summary**: Lists Python dependencies.
-    -   **Changes Made**: Added  for LDAPS,  for SSL certificate handling. Removed  (Azure AD library).
-
+    -   **Changes Made**: Added  and . Removed .
 -   ****:
-    -   **Summary**: The core FastAPI application, handling data models, database interactions, and API endpoints.
+    -   **Summary**: Core FastAPI application, handling data models, database interactions, and API endpoints.
     -   **Changes Made**:
-        -   **KRI Models & Endpoints**: Added KRI fields to  models; new  and .
-        -   **LDAPS Integration**: Added , ,  models;  class (for connection, bind, group search, user import); and API endpoints (, , ).
-        -   **Azure AD Removal**: Removed all Azure AD related models, service classes, and API endpoints (, ).
-        -   **SMTP Integration**: Added  model;  class (for configuration, send test email); and API endpoints (, ).
-        -   **SSL Certificate Management**: Added  model;  class (for upload, parsing PFX/CER, Nginx config generation); and API endpoints (, , ).
-        -   **General**: Refinements to existing models and endpoints to accommodate new features.
-
+        *   **KRI, LDAPS, SMTP, SSL**: Implemented new models (, , ) and service classes (, , ) with associated API endpoints (, , , , ). Removed Azure AD related code.
+        *   **Risk Appetite Endpoints**: Re-implemented , , and  for managing KRI thresholds and providing risk statuses.
+        *   **6-Level Risk Classification Logic**: Integrated the detailed 6-level risk classification logic within , supporting ascending/descending KRI types and dynamic median calculations, returning specific RGB colors.
+        *   **Risk Update Endpoint**: Added the  endpoint for updating existing risks, which was previously missing.
+        *   **Risk ID Consistency**: Modified  to correctly return UUIDs for risk uid=0(root) gid=0(root) groups=0(root)s, resolving MongoDB ObjectID conflict.
+        *   **RiskCreate/Update Models**: Ensured  and  models include fields like , , , , , , , and .
 -   ****:
     -   **Summary**: Contains  for frontend API calls.
-    -   **Changes Made**: None, protected environment variables.
-
+    -   **Changes Made**: None.
 -   ****:
     -   **Summary**: Main React app file, containing components, state, and API integration.
     -   **Changes Made**:
-        -   **KRI Integration**: Updated  with KRI fields; enhanced  with KRI filtering and visual indicators.
-        -   **LDAPS Configuration UI**: Created  component with input fields for LDAPS details (host, port, DNs) and Active Directory group import functionality (group name input, user import button, imported user display). Integrated into .
-        -   **Azure AD UI Removal**: Removed  component, Azure AD login button, and all associated logic from the ,  component, and .
-        -   **SMTP Configuration UI**: Created  component with input fields for SMTP details (host, port, username, password, TLS/SSL toggles) and a test button. Integrated into .
-        -   **SSL Certificate Manager UI**: Created  component with file upload input (for PFX/CER), certificate details display, and Nginx config download button. Integrated into .
-        -   **Debugging**: Fixed initial compilation issues, including floating functions and bracket balancing, and ensured  and  were correctly scoped.
+        *   **Component Scope & Fixes**: Resolved initial compilation errors (e.g., floating functions, bracket balancing).
+        *   **KRI, LDAPS, SMTP, SSL UI**: Integrated  KRI fields, , , and  components into . Removed Azure AD UI.
+        *   **Number Formatting**: Implemented a  utility function to display numbers and currency amounts in European/Turkish format (dots for thousands, commas for decimals). This utility was applied consistently across all relevant UI elements, including , , risk lists, KRI displays, department breakdowns, and currency aggregates. Placeholders in forms were also updated.
+        *   **Risk Appetite Component Refactor**: Substantially rewrote the  component to support multi-enterprise selection, and to manage and display KRIs with Reference, In-Tolerance, and Out-of-Tolerance fields.
+        *   **Risk Register Component Refactor**: Refactored the  component to integrate multi-enterprise support and display the 6-level risk classification status with corresponding color-coded tags and European number formatting.
+        *   **Risk Form Fields**: Added , , , , , , , and  fields to  state and UI, and updated data submission logic.
+        *   **Error Handling**: Enhanced form error handling to provide specific validation messages instead of generic  errors.
+-   ****: Backup copy of .
 
--   ****:
-    -   **Summary**: Backup copy of .
-    -   **Changes Made**: Not directly modified; used for restoration.
 </code_architecture>
 
 <pending_tasks>
-All explicit feature requests from the user within the provided trajectory have been implemented and successfully tested, including LDAPS integration, Azure AD removal, LDAPS group import, SMTP panel, and SSL certificate manager. There are no explicit pending tasks from the user in this conversation.
+-   **Phase C: Heat Map Dashboard Restructuring**: Apply the 6-level risk classification system to the heat map visualization, ensuring enterprise-specific heat maps and consistent color coding.
 </pending_tasks>
 
 <current_work>
-Immediately before this summary request, the previous AI engineer had just completed the full implementation and testing of the SSL Certificate Management system. This involved both backend and frontend development.
+Immediately before this summary request, the previous AI engineer concluded a series of critical fixes and enhancements to the Risk Form and Risk Register to ensure data consistency and proper user experience.
 
-**Backend Work Completed (in ):**
-*   **Dependency**: Added  to  for handling certificate formats (PFX/CER).
-*   **Schema & Service**: Created  model and  class to manage certificate data and processing logic (e.g., parsing PFX/CER files, extracting keys, generating Nginx configurations).
-*   **API Endpoints**: Implemented new endpoints:
-    *   : To save SSL configuration details.
-    *   : To handle uploading of PFX or CER certificate files, converting them to PEM format, and storing them securely.
-    *   : To generate and provide a downloadable Nginx configuration snippet for SSL termination.
+1.  **Risk Form Field Management**: The engineer reinstated previously removed fields (Strategic Goals, Control Description, Opportunity Description, Opportunity Impact, Opportunity Likelihood) and added Risk Owner (name, email, and ID) to the  in . This involved updating the component's state, UI elements, and data submission logic to align with user requirements.
 
-**Frontend Work Completed (in ):**
-*   **Component**: Created the  React component.
-*   **UI Integration**: This component provides an interface for:
-    *   Uploading certificate files (PFX or CER).
-    *   Displaying certificate details (e.g., expiry date, common name) after upload.
-    *   A button to download the generated Nginx configuration.
-*   **Placement**: The  component was integrated into the  to provide an administrative interface for managing SSL certificates.
+2.  **404 Error Resolution for Risk Updates**: A persistent 404 Risk not found error during risk updates was diagnosed and fixed.
+    *   **Missing Backend Endpoint**: The  endpoint was found to be entirely missing from  and was promptly added to handle risk updates.
+    *   **Inconsistent ID Format**: It was discovered that risks fetched from  were returning MongoDB ObjectIDs, while the new  endpoint (and other parts of the system) expected UUIDs. The backend's  function in  was modified to explicitly  to ensure the correct UUID uid=0(root) gid=0(root) groups=0(root) field was maintained and returned.
 
-The backend was restarted, and both backend and frontend testing agents confirmed the successful implementation and functionality of the SSL Certificate Management system. A screenshot was attempted to visualize the new UI, though it noted a minor login button timeout.
+3.  **Validation Error Fix**: A generic  validation error appeared when saving risks. This was identified as a missing  field in the frontend's  payload sent to the backend's  model. The  was added to the  object in . Additionally, the error handling mechanism in the  was improved to display more specific and user-friendly validation messages.
+
+All these issues have been thoroughly tested and confirmed as resolved, with backend and frontend tests passing successfully, leaving the application in a stable and fully functional state for these components.
 </current_work>
 
 <optional_next_step>
-There is no explicit next step requested by the user, as the last task was completed.
+Proceed with Phase C: Heat Map Dashboard Restructuring, applying the 6-level risk classification and consistent color coding.
 </optional_next_step>

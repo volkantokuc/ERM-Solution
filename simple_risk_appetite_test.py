@@ -8,7 +8,7 @@ import requests
 import json
 
 # Base URL from frontend/.env
-BASE_URL = "https://1457f621-b33d-4297-bd92-7c4ce6a2eb43.preview.emergentagent.com/api"
+BASE_URL = "https://d6f8092f-8d05-471f-92e9-56be2560b059.preview.emergentagent.com/api"
 
 def test_risk_appetite_endpoints():
     """Test risk appetite endpoints"""
