@@ -6116,6 +6116,12 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                       <strong>{cell.likelihoodRange} × I{cell.impact}</strong>
                       <br />
                       {formatNumber(cell.count)} risk{cell.count !== 1 ? 's' : ''}
+                      {cell.classification && (
+                        <div className="mt-1 text-blue-300">
+                          <span className="text-xs">🎯 </span>
+                          <span>{cell.classification.label}</span>
+                        </div>
+                      )}
                       {showAppetiteOverlay && cell.appetiteZone && (
                         <div className="mt-1 text-blue-300">
                           <span className="text-xs">🎯 </span>
