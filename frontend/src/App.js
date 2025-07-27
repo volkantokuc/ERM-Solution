@@ -6278,7 +6278,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Total Risks</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.total_risks}</p>
+              <p className="text-2xl font-bold text-gray-900">{stats?.total_risks || 0}</p>
             </div>
           </div>
         </div>
@@ -6292,7 +6292,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">High Risks</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.high_risks}</p>
+              <p className="text-2xl font-bold text-gray-900">{stats?.high_risks || 0}</p>
             </div>
           </div>
         </div>
@@ -6306,7 +6306,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Medium Risks</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.medium_risks}</p>
+              <p className="text-2xl font-bold text-gray-900">{stats?.medium_risks || 0}</p>
             </div>
           </div>
         </div>
@@ -6320,7 +6320,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Overdue Actions</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.overdue_actions}</p>
+              <p className="text-2xl font-bold text-gray-900">{stats?.overdue_actions || 0}</p>
             </div>
           </div>
         </div>
