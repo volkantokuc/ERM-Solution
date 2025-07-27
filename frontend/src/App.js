@@ -738,10 +738,13 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     control_description: risk?.control_description || '',
     opportunity_description: risk?.opportunity_description || '',
     opportunity_impact: risk?.opportunity_impact || '',
-    opportunity_likelihood: risk?.opportunity_likelihood || ''
+    opportunity_likelihood: risk?.opportunity_likelihood || '',
+    // KRI Integration
+    kri_id: risk?.kri_id || ''
   });
 
   const [categoryUnits, setCategoryUnits] = useState({});
+  const [availableKRIs, setAvailableKRIs] = useState([]);
 
   useEffect(() => {
     fetchCategoryUnits();
