@@ -904,7 +904,9 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
         control_description: formData.control_description || null,
         opportunity_description: formData.opportunity_description || null,
         opportunity_impact: formData.opportunity_impact ? parseFloat(formData.opportunity_impact) : null,
-        opportunity_likelihood: formData.opportunity_likelihood ? parseFloat(formData.opportunity_likelihood) : null
+        opportunity_likelihood: formData.opportunity_likelihood ? parseFloat(formData.opportunity_likelihood) : null,
+        // KRI Integration
+        kri_id: formData.kri_id || null
       };
 
       await onSave(riskData);
