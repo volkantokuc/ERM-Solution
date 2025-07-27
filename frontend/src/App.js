@@ -5642,7 +5642,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         case 'inherent': return 'Inherent Risk Heat Map';
         case 'residual': return 'Residual Risk Heat Map';
         case 'both': return 'Combined Risk Heat Map (Inherent + Residual)';
-        case 'residual_priority': return 'Current Risk Exposure Heat Map';
         default: return 'Risk Heat Map';
       }
     };
@@ -5652,7 +5651,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
         case 'inherent': return 'Showing risks before mitigation controls';
         case 'residual': return 'Showing risks after mitigation controls';
         case 'both': return 'Showing both inherent and residual risks';
-        case 'residual_priority': return 'Showing current risk exposure (residual when available, otherwise inherent)';
         default: return '';
       }
     };
