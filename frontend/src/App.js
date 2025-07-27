@@ -750,16 +750,25 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     fetchCategoryUnits();
   }, []);
   
-  // Fetch KRIs when category changes
+  // Fetch KRIs when category changes or on initial load
   useEffect(() => {
     if (formData.category) {
       fetchKRIsByCategory(formData.category);
     }
   }, [formData.category]);
+  
+  // Also fetch KRIs on initial load
+  useEffect(() => {
+    if (formData.category) {
+      fetchKRIsByCategory(formData.category);
+    }
+  }, []);
 
   const fetchKRIsByCategory = async (category) => {
     try {
+      console.log(`Fetching KRIs for category: ${category}`);
       const response = await axios.get(`${API}/kris/by-category/${category}`);
+      console.log(`KRI response:`, response.data);
       setAvailableKRIs(response.data.kris || []);
     } catch (error) {
       console.error('Error fetching KRIs by category:', error);
