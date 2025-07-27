@@ -217,6 +217,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "After fixing the date handling issue, dashboard stats and heatmap endpoints are working correctly. Stats include correct risk counts, category breakdowns, and status information."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE DASHBOARD ENDPOINTS TESTING COMPLETED: Successfully tested all dashboard endpoints causing frontend 'Cannot convert undefined or null to object' errors. ✅ GET /api/dashboard/stats VERIFIED: Returns 200 status with proper data structure containing all required fields (total_risks=61, high_risks=38, medium_risks=3, overdue_actions=0). All values are numeric and not null/undefined. ✅ GET /api/dashboard/heatmap VERIFIED: Returns 200 status with risks array containing 76 entries. Each risk has proper structure with id, title, likelihood, impact, score, type fields. Contains both inherent and residual risk entries with proper type indicators. All required fields present and not null. ✅ GET /api/dashboard/department-breakdown VERIFIED: Returns 200 status with proper structure containing departments array and total_aggregate_score. Each department entry has department, risk_count, aggregate_score, risks, percentage fields. All values are not null/undefined. ✅ GET /api/system/status VERIFIED: Returns 200 status (with authentication) containing version='2.0.0' and features object with email_notifications, ldaps_authentication, ssl_certificates, risk_appetite, kri_integration flags. All backend APIs are working correctly and returning proper data structures. The frontend 'Cannot convert undefined or null to object' error is NOT caused by backend data structure issues - all required fields are present and properly typed. The issue is likely in frontend code handling of data loading states, race conditions, or accessing nested properties before data is available."
 
   - task: "System Status Endpoint"
     implemented: true
