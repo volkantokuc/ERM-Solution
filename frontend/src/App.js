@@ -6081,23 +6081,31 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
               {grid.map((cell, index) => (
                 <div
                   key={index}
-                  className={`${getRiskLevelColor(cell.level)} ${cell.level === 'high' ? 'bg-opacity-80' : cell.level === 'medium' ? 'bg-opacity-60' : 'bg-opacity-40'} 
+                  className={`${getCell6LevelColor(cell.risks)} 
                             ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
-                            flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
-                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
+                            flex items-center justify-center font-bold text-sm relative group cursor-pointer transition-all hover:scale-105`}
+                  style={getCellBackgroundStyle(cell.risks)}
+                  title={`${cell.likelihoodRange} x I${cell.impact} (${formatNumber(cell.count)} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
+                  onClick={() => handleRiskCellClick(cell.risks)}
                 >
                   {cell.count > 0 && (
                     <span className="bg-black bg-opacity-50 rounded-full w-6 h-6 flex items-center justify-center text-xs">
-                      {cell.count}
+                      {formatNumber(cell.count)}
                     </span>
                   )}
                   
-                  {/* Enhanced Tooltip with Risk Type Info */}
+                  {/* Enhanced Tooltip with 6-Level Classification Info */}
                   <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
                     <div className="whitespace-nowrap">
                       <strong>{cell.likelihoodRange} × I{cell.impact}</strong>
                       <br />
-                      {cell.count} risk{cell.count !== 1 ? 's' : ''}
+                      {formatNumber(cell.count)} risk{cell.count !== 1 ? 's' : ''}
+                      {cell.classification && (
+                        <div className="mt-1 text-blue-300">
+                          <span className="text-xs">🎯 </span>
+                          <span>{cell.classification.label}</span>
+                        </div>
+                      )}
                       {showAppetiteOverlay && cell.appetiteZone && (
                         <div className="mt-1 text-blue-300">
                           <span className="text-xs">🎯 </span>
@@ -6110,12 +6118,12 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                       )}
                       {viewMode === 'both' && cell.risks.length > 0 && (
                         <div className="mt-1 text-gray-300">
-                          {cell.risks.filter(r => r.type === 'inherent').length} inherent, {cell.risks.filter(r => r.type === 'residual').length} residual
+                          {formatNumber(cell.risks.filter(r => r.type === 'inherent').length)} inherent, {formatNumber(cell.risks.filter(r => r.type === 'residual').length)} residual
                         </div>
                       )}
                       {viewMode === 'residual_priority' && cell.risks.length > 0 && (
                         <div className="mt-1 text-gray-300">
-                          {cell.risks.filter(r => r.type === 'residual').length} residual, {cell.risks.filter(r => r.type === 'inherent').length} inherent
+                          {formatNumber(cell.risks.filter(r => r.type === 'residual').length)} residual, {formatNumber(cell.risks.filter(r => r.type === 'inherent').length)} inherent
                         </div>
                       )}
                       {cell.risks.length > 0 && (
@@ -6130,6 +6138,10 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                               {viewMode === 'residual_priority' && risk.type === 'residual' && (
                                 <span className="text-green-300 ml-1">(Controlled)</span>
                               )}
+                              {/* Department Info */}
+                              {risk.related_department && (
+                                <span className="text-gray-400 ml-1">({risk.related_department})</span>
+                              )}
                               {/* KRI Indicators */}
                               {risk.has_kri && (
                                 <span className="text-purple-300 ml-1">📊</span>
@@ -6140,8 +6152,11 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
                             </div>
                           ))}
                           {cell.risks.length > 3 && (
-                            <div className="text-gray-400">... and {cell.risks.length - 3} more</div>
+                            <div className="text-gray-400">... and {formatNumber(cell.risks.length - 3)} more</div>
                           )}
+                          <div className="mt-1 text-xs text-gray-400">
+                            Click cell to view risk details
+                          </div>
                         </div>
                       )}
                     </div>
