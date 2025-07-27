@@ -2926,6 +2926,121 @@ async def get_system_status(current_user: dict = Depends(verify_token)):
         }
     }
 
+@api_router.get("/kris/by-category/{category}")
+async def get_kris_by_category(category: str, current_user: dict = Depends(verify_token)):
+    """Get KRIs for a specific risk category"""
+    try:
+        # Get risk appetite thresholds to extract KRIs
+        thresholds_cursor = db.risk_appetite.find()
+        kris = []
+        
+        async for threshold_doc in thresholds_cursor:
+            # Look for enterprise-specific appetites
+            for enterprise_id, enterprise_data in threshold_doc.items():
+                if enterprise_id.startswith('_'):  # Skip MongoDB internal fields
+                    continue
+                    
+                if isinstance(enterprise_data, dict) and category in enterprise_data:
+                    category_data = enterprise_data[category]
+                    if 'kris' in category_data:
+                        for kri in category_data['kris']:
+                            # Ensure each KRI has required fields
+                            kri_item = {
+                                'id': kri.get('id', ''),
+                                'name': kri.get('name', ''),
+                                'description': kri.get('description', ''),
+                                'unit': kri.get('unit', '%'),
+                                'logic': kri.get('logic', 'ascending'),
+                                'reference': kri.get('reference', 0),
+                                'in_tolerance': kri.get('in_tolerance', 0),
+                                'out_of_tolerance': kri.get('out_of_tolerance', 0),
+                                'enterprise_id': enterprise_id,
+                                'category': category
+                            }
+                            kris.append(kri_item)
+        
+        return {"kris": kris}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching KRIs by category: {str(e)}")
+
+def calculate_kri_based_risk_status(risk_score: float, kri_data: dict) -> dict:
+    """Calculate risk status based on KRI thresholds"""
+    if not kri_data:
+        return None
+        
+    try:
+        reference = float(kri_data.get('reference', 0))
+        in_tolerance = float(kri_data.get('in_tolerance', 0))
+        out_of_tolerance = float(kri_data.get('out_of_tolerance', 0))
+        logic = kri_data.get('logic', 'ascending')
+        
+        if logic == 'ascending':
+            # Higher values = more risk
+            if risk_score <= reference:
+                level = 'very_low'
+                label = 'Very Low'
+                description = f'Risk score ({risk_score}) is at or below reference threshold ({reference})'
+            elif risk_score <= in_tolerance:
+                level = 'low'
+                label = 'Low'
+                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
+            elif risk_score <= out_of_tolerance:
+                level = 'medium'
+                label = 'Medium'
+                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
+            else:
+                level = 'high'
+                label = 'High'
+                description = f'Risk score ({risk_score}) exceeds tolerance threshold ({out_of_tolerance})'
+        else:
+            # Descending: Lower values = more risk
+            if risk_score >= reference:
+                level = 'very_low'
+                label = 'Very Low'
+                description = f'Risk score ({risk_score}) is at or above reference threshold ({reference})'
+            elif risk_score >= in_tolerance:
+                level = 'low'
+                label = 'Low'
+                description = f'Risk score ({risk_score}) is within tolerance threshold ({in_tolerance})'
+            elif risk_score >= out_of_tolerance:
+                level = 'medium'
+                label = 'Medium'
+                description = f'Risk score ({risk_score}) is approaching critical threshold ({out_of_tolerance})'
+            else:
+                level = 'high'
+                label = 'High'
+                description = f'Risk score ({risk_score}) is below tolerance threshold ({out_of_tolerance})'
+        
+        # Map to 6-level classification colors
+        color_map = {
+            'very_low': 'rgb(34, 197, 94)',
+            'low': 'rgb(250, 180, 20)',
+            'medium': 'rgb(255, 100, 0)',
+            'high': 'rgb(170, 30, 0)',
+            'very_high': 'rgb(100, 0, 0)',
+            'critical': 'rgb(0, 0, 0)'
+        }
+        
+        return {
+            'level': level,
+            'label': label,
+            'description': description,
+            'color_rgb': color_map.get(level, 'rgb(170, 30, 0)'),
+            'kri_based': True,
+            'kri_name': kri_data.get('name', 'Unknown KRI'),
+            'thresholds': {
+                'reference': reference,
+                'in_tolerance': in_tolerance,
+                'out_of_tolerance': out_of_tolerance,
+                'logic': logic
+            }
+        }
+        
+    except Exception as e:
+        print(f"Error calculating KRI-based status: {str(e)}")
+        return None
+
 # Add the app router
 app.add_middleware(
     CORSMiddleware,
