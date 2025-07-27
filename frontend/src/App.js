@@ -5484,10 +5484,15 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       }
     };
     
-    // Process heat map data based on view mode and KRI filters
+    // Process heat map data based on view mode, enterprise filter, and KRI filters
     const getProcessedHeatmapData = () => {
       // Use KRI-filtered data if KRI filters are active
-      const sourceData = showKriFilters ? kriHeatmapData : heatmapData;
+      let sourceData = showKriFilters ? kriHeatmapData : heatmapData;
+      
+      // Apply enterprise filtering
+      sourceData = sourceData.filter(risk => 
+        risk.enterprise_id === selectedEnterprise || (!risk.enterprise_id && selectedEnterprise === 'default')
+      );
       
       let filteredData;
       if (viewMode === 'inherent') {
