@@ -5396,6 +5396,94 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
       });
     };
     
+    // Helper function to get 6-level risk color styling
+    const getRisk6LevelColor = (risk) => {
+      const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+      
+      if (!appetiteStatus) {
+        // Fallback to gray if no appetite status
+        return { backgroundColor: '#f3f4f6', color: '#6b7280' };
+      }
+      
+      const colorMap = {
+        'very_low': { backgroundColor: 'rgb(34, 197, 94)', color: 'white' },
+        'low': { backgroundColor: 'rgb(250, 180, 20)', color: 'black' },
+        'medium': { backgroundColor: 'rgb(255, 100, 0)', color: 'white' },
+        'high': { backgroundColor: 'rgb(170, 30, 0)', color: 'white' },
+        'very_high': { backgroundColor: 'rgb(100, 0, 0)', color: 'white' },
+        'critical': { backgroundColor: 'rgb(0, 0, 0)', color: 'white' }
+      };
+      
+      return colorMap[appetiteStatus.level] || { backgroundColor: '#f3f4f6', color: '#6b7280' };
+    };
+    
+    // Get 6-level cell color based on most critical risk in cell
+    const getCell6LevelColor = (cellRisks) => {
+      if (!cellRisks || cellRisks.length === 0) {
+        return 'bg-gray-100 text-gray-400';
+      }
+      
+      // Find the most critical risk in the cell
+      const riskLevels = ['very_low', 'low', 'medium', 'high', 'very_high', 'critical'];
+      let highestLevel = 'very_low';
+      
+      cellRisks.forEach(risk => {
+        const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+        if (appetiteStatus && riskLevels.indexOf(appetiteStatus.level) > riskLevels.indexOf(highestLevel)) {
+          highestLevel = appetiteStatus.level;
+        }
+      });
+      
+      const colorMap = {
+        'very_low': 'text-white',
+        'low': 'text-black',
+        'medium': 'text-white',
+        'high': 'text-white',
+        'very_high': 'text-white',
+        'critical': 'text-white'
+      };
+      
+      return colorMap[highestLevel] || 'text-gray-400';
+    };
+    
+    // Get cell background color based on 6-level system
+    const getCellBackgroundStyle = (cellRisks) => {
+      if (!cellRisks || cellRisks.length === 0) {
+        return { backgroundColor: '#f3f4f6' };
+      }
+      
+      // Find the most critical risk in the cell
+      const riskLevels = ['very_low', 'low', 'medium', 'high', 'very_high', 'critical'];
+      let highestLevel = 'very_low';
+      
+      cellRisks.forEach(risk => {
+        const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
+        if (appetiteStatus && riskLevels.indexOf(appetiteStatus.level) > riskLevels.indexOf(highestLevel)) {
+          highestLevel = appetiteStatus.level;
+        }
+      });
+      
+      const colorMap = {
+        'very_low': { backgroundColor: 'rgb(34, 197, 94)' },
+        'low': { backgroundColor: 'rgb(250, 180, 20)' },
+        'medium': { backgroundColor: 'rgb(255, 100, 0)' },
+        'high': { backgroundColor: 'rgb(170, 30, 0)' },
+        'very_high': { backgroundColor: 'rgb(100, 0, 0)' },
+        'critical': { backgroundColor: 'rgb(0, 0, 0)' }
+      };
+      
+      return colorMap[highestLevel] || { backgroundColor: '#f3f4f6' };
+    };
+    
+    // Handle risk cell click
+    const handleRiskCellClick = (cellRisks) => {
+      if (cellRisks && cellRisks.length > 0) {
+        // Show the first risk or allow user to select if multiple
+        setSelectedRisk(cellRisks[0]);
+        setShowRiskDetail(true);
+      }
+    };
+    
     // Process heat map data based on view mode and KRI filters
     const getProcessedHeatmapData = () => {
       // Use KRI-filtered data if KRI filters are active
