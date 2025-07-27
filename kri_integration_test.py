@@ -333,7 +333,7 @@ class KRIIntegrationTest:
                 # Check overall data structure
                 if len(risks) > 0:
                     first_risk = risks[0]
-                    expected_fields = ["id", "title", "likelihood", "impact", "score", "type"]
+                    expected_fields = ["id", "title", "likelihood", "impact", "inherent_score", "type"]
                     
                     for field in expected_fields:
                         self.assert_test(
