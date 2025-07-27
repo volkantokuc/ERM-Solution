@@ -5308,6 +5308,18 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
     const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
     const [appetiteThresholds, setAppetiteThresholds] = useState(null);
     
+    // Enterprise Support State
+    const [enterprises, setEnterprises] = useState([
+      { id: 'default', name: 'Default Enterprise', description: 'Default enterprise configuration' },
+      { id: 'subsidiary1', name: 'European Subsidiary', description: 'European operations subsidiary' },
+      { id: 'subsidiary2', name: 'Asian Operations', description: 'Asian market operations' }
+    ]);
+    const [selectedEnterprise, setSelectedEnterprise] = useState('default');
+    
+    // Risk Detail Modal State
+    const [selectedRisk, setSelectedRisk] = useState(null);
+    const [showRiskDetail, setShowRiskDetail] = useState(false);
+    
     // KRI Integration State
     const [showKriFilters, setShowKriFilters] = useState(false);
     const [kriFilters, setKriFilters] = useState({
