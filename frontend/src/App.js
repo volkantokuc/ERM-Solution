@@ -6335,7 +6335,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown }) => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Aggregate Risk Score by Currency</p>
               <div className="space-y-1">
-                {stats.aggregate_by_currency && Object.entries(stats.aggregate_by_currency).map(([currency, amount]) => {
+                {stats?.aggregate_by_currency && Object.entries(stats.aggregate_by_currency).map(([currency, amount]) => {
                   if (amount > 0) {
                     const currencySymbols = {
                       'amount_usd': '$',
