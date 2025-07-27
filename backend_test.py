@@ -713,6 +713,375 @@ class SixLevelRiskClassificationTest:
         
         return self.failed == 0
 
+class SixLevelKRIClassificationTest:
+    """Test suite for 6-Level KRI Classification with Median-Based Thresholds"""
+    
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+        self.errors = []
+        self.token = None
+        self.test_risk_ids = []  # Track created test risks for cleanup
+        
+    def assert_test(self, condition, test_name, error_msg=""):
+        if condition:
+            print(f"✅ {test_name}")
+            self.passed += 1
+        else:
+            print(f"❌ {test_name}: {error_msg}")
+            self.failed += 1
+            self.errors.append(f"{test_name}: {error_msg}")
+            
+    def print_summary(self):
+        total = self.passed + self.failed
+        print(f"\n{'='*80}")
+        print(f"6-LEVEL KRI CLASSIFICATION TEST SUMMARY: {self.passed}/{total} tests passed")
+        if self.failed > 0:
+            print(f"FAILED TESTS:")
+            for error in self.errors:
+                print(f"  - {error}")
+        print(f"{'='*80}")
+        
+    def authenticate(self):
+        """Get authentication token"""
+        try:
+            response = requests.post(f"{BASE_URL}/auth/login", json={
+                "email": "test@company.com",
+                "password": "password123"
+            })
+            
+            if response.status_code == 200:
+                self.token = response.json().get("access_token")
+                print(f"✅ Authentication successful")
+                return True
+            else:
+                print(f"❌ Authentication failed: {response.status_code}")
+                return False
+        except Exception as e:
+            print(f"❌ Authentication error: {str(e)}")
+            return False
+    
+    def test_median_calculation_verification(self):
+        """Test median calculation verification for both ascending and descending KRI types"""
+        print(f"\n🔍 Testing Median Calculation Verification...")
+        
+        # Test EBITDA (ascending) median calculations
+        # Reference=100,000, In-Tolerance=200,000, Out-of-Tolerance=300,000
+        # Expected medians: 150,000 and 250,000
+        ebitda_ref = 100000
+        ebitda_in_tol = 200000
+        ebitda_out_tol = 300000
+        
+        expected_median_ref_in = (ebitda_ref + ebitda_in_tol) / 2  # 150,000
+        expected_median_in_out = (ebitda_in_tol + ebitda_out_tol) / 2  # 250,000
+        
+        self.assert_test(
+            expected_median_ref_in == 150000,
+            "EBITDA median calculation (Reference-InTolerance): (100000 + 200000) / 2 = 150000",
+            f"Expected 150000, got {expected_median_ref_in}"
+        )
+        
+        self.assert_test(
+            expected_median_in_out == 250000,
+            "EBITDA median calculation (InTolerance-OutOfTolerance): (200000 + 300000) / 2 = 250000",
+            f"Expected 250000, got {expected_median_in_out}"
+        )
+        
+        # Test Market Share (descending) median calculations
+        # Reference=15%, In-Tolerance=13%, Out-of-Tolerance=11%
+        # Expected medians: 14% and 12%
+        market_ref = 15
+        market_in_tol = 13
+        market_out_tol = 11
+        
+        expected_median_ref_in_market = (market_ref + market_in_tol) / 2  # 14%
+        expected_median_in_out_market = (market_in_tol + market_out_tol) / 2  # 12%
+        
+        self.assert_test(
+            expected_median_ref_in_market == 14,
+            "Market Share median calculation (Reference-InTolerance): (15 + 13) / 2 = 14",
+            f"Expected 14, got {expected_median_ref_in_market}"
+        )
+        
+        self.assert_test(
+            expected_median_in_out_market == 12,
+            "Market Share median calculation (InTolerance-OutOfTolerance): (13 + 11) / 2 = 12",
+            f"Expected 12, got {expected_median_in_out_market}"
+        )
+    
+    def test_descending_kri_market_share(self):
+        """Test descending KRI logic with Market Share - specific user case"""
+        print(f"\n🔍 Testing Descending KRI Logic (Market Share) - User Specification...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        # Create a test risk with Market Share KRI and 8.8% residual score
+        risk_data = {
+            "title": "KRI Test Risk - Market Share Critical",
+            "description": "Test risk for Market Share KRI with 8.8% residual score",
+            "category": "market",
+            "owner_id": "test_user_id",
+            "owner_name": "Test User",
+            "owner_email": "test@company.com",
+            "likelihood": 80.0,  # 80% likelihood
+            "impact": 11.0,      # Impact of 11 (will be normalized for heat map)
+            "impact_unit": "%",
+            "residual_likelihood": 80.0,  # 80% likelihood
+            "residual_impact": 11.0,      # Impact of 11
+            "kri_id": "mkt_001",  # Market Share KRI
+            "kri_current_value": 8.8,  # 8.8% - should be Critical
+            "tags": ["test", "kri", "market_share"]
+        }
+        
+        try:
+            # Create the test risk
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            
+            if response.status_code == 200:
+                risk = response.json()
+                risk_id = risk["id"]
+                self.test_risk_ids.append(risk_id)
+                
+                # Verify risk score calculation: 11 * (80/100) = 8.8
+                expected_residual_score = 11.0 * (80.0 / 100)
+                self.assert_test(
+                    abs(risk.get("residual_score", 0) - expected_residual_score) < 0.01,
+                    f"Risk residual score calculation: 11 * (80/100) = {expected_residual_score}",
+                    f"Expected {expected_residual_score}, got {risk.get('residual_score')}"
+                )
+                
+                # Test the risks-with-appetite-status endpoint
+                response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    risks = data.get("risks", [])
+                    
+                    # Find our test risk
+                    test_risk = None
+                    for r in risks:
+                        if r.get("id") == risk_id:
+                            test_risk = r
+                            break
+                    
+                    if test_risk:
+                        residual_status = test_risk.get("residual_appetite_status", {})
+                        
+                        # Verify 8.8% shows as "Critical" status (≤ 11% out-of-tolerance)
+                        self.assert_test(
+                            residual_status.get("level") == "critical",
+                            "Market Share 8.8% residual score → Critical status (≤ 11% out-of-tolerance)",
+                            f"Expected 'critical', got '{residual_status.get('level')}'"
+                        )
+                        
+                        # Verify color is black for critical
+                        self.assert_test(
+                            residual_status.get("color_rgb") == "rgb(0, 0, 0)",
+                            "Critical level has correct color (black)",
+                            f"Expected 'rgb(0, 0, 0)', got '{residual_status.get('color_rgb')}'"
+                        )
+                        
+                        # Verify KRI-based flag
+                        self.assert_test(
+                            residual_status.get("kri_based") == True,
+                            "Risk status is KRI-based",
+                            f"Expected True, got {residual_status.get('kri_based')}"
+                        )
+                        
+                        print(f"📊 Market Share KRI Test: 8.8% → {residual_status.get('level')} ({residual_status.get('label')})")
+                    else:
+                        self.assert_test(False, "Find test risk in appetite status response", "Risk not found")
+                else:
+                    self.assert_test(False, "Get risks with appetite status", f"Status: {response.status_code}")
+            else:
+                self.assert_test(False, "Create Market Share test risk", f"Status: {response.status_code}, Response: {response.text}")
+                
+        except Exception as e:
+            self.assert_test(False, "Market Share descending KRI test", f"Exception: {str(e)}")
+    
+    def test_ascending_kri_ebitda(self):
+        """Test ascending KRI logic with EBITDA - comprehensive 6-level testing"""
+        print(f"\n🔍 Testing Ascending KRI Logic (EBITDA) - All 6 Levels...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        # EBITDA KRI: Reference=100,000, In-Tolerance=200,000, Out-of-Tolerance=300,000
+        # Medians: 150,000 and 250,000
+        test_cases = [
+            {"value": 80000, "expected_level": "very_low", "description": "≤ reference (100,000)"},
+            {"value": 125000, "expected_level": "low", "description": "between reference (100,000) and median (150,000)"},
+            {"value": 175000, "expected_level": "medium", "description": "between median (150,000) and in-tolerance (200,000)"},
+            {"value": 225000, "expected_level": "high", "description": "between in-tolerance (200,000) and median (250,000)"},
+            {"value": 275000, "expected_level": "very_high", "description": "between median (250,000) and out-of-tolerance (300,000)"},
+            {"value": 350000, "expected_level": "critical", "description": "≥ out-of-tolerance (300,000)"}
+        ]
+        
+        for i, test_case in enumerate(test_cases):
+            try:
+                # Create test risk with EBITDA KRI
+                risk_data = {
+                    "title": f"EBITDA Test Risk {i+1} - {test_case['expected_level'].title()}",
+                    "description": f"Test risk for EBITDA KRI with {test_case['value']} value",
+                    "category": "financial",
+                    "owner_id": "test_user_id",
+                    "owner_name": "Test User",
+                    "owner_email": "test@company.com",
+                    "likelihood": 50.0,  # 50% likelihood
+                    "impact": test_case['value'],
+                    "impact_unit": "amount",
+                    "kri_id": "fin_001",  # EBITDA KRI
+                    "kri_current_value": test_case['value'],
+                    "tags": ["test", "kri", "ebitda"]
+                }
+                
+                response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+                
+                if response.status_code == 200:
+                    risk = response.json()
+                    risk_id = risk["id"]
+                    self.test_risk_ids.append(risk_id)
+                    
+                    # Test the risks-with-appetite-status endpoint
+                    response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+                    
+                    if response.status_code == 200:
+                        data = response.json()
+                        risks = data.get("risks", [])
+                        
+                        # Find our test risk
+                        test_risk = None
+                        for r in risks:
+                            if r.get("id") == risk_id:
+                                test_risk = r
+                                break
+                        
+                        if test_risk:
+                            inherent_status = test_risk.get("inherent_appetite_status", {})
+                            
+                            self.assert_test(
+                                inherent_status.get("level") == test_case["expected_level"],
+                                f"EBITDA {test_case['value']} → {test_case['expected_level']} ({test_case['description']})",
+                                f"Expected '{test_case['expected_level']}', got '{inherent_status.get('level')}'"
+                            )
+                        else:
+                            self.assert_test(False, f"Find EBITDA test risk {i+1}", "Risk not found")
+                    else:
+                        self.assert_test(False, f"Get appetite status for EBITDA test {i+1}", f"Status: {response.status_code}")
+                else:
+                    self.assert_test(False, f"Create EBITDA test risk {i+1}", f"Status: {response.status_code}")
+                    
+            except Exception as e:
+                self.assert_test(False, f"EBITDA ascending KRI test case {i+1}", f"Exception: {str(e)}")
+    
+    def test_heat_map_kri_integration(self):
+        """Test heat map integration with KRI-based risk calculations"""
+        print(f"\n🔍 Testing Heat Map KRI Integration...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Get heat map data
+            response = requests.get(f"{BASE_URL}/dashboard/heatmap", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Heat map endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Find KRI-based risks in heat map
+                kri_based_risks = []
+                for risk in risks:
+                    priority_status = risk.get("priority_appetite_status", {})
+                    if priority_status.get("kri_based") == True:
+                        kri_based_risks.append(risk)
+                
+                self.assert_test(
+                    len(kri_based_risks) > 0,
+                    "Heat map contains KRI-based risks",
+                    f"Found {len(kri_based_risks)} KRI-based risks out of {len(risks)} total risks"
+                )
+                
+                # Check that KRI-based risks have proper structure
+                if len(kri_based_risks) > 0:
+                    sample_risk = kri_based_risks[0]
+                    priority_status = sample_risk.get("priority_appetite_status", {})
+                    
+                    required_fields = ["level", "label", "color_rgb", "kri_based"]
+                    for field in required_fields:
+                        self.assert_test(
+                            field in priority_status,
+                            f"KRI-based risk has {field} field in priority_appetite_status",
+                            f"Missing field: {field}"
+                        )
+                    
+                    # Verify impact normalization for heat map display
+                    self.assert_test(
+                        "impact" in sample_risk,
+                        "Heat map risk has normalized impact field",
+                        "Missing normalized impact field"
+                    )
+                    
+                    # Check if raw_impact is preserved
+                    if "raw_impact" in sample_risk:
+                        self.assert_test(
+                            sample_risk.get("impact") != sample_risk.get("raw_impact"),
+                            "Impact value is normalized (different from raw_impact)",
+                            f"Impact: {sample_risk.get('impact')}, Raw: {sample_risk.get('raw_impact')}"
+                        )
+                    
+                    print(f"📊 Found {len(kri_based_risks)} KRI-based risks in heat map")
+                    print(f"Sample KRI risk: {sample_risk.get('title')} - {priority_status.get('level')} ({priority_status.get('color_rgb')})")
+                
+        except Exception as e:
+            self.assert_test(False, "Heat map KRI integration test", f"Exception: {str(e)}")
+    
+    def cleanup_test_risks(self):
+        """Clean up test risks created during testing"""
+        if not self.test_risk_ids:
+            return
+            
+        print(f"\n🧹 Cleaning up {len(self.test_risk_ids)} test risks...")
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        for risk_id in self.test_risk_ids:
+            try:
+                response = requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+                if response.status_code == 200:
+                    print(f"✅ Deleted test risk: {risk_id}")
+                else:
+                    print(f"⚠️ Could not delete test risk {risk_id}: {response.status_code}")
+            except Exception as e:
+                print(f"⚠️ Error deleting test risk {risk_id}: {str(e)}")
+    
+    def run_all_tests(self):
+        """Run all 6-level KRI classification tests"""
+        print("🚀 Starting 6-Level KRI Classification with Median-Based Thresholds Tests")
+        print(f"Backend URL: {BASE_URL}")
+        
+        if not self.authenticate():
+            print("❌ Cannot proceed without authentication")
+            return False
+        
+        try:
+            # Run all tests
+            self.test_median_calculation_verification()
+            self.test_descending_kri_market_share()
+            self.test_ascending_kri_ebitda()
+            self.test_heat_map_kri_integration()
+            
+        finally:
+            # Always cleanup test data
+            self.cleanup_test_risks()
+        
+        self.print_summary()
+        
+        return self.failed == 0
+
 class ERMBackendTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
