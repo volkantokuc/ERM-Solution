@@ -5486,6 +5486,273 @@ const LDAPSSettings = () => {
   );
 };
 
+// Top Amount-Based Risks Interactive Table Component
+const TopAmountRisksTable = ({ data }) => {
+  const [sortColumn, setSortColumn] = useState('effective_score');
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [filterTag, setFilterTag] = useState('');
+  const [filterDepartment, setFilterDepartment] = useState('');
+
+  if (!data || !data.risks) {
+    return (
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        <h3 className="text-lg font-semibold mb-4">Top 10 Amount-Based Risks</h3>
+        <div className="text-center py-8 text-gray-500">
+          <div className="text-4xl mb-2">📊</div>
+          <p>No amount-based risks data available</p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('desc');
+    }
+  };
+
+  // Get all unique tags and departments for filtering
+  const allTags = [...new Set(data.risks.flatMap(risk => risk.tags || []))].filter(Boolean);
+  const allDepartments = [...new Set(data.risks.map(risk => risk.related_department))].filter(Boolean);
+
+  // Filter and sort the data
+  let filteredRisks = data.risks.filter(risk => {
+    const matchesTag = !filterTag || (risk.tags && risk.tags.includes(filterTag));
+    const matchesDepartment = !filterDepartment || risk.related_department === filterDepartment;
+    return matchesTag && matchesDepartment;
+  });
+
+  // Sort the filtered data
+  filteredRisks.sort((a, b) => {
+    let aValue = a[sortColumn];
+    let bValue = b[sortColumn];
+    
+    // Handle different data types
+    if (typeof aValue === 'string') {
+      aValue = aValue.toLowerCase();
+      bValue = bValue.toLowerCase();
+    }
+    
+    if (sortDirection === 'asc') {
+      return aValue > bValue ? 1 : -1;
+    } else {
+      return aValue < bValue ? 1 : -1;
+    }
+  });
+
+  const getCurrencySymbol = (unit) => {
+    const symbols = {
+      'amount_usd': '$',
+      'amount_eur': '€', 
+      'amount_tl': '₺',
+      'amount_rub': '₽',
+      'amount': ''
+    };
+    return symbols[unit] || '';
+  };
+
+  const getRiskScoreColor = (score) => {
+    if (score >= 15) return 'text-red-600 bg-red-100';
+    if (score >= 9) return 'text-yellow-600 bg-yellow-100';
+    return 'text-green-600 bg-green-100';
+  };
+
+  const SortIcon = ({ column }) => {
+    if (sortColumn !== column) {
+      return <span className="text-gray-400">↕️</span>;
+    }
+    return sortDirection === 'asc' ? <span className="text-blue-600">↑</span> : <span className="text-blue-600">↓</span>;
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900">Top 10 Amount-Based Risks</h3>
+          <p className="text-sm text-gray-600">
+            Showing {filteredRisks.length} of {data.total_amount_risks} amount-based risks (sorted by residual score)
+          </p>
+        </div>
+        
+        {/* Filters */}
+        <div className="flex space-x-4">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Filter by Tag</label>
+            <select
+              value={filterTag}
+              onChange={(e) => setFilterTag(e.target.value)}
+              className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">All Tags</option>
+              {allTags.map(tag => (
+                <option key={tag} value={tag}>{tag}</option>
+              ))}
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Filter by Department</label>
+            <select
+              value={filterDepartment}
+              onChange={(e) => setFilterDepartment(e.target.value)}
+              className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">All Departments</option>
+              {allDepartments.map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Table */}
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th 
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('title')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Risk Title</span>
+                  <SortIcon column="title" />
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('category')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Category</span>
+                  <SortIcon column="category" />
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('related_department')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Department</span>
+                  <SortIcon column="related_department" />
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('effective_score')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Residual Score</span>
+                  <SortIcon column="effective_score" />
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('impact')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Impact</span>
+                  <SortIcon column="impact" />
+                </div>
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Tags
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('owner_name')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Owner</span>
+                  <SortIcon column="owner_name" />
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {filteredRisks.slice(0, 10).map((risk, index) => (
+              <tr key={risk.id} className="hover:bg-gray-50">
+                <td className="px-4 py-4 whitespace-nowrap">
+                  <div className="flex items-center">
+                    <div className="flex-shrink-0 h-8 w-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                      {index + 1}
+                    </div>
+                    <div className="ml-3">
+                      <div className="text-sm font-medium text-gray-900">{risk.title}</div>
+                      <div className="text-sm text-gray-500">ID: {risk.id}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-4 py-4 whitespace-nowrap">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    {risk.category}
+                  </span>
+                </td>
+                <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {risk.related_department}
+                </td>
+                <td className="px-4 py-4 whitespace-nowrap">
+                  <div className="flex flex-col space-y-1">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getRiskScoreColor(risk.effective_score)}`}>
+                      {formatNumber(risk.effective_score, { decimals: 1, showDecimals: true })}
+                    </span>
+                    {risk.residual_score !== null ? (
+                      <span className="text-xs text-green-600">Residual</span>
+                    ) : (
+                      <span className="text-xs text-gray-500">Inherent</span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <div className="flex items-center space-x-1">
+                    <span>{getCurrencySymbol(risk.impact_unit)}</span>
+                    <span>{formatNumber(risk.residual_impact !== null ? risk.residual_impact : risk.impact, { decimals: 0, isAmount: true })}</span>
+                    <span className="text-xs text-gray-500">{risk.impact_unit.replace('amount_', '').toUpperCase()}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-4">
+                  <div className="flex flex-wrap gap-1">
+                    {risk.tags && risk.tags.length > 0 ? (
+                      risk.tags.slice(0, 3).map((tag, tagIndex) => (
+                        <span key={tagIndex} className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-800">
+                          {tag}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs text-gray-400">No tags</span>
+                    )}
+                    {risk.tags && risk.tags.length > 3 && (
+                      <span className="text-xs text-gray-500">+{risk.tags.length - 3} more</span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <div>
+                    <div className="font-medium">{risk.owner_name}</div>
+                    <div className="text-gray-500 text-xs">{risk.owner_email}</div>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {filteredRisks.length === 0 && (
+        <div className="text-center py-8 text-gray-500">
+          <div className="text-4xl mb-2">🔍</div>
+          <p>No risks match the current filters</p>
+          <p className="text-sm">Try adjusting your filter criteria</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Dashboard Component (Updated with navigation)
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
