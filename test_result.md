@@ -606,16 +606,19 @@ backend:
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
   - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
-    implemented: false
-    working: false
+    implemented: true
+    working: true
     file: "App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "User requested to move the Aggregate Risk Breakdown by Department table (pie chart visualization) to the bottom of the Dashboard page, below the heat map section, without distorting functionality. Need to locate the department breakdown section in the dashboard layout and reposition it after the heat map while preserving all interactive features and data."
+      - working: true
+        agent: "main"
+        comment: "COMPLETED: Successfully moved the Aggregate Risk Breakdown by Department section to the bottom of the dashboard page. The pie chart section was relocated from its original position (between risk status cards and strategic goals breakdown) to after the Heat Map component. Added appropriate spacing with mt-8 class and updated the section comment to reflect the new position. All functionality has been preserved including: pie chart visualization, department legend, aggregate score display, data sourcing from Risk Register 'Related Department' field, and proper handling of empty states. Dashboard layout is now: 1) Risk status cards, 2) Strategic Goals Breakdown, 3) Top 10 Amount-Based Risks Table, 4) Heat Map, 5) Department Risk Pie Chart (moved to bottom)."
 
   - task: "Update High Risks Card and Remove Strategic Goals/ERM Cards"
     implemented: true
