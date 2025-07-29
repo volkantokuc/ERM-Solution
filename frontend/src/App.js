@@ -2661,6 +2661,60 @@ const RiskAppetite = () => {
     }));
   };
 
+  // Save appetite levels to backend
+  const handleSave = async (category) => {
+    try {
+      // Transform current appetites back to backend format
+      const currentAppetiteData = appetites[selectedEnterprise];
+      const backendData = {};
+      
+      Object.keys(currentAppetiteData).forEach(categoryKey => {
+        const appetite = currentAppetiteData[categoryKey];
+        backendData[categoryKey] = {
+          statement: appetite.statement,
+          score_thresholds: {
+            low: appetite.low,
+            medium: appetite.medium,
+            high: appetite.high
+          },
+          kris: appetite.kris
+        };
+      });
+      
+      // Send the updated appetites to the backend
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
+      
+      setEditing(null);
+      
+      // Show success message
+      const successMessage = document.createElement('div');
+      successMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      successMessage.textContent = `${enterprises.find(e => e.id === selectedEnterprise)?.name} risk appetite levels saved successfully`;
+      document.body.appendChild(successMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(successMessage)) {
+          document.body.removeChild(successMessage);
+        }
+      }, 3000);
+      
+    } catch (error) {
+      console.error('Error saving appetite levels:', error);
+      
+      // Show error message
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+      errorMessage.textContent = 'Error saving risk appetite levels. Please try again.';
+      document.body.appendChild(errorMessage);
+      
+      setTimeout(() => {
+        if (document.body.contains(errorMessage)) {
+          document.body.removeChild(errorMessage);
+        }
+      }, 3000);
+    }
+  };
+
   // Update risk appetite statement for current enterprise
   const handleStatementChange = (category, value) => {
     setAppetites(prev => ({
