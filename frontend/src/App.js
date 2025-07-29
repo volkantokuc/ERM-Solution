@@ -6543,13 +6543,15 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         <div className="bg-white p-6 rounded-lg shadow-md">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-bold text-sm">M</span>
+              <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
+                <span className="text-white font-bold text-sm">S</span>
               </div>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Medium Risks</p>
-              <p className="text-2xl font-bold text-gray-900">{stats?.medium_risks || 0}</p>
+              <p className="text-sm font-medium text-gray-500">Strategic Goals</p>
+              <p className="text-2xl font-bold text-gray-900">
+                {strategicGoalsBreakdown?.total_goals_count || 0}
+              </p>
             </div>
           </div>
         </div>
