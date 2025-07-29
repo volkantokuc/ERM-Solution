@@ -181,39 +181,6 @@ const PieChart = ({ departments, total }) => {
   );
 };
 
-  return (
-    <div className="relative">
-      <svg width={size} height={size} className="transform -rotate-90">
-        <circle
-          cx={center}
-          cy={center}
-          r={radius}
-          fill="#E5E7EB"
-          stroke="#fff"
-          strokeWidth="2"
-        />
-        {paths.map((path, index) => (
-          <path
-            key={path.department || `dept-${index}`}
-            d={path.pathData}
-            fill={getDepartmentColor(index)}
-            stroke="#fff"
-            strokeWidth="2"
-            className="hover:opacity-80 transition-opacity cursor-pointer"
-            title={`${path.department}: ${path.score} (${path.percentage}%)`}
-          />
-        ))}
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-lg font-bold text-gray-900">{formatNumber(total || 0, { decimals: 1, showDecimals: true })}</div>
-          <div className="text-xs text-gray-500">Total Score</div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // Auth Context
 const AuthContext = createContext();
 
