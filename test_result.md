@@ -605,6 +605,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
+  - task: "Fix Overdue Actions Card to Fetch Count from Actions Page"
+    implemented: false
+    working: false
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User reported that Overdue Actions card on dashboard page doesn't fetch overdue action count from Actions page. Need to investigate: 1) Check dashboard stats API endpoint to see how overdue_actions is calculated, 2) Check Actions page implementation and data structure, 3) Fix the connection between actions database and dashboard statistics, 4) Ensure overdue actions are properly counted based on due dates."
+
   - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
     implemented: true
     working: true
