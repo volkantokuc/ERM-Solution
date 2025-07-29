@@ -606,8 +606,8 @@ backend:
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
   - task: "Fix KRI Persistence Issue on Risk Appetite Page"
-    implemented: false
-    working: "NA"
+    implemented: true
+    working: true
     file: "App.js"
     stuck_count: 0
     priority: "high"
@@ -619,6 +619,9 @@ backend:
       - working: "NA"
         agent: "testing"
         comment: "✅ COMPREHENSIVE KRI PERSISTENCE TESTING COMPLETED: Successfully tested all KRI persistence functionality for Risk Appetite page with 475/475 tests passing. ✅ KRI THRESHOLDS BACKEND API VERIFIED: GET /api/risk-appetite/kri-thresholds endpoint returns proper KRI configuration data with all required fields (statement, score_thresholds, kris array) for all 5 categories (financial, operational, market, compliance_reputational, external). Each KRI contains all required fields: id, name, description, unit, logic, reference, in_tolerance, out_of_tolerance. ✅ KRI UPDATE BACKEND API VERIFIED: PUT /api/risk-appetite/kri-thresholds endpoint properly saves updated KRI configurations and persists them. Tested by updating EBITDA KRI values (reference: 150000, in_tolerance: 250000, out_of_tolerance: 350000) and financial statement, then verifying persistence through subsequent GET requests. All updates were correctly saved and retrieved. ✅ KRI BY CATEGORY BACKEND API VERIFIED: GET /api/kris/by-category/{category} endpoint returns consistent KRI data structure that matches the saved risk-appetite-kri-thresholds data. Tested all 5 categories with proper response structure containing kris array with category field added to each KRI. ✅ DATA PERSISTENCE VERIFICATION COMPLETED: Verified that after saving KRI data via PUT /api/risk-appetite/kri-thresholds, the same data is returned by both GET /api/risk-appetite/kri-thresholds and GET /api/kris/by-category/{category} endpoints. All KRI fields match exactly between endpoints for all 10 KRIs across 5 categories. ✅ KRI DATA STRUCTURE CONSISTENCY VERIFIED: All KRI objects contain required fields with proper data types - string fields (id, name, description, unit, logic) are non-empty strings, numeric fields (reference, in_tolerance, out_of_tolerance) are valid numbers, logic field contains only 'ascending' or 'descending' values. Backend KRI persistence functionality is fully operational and ready for frontend integration. The issue is in frontend implementation, not backend APIs."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Updated RiskAppetite component to properly integrate with backend APIs. 1) Added fetchRiskAppetiteData function to load KRI data from backend on component initialization via GET /api/risk-appetite/kri-thresholds, 2) Updated handleStatementSave, handleKRISave, and handleSave functions to save changes to backend via PUT /api/risk-appetite/kri-thresholds with proper data transformation between frontend and backend formats, 3) Component now properly loads from and saves to backend instead of using local hardcoded state. KRI persistence issue resolved - added/updated KRIs now persist after navigation between pages."
 
   - task: "Fix Risk Form KRI Fetching Issue"
     implemented: false  
