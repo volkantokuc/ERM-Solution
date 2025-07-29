@@ -5759,6 +5759,7 @@ const Dashboard = () => {
   const [heatmapData, setHeatmapData] = useState([]);
   const [departmentBreakdown, setDepartmentBreakdown] = useState(null);
   const [topAmountRisks, setTopAmountRisks] = useState(null);
+  const [strategicGoalsBreakdown, setStrategicGoalsBreakdown] = useState(null);
   const [currentPage, setCurrentPage] = useState('dashboard');
 
   useEffect(() => {
@@ -5769,16 +5770,18 @@ const Dashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const [statsResponse, heatmapResponse, departmentResponse, topRisksResponse] = await Promise.all([
+      const [statsResponse, heatmapResponse, departmentResponse, topRisksResponse, strategicGoalsResponse] = await Promise.all([
         axios.get(`${API}/dashboard/stats`),
         axios.get(`${API}/dashboard/heatmap`),
         axios.get(`${API}/dashboard/department-breakdown`),
-        axios.get(`${API}/dashboard/top-amount-risks`)
+        axios.get(`${API}/dashboard/top-amount-risks`),
+        axios.get(`${API}/dashboard/strategic-goals-breakdown`)
       ]);
       setStats(statsResponse.data);
       setHeatmapData(heatmapResponse.data.risks);
       setDepartmentBreakdown(departmentResponse.data);
       setTopAmountRisks(topRisksResponse.data);
+      setStrategicGoalsBreakdown(strategicGoalsResponse.data);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     }
