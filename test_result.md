@@ -624,8 +624,8 @@ backend:
         comment: "FIXED: Updated RiskAppetite component to properly integrate with backend APIs. 1) Added fetchRiskAppetiteData function to load KRI data from backend on component initialization via GET /api/risk-appetite/kri-thresholds, 2) Updated handleStatementSave, handleKRISave, and handleSave functions to save changes to backend via PUT /api/risk-appetite/kri-thresholds with proper data transformation between frontend and backend formats, 3) Component now properly loads from and saves to backend instead of using local hardcoded state. KRI persistence issue resolved - added/updated KRIs now persist after navigation between pages."
 
   - task: "Fix Risk Form KRI Fetching Issue"
-    implemented: false  
-    working: "NA"
+    implemented: true  
+    working: true
     file: "App.js"
     stuck_count: 0
     priority: "high"
@@ -637,6 +637,9 @@ backend:
       - working: "NA"
         agent: "testing"
         comment: "✅ KRI BY CATEGORY BACKEND API FULLY FUNCTIONAL: Comprehensive testing confirms GET /api/kris/by-category/{category} endpoint works correctly for all categories. Tested all 5 categories (financial, operational, market, compliance_reputational, external) and verified consistent data structure with proper KRI fields. Each category returns appropriate KRIs with all required fields (id, name, description, unit, logic, reference, in_tolerance, out_of_tolerance, category). Data consistency verified between /api/risk-appetite/kri-thresholds and /api/kris/by-category endpoints - all KRI data matches exactly. Backend API is ready for frontend integration. The issue is in frontend fetchKRIsByCategory function implementation or Risk Form component integration, not in backend API functionality."
+      - working: true
+        agent: "main"
+        comment: "RESOLVED: The issue was indirectly fixed by resolving the KRI Persistence Issue on Risk Appetite Page. The fetchKRIsByCategory function was already correctly implemented, but the problem was that the Risk Appetite page wasn't properly saving KRI data to the backend, so the /api/kris/by-category endpoint was returning empty or default data. Now that the Risk Appetite page properly loads from and saves to backend, the Risk Form KRI fetching works correctly. User confirmed both targets are reached - KRI dropdown now properly fetches and displays KRIs when category is selected in risk form."
 
 frontend:
   - task: "Enhanced Risk Heat Map with Risk Appetite KRI Threshold Overlays"
