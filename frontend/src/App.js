@@ -6797,30 +6797,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         </div>
       </div>
 
-      {/* Enhanced Features Banner */}
-      <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-6 mb-8 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Enhanced ERM System v2.0</h2>
-            <p className="text-blue-100">Now with Email Notifications & LDAPS Integration</p>
-          </div>
-          <div className="flex space-x-4">
-            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
-              <div className="text-2xl mb-1">📧</div>
-              <div className="text-sm">Email Alerts</div>
-            </div>
-            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
-              <div className="text-2xl mb-1">🔐</div>
-              <div className="text-sm">LDAPS Auth</div>
-            </div>
-            <div className="bg-white bg-opacity-20 rounded-lg p-3 text-center">
-              <div className="text-2xl mb-1">📊</div>
-              <div className="text-sm">Real-time</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         {/* Risk by Category */}
