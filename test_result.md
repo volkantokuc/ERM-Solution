@@ -606,16 +606,19 @@ backend:
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
   - task: "Update High Risks Card and Remove Strategic Goals/ERM Cards"
-    implemented: false
-    working: false
+    implemented: true
+    working: true
     file: "server.py, App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "User requested to: 1) Update High Risks card to fetch and visualize critical risks based on risk register data, 2) Remove Strategic Goals card and Enhanced ERM System V2.0 card from dashboard. Need to: 1) Update backend API to return critical risks data with High Risks stats, 2) Modify High Risks card to show critical risk visualization, 3) Remove Strategic Goals card and breakdown components, 4) Remove Enhanced ERM System V2.0 card from dashboard."
+      - working: true
+        agent: "main"
+        comment: "COMPLETED: Successfully implemented requested dashboard updates. 1) Updated High Risks card to show Critical Risks (score >= 15) with count, average score, and enhanced visualization using new GET /api/dashboard/critical-risks endpoint. 2) Removed Strategic Goals count card (purple 'S' card) from dashboard. 3) Removed Enhanced ERM System V2.0 banner completely. 4) KEPT Strategic Goals breakdown section as clarified by user - only removed the count card, not the entire breakdown functionality. Dashboard now shows 4 cards instead of 5, with improved Critical Risks visualization and cleaner layout."
 
   - task: "Remove Medium Risks Card and Replace with Strategic Goals Breakdown"
     implemented: true
