@@ -5800,7 +5800,7 @@ const Dashboard = () => {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <DashboardContent stats={stats} heatmapData={heatmapData} departmentBreakdown={departmentBreakdown} topAmountRisks={topAmountRisks} />;
+        return <DashboardContent stats={stats} heatmapData={heatmapData} departmentBreakdown={departmentBreakdown} topAmountRisks={topAmountRisks} strategicGoalsBreakdown={strategicGoalsBreakdown} />;
     }
   };
 
