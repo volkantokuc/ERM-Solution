@@ -3210,6 +3210,109 @@ async def get_top_amount_risks(current_user: dict = Depends(verify_token)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching top amount risks: {str(e)}")
 
+@api_router.get("/dashboard/strategic-goals-breakdown")
+async def get_strategic_goals_breakdown(current_user: dict = Depends(verify_token)):
+    """Get amount-based aggregate residual risk score breakdown by strategic goals for dashboard card"""
+    try:
+        # Get all risks with amount-based impact units
+        risks_cursor = db.risks.find()
+        amount_based_risks = []
+        
+        # Amount-based impact units
+        amount_units = ['amount', 'amount_usd', 'amount_eur', 'amount_tl', 'amount_rub']
+        
+        async for risk in risks_cursor:
+            impact_unit = risk.get('impact_unit', '')
+            if impact_unit in amount_units and risk.get('strategic_goals'):
+                # Calculate effective risk score (prioritize residual score if available)
+                risk_score = risk.get('residual_score') if risk.get('residual_score') is not None else risk.get('inherent_score', 0)
+                
+                risk_data = {
+                    "id": risk.get("id"),
+                    "title": risk.get("title", ""),
+                    "strategic_goals": risk.get("strategic_goals", ""),
+                    "impact_unit": risk.get("impact_unit", ""),
+                    "impact": risk.get("impact", 0),
+                    "residual_impact": risk.get("residual_impact"),
+                    "effective_score": risk_score,
+                    "residual_score": risk.get("residual_score"),
+                    "inherent_score": risk.get("inherent_score", 0),
+                    "status": risk.get("status", "active"),
+                    "related_department": risk.get("related_department", "")
+                }
+                
+                amount_based_risks.append(risk_data)
+        
+        # Group by strategic goals and aggregate scores
+        strategic_goals_breakdown = {}
+        total_aggregate_score = 0
+        
+        for risk in amount_based_risks:
+            strategic_goal = risk['strategic_goals'].strip()
+            if not strategic_goal:
+                strategic_goal = "Unspecified Strategic Goal"
+                
+            # Truncate very long strategic goals for display
+            display_goal = strategic_goal[:100] + "..." if len(strategic_goal) > 100 else strategic_goal
+            
+            if strategic_goal not in strategic_goals_breakdown:
+                strategic_goals_breakdown[strategic_goal] = {
+                    "goal": display_goal,
+                    "full_goal": strategic_goal,
+                    "total_score": 0,
+                    "risk_count": 0,
+                    "risks": [],
+                    "average_score": 0,
+                    "currency_breakdown": {}
+                }
+            
+            # Add to aggregation
+            strategic_goals_breakdown[strategic_goal]["total_score"] += risk["effective_score"]
+            strategic_goals_breakdown[strategic_goal]["risk_count"] += 1
+            strategic_goals_breakdown[strategic_goal]["risks"].append({
+                "id": risk["id"],
+                "title": risk["title"],
+                "score": risk["effective_score"],
+                "impact_unit": risk["impact_unit"],
+                "department": risk["related_department"]
+            })
+            
+            # Currency breakdown
+            currency = risk["impact_unit"]
+            if currency not in strategic_goals_breakdown[strategic_goal]["currency_breakdown"]:
+                strategic_goals_breakdown[strategic_goal]["currency_breakdown"][currency] = {
+                    "count": 0,
+                    "total_score": 0
+                }
+            
+            strategic_goals_breakdown[strategic_goal]["currency_breakdown"][currency]["count"] += 1
+            strategic_goals_breakdown[strategic_goal]["currency_breakdown"][currency]["total_score"] += risk["effective_score"]
+            
+            total_aggregate_score += risk["effective_score"]
+        
+        # Calculate averages and sort
+        breakdown_list = []
+        for goal_key, data in strategic_goals_breakdown.items():
+            data["average_score"] = data["total_score"] / data["risk_count"] if data["risk_count"] > 0 else 0
+            breakdown_list.append(data)
+        
+        # Sort by total score descending
+        breakdown_list.sort(key=lambda x: x["total_score"], reverse=True)
+        
+        # Take top 5 strategic goals for display
+        top_strategic_goals = breakdown_list[:5]
+        
+        return {
+            "strategic_goals": top_strategic_goals,
+            "total_aggregate_score": total_aggregate_score,
+            "total_amount_risks": len(amount_based_risks),
+            "total_goals_count": len(strategic_goals_breakdown),
+            "showing_top": min(5, len(strategic_goals_breakdown))
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching strategic goals breakdown: {str(e)}")
+
 @api_router.get("/system/status")
 async def get_system_status(current_user: dict = Depends(verify_token)):
     """Get system status information"""
