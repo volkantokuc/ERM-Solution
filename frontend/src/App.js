@@ -6859,9 +6859,26 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         </div>
       </div>
 
-      {/* Department Risk Pie Chart */}
-      {departmentBreakdown && (
+      {/* Strategic Goals Breakdown */}
+      {strategicGoalsBreakdown && (
         <div className="mb-8">
+          <StrategicGoalsBreakdown data={strategicGoalsBreakdown} />
+        </div>
+      )}
+
+      {/* Top 10 Amount-Based Risks Interactive Table */}
+      {topAmountRisks && (
+        <div className="mb-8">
+          <TopAmountRisksTable data={topAmountRisks} />
+        </div>
+      )}
+
+      {/* Heat Map */}
+      <HeatMap heatmapData={heatmapData} />
+
+      {/* Department Risk Pie Chart - Moved to bottom */}
+      {departmentBreakdown && (
+        <div className="mb-8 mt-8">
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-lg font-semibold mb-2">Aggregate Risk Breakdown by Department</h3>
             <p className="text-xs text-gray-500 mb-4">
@@ -6920,23 +6937,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           </div>
         </div>
       )}
-
-      {/* Strategic Goals Breakdown */}
-      {strategicGoalsBreakdown && (
-        <div className="mb-8">
-          <StrategicGoalsBreakdown data={strategicGoalsBreakdown} />
-        </div>
-      )}
-
-      {/* Top 10 Amount-Based Risks Interactive Table */}
-      {topAmountRisks && (
-        <div className="mb-8">
-          <TopAmountRisksTable data={topAmountRisks} />
-        </div>
-      )}
-
-      {/* Heat Map */}
-      <HeatMap heatmapData={heatmapData} />
     </main>
   );
 };
