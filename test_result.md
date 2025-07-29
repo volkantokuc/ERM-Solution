@@ -605,6 +605,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
+  - task: "Update High Risks Card and Remove Strategic Goals/ERM Cards"
+    implemented: false
+    working: false
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User requested to: 1) Update High Risks card to fetch and visualize critical risks based on risk register data, 2) Remove Strategic Goals card and Enhanced ERM System V2.0 card from dashboard. Need to: 1) Update backend API to return critical risks data with High Risks stats, 2) Modify High Risks card to show critical risk visualization, 3) Remove Strategic Goals card and breakdown components, 4) Remove Enhanced ERM System V2.0 card from dashboard."
+
   - task: "Remove Medium Risks Card and Replace with Strategic Goals Breakdown"
     implemented: true
     working: true
