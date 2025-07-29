@@ -180,7 +180,6 @@ const PieChart = ({ departments, total }) => {
     </div>
   );
 };
-  }).filter(Boolean);
 
   return (
     <div className="relative">
