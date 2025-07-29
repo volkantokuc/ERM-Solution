@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Base URL from frontend/.env
-BASE_URL = "https://aaccceb9-0d9d-4617-9545-273ebb254e10.preview.emergentagent.com/api"
+BASE_URL = "https://296fe896-dbab-4643-9cef-30486580cbb2.preview.emergentagent.com/api"
 
 def print_json(data):
     """Print JSON data in a readable format"""
