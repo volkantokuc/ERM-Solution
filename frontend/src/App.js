@@ -6921,6 +6921,13 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         </div>
       )}
 
+      {/* Strategic Goals Breakdown */}
+      {strategicGoalsBreakdown && (
+        <div className="mb-8">
+          <StrategicGoalsBreakdown data={strategicGoalsBreakdown} />
+        </div>
+      )}
+
       {/* Top 10 Amount-Based Risks Interactive Table */}
       {topAmountRisks && (
         <div className="mb-8">
