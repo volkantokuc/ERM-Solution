@@ -605,6 +605,30 @@ backend:
         agent: "testing"
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
+  - task: "Fix KRI Persistence Issue on Risk Appetite Page"
+    implemented: false
+    working: false
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User reported that added/updated KRIs in Risk Appetite page cannot be seen after navigating between pages. Investigation shows that the RiskAppetite component is not loading data from backend (get_kri_thresholds) on initialization and is not saving changes to backend (update_kri_thresholds) when KRIs are modified. Component is using local state only with hardcoded default data."
+
+  - task: "Fix Risk Form KRI Fetching Issue"
+    implemented: false  
+    working: false
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true  
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User reported that when a specific category is selected from dropdown in risk register page's risk form, related KRI is not fetched from Risk Appetite page to risk form and cannot be selected. The fetchKRIsByCategory function exists but may have consistency issues with the Risk Appetite data source."
+
 frontend:
   - task: "Enhanced Risk Heat Map with Risk Appetite KRI Threshold Overlays"
     implemented: true
