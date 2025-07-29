@@ -5136,7 +5136,559 @@ class KRIBasedRiskStatusTest:
         
         return self.failed == 0
 
+class TopAmountRisksAPITest:
+    """Test suite for Top Amount-Based Risks API endpoint for dashboard interactive table"""
+    
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+        self.errors = []
+        self.token = None
+        self.test_risks = []  # Store created test risks for cleanup
+        
+    def assert_test(self, condition, test_name, error_msg=""):
+        if condition:
+            print(f"✅ {test_name}")
+            self.passed += 1
+        else:
+            print(f"❌ {test_name}: {error_msg}")
+            self.failed += 1
+            self.errors.append(f"{test_name}: {error_msg}")
+            
+    def print_summary(self):
+        total = self.passed + self.failed
+        print(f"\n{'='*60}")
+        print(f"TOP AMOUNT-BASED RISKS API TEST SUMMARY: {self.passed}/{total} tests passed")
+        if self.failed > 0:
+            print(f"FAILED TESTS:")
+            for error in self.errors:
+                print(f"  - {error}")
+        print(f"{'='*60}")
+        
+    def authenticate(self):
+        """Get authentication token"""
+        try:
+            response = requests.post(f"{BASE_URL}/auth/login", json={
+                "email": "test@company.com",
+                "password": "password123"
+            })
+            
+            if response.status_code == 200:
+                self.token = response.json().get("access_token")
+                print(f"✅ Authentication successful")
+                return True
+            else:
+                print(f"❌ Authentication failed: {response.status_code}")
+                return False
+        except Exception as e:
+            print(f"❌ Authentication error: {str(e)}")
+            return False
+    
+    def create_test_risk(self, title, impact_unit, impact, likelihood, residual_impact=None, residual_likelihood=None, tags=None, department=None):
+        """Create a test risk with specified parameters"""
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        risk_data = {
+            "title": title,
+            "description": f"Test risk for {title}",
+            "category": "financial",
+            "owner_id": "test-owner-id",
+            "owner_name": "Test Owner",
+            "owner_email": "testowner@company.com",
+            "likelihood": likelihood,
+            "impact": impact,
+            "impact_unit": impact_unit,
+            "tags": tags or [],
+            "related_department": department
+        }
+        
+        if residual_impact is not None:
+            risk_data["residual_impact"] = residual_impact
+        if residual_likelihood is not None:
+            risk_data["residual_likelihood"] = residual_likelihood
+        
+        try:
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            if response.status_code == 201:
+                risk = response.json()
+                self.test_risks.append(risk["id"])
+                return risk
+            else:
+                print(f"Failed to create test risk: {response.status_code} - {response.text}")
+                return None
+        except Exception as e:
+            print(f"Error creating test risk: {str(e)}")
+            return None
+    
+    def cleanup_test_risks(self):
+        """Clean up created test risks"""
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        for risk_id in self.test_risks:
+            try:
+                requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+            except Exception as e:
+                print(f"Warning: Failed to cleanup risk {risk_id}: {str(e)}")
+        
+        self.test_risks = []
+    
+    def test_endpoint_accessibility(self):
+        """Test that the endpoint is accessible and returns proper HTTP status"""
+        print(f"\n🔍 Testing Top Amount-Based Risks Endpoint Accessibility...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Top amount-based risks endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            return response.status_code == 200
+            
+        except Exception as e:
+            self.assert_test(False, "Top amount-based risks endpoint accessibility", f"Exception: {str(e)}")
+            return False
+    
+    def test_response_structure(self):
+        """Test that the endpoint returns proper structure with required fields"""
+        print(f"\n🔍 Testing Response Structure...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check main structure
+                required_fields = ["risks", "total_amount_risks", "top_count"]
+                for field in required_fields:
+                    self.assert_test(
+                        field in data,
+                        f"Response contains {field} field",
+                        f"Missing field: {field}"
+                    )
+                
+                # Check that risks is an array
+                self.assert_test(
+                    isinstance(data.get("risks"), list),
+                    "Risks field is an array",
+                    f"Risks field type: {type(data.get('risks'))}"
+                )
+                
+                # Check that counts are numbers
+                self.assert_test(
+                    isinstance(data.get("total_amount_risks"), int),
+                    "total_amount_risks is an integer",
+                    f"total_amount_risks type: {type(data.get('total_amount_risks'))}"
+                )
+                
+                self.assert_test(
+                    isinstance(data.get("top_count"), int),
+                    "top_count is an integer",
+                    f"top_count type: {type(data.get('top_count'))}"
+                )
+                
+                return data
+            else:
+                self.assert_test(False, "Response structure test", f"HTTP {response.status_code}")
+                return None
+                
+        except Exception as e:
+            self.assert_test(False, "Response structure test", f"Exception: {str(e)}")
+            return None
+    
+    def test_amount_based_filtering(self):
+        """Test that endpoint only returns risks with amount-based impact units"""
+        print(f"\n🔍 Testing Amount-Based Impact Unit Filtering...")
+        
+        # Create test risks with different impact units
+        amount_risk = self.create_test_risk(
+            "Amount Risk Test", "amount_usd", 50000, 25.0, 
+            tags=["test", "amount"], department="Finance"
+        )
+        
+        non_amount_risk = self.create_test_risk(
+            "Non-Amount Risk Test", "days", 30, 40.0,
+            tags=["test", "non-amount"], department="Operations"
+        )
+        
+        percentage_risk = self.create_test_risk(
+            "Percentage Risk Test", "%", 15, 60.0,
+            tags=["test", "percentage"], department="Marketing"
+        )
+        
+        eur_risk = self.create_test_risk(
+            "EUR Risk Test", "amount_eur", 75000, 35.0,
+            tags=["test", "eur"], department="Finance"
+        )
+        
+        time.sleep(1)  # Allow for data consistency
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Check that only amount-based risks are included
+                amount_units = ['amount', 'amount_usd', 'amount_eur', 'amount_tl', 'amount_rub']
+                
+                for risk in risks:
+                    impact_unit = risk.get("impact_unit", "")
+                    self.assert_test(
+                        impact_unit in amount_units,
+                        f"Risk '{risk.get('title', 'Unknown')}' has amount-based impact unit",
+                        f"Found non-amount unit: {impact_unit}"
+                    )
+                
+                # Verify our test risks are handled correctly
+                risk_titles = [risk.get("title", "") for risk in risks]
+                
+                # Amount-based risks should be included
+                if amount_risk:
+                    self.assert_test(
+                        "Amount Risk Test" in risk_titles,
+                        "Amount USD risk is included in results"
+                    )
+                
+                if eur_risk:
+                    self.assert_test(
+                        "EUR Risk Test" in risk_titles,
+                        "Amount EUR risk is included in results"
+                    )
+                
+                # Non-amount risks should be excluded
+                self.assert_test(
+                    "Non-Amount Risk Test" not in risk_titles,
+                    "Non-amount risk (days) is excluded from results"
+                )
+                
+                self.assert_test(
+                    "Percentage Risk Test" not in risk_titles,
+                    "Percentage risk is excluded from results"
+                )
+                
+        except Exception as e:
+            self.assert_test(False, "Amount-based filtering test", f"Exception: {str(e)}")
+    
+    def test_sorting_logic(self):
+        """Test that risks are sorted by effective_score in descending order"""
+        print(f"\n🔍 Testing Sorting Logic (Effective Score Descending)...")
+        
+        # Create risks with different scores
+        high_inherent_risk = self.create_test_risk(
+            "High Inherent Risk", "amount_usd", 100000, 80.0,  # Score: 80000
+            tags=["test", "high"], department="Finance"
+        )
+        
+        medium_residual_risk = self.create_test_risk(
+            "Medium Residual Risk", "amount_eur", 200000, 60.0,  # Inherent: 120000
+            residual_impact=150000, residual_likelihood=40.0,  # Residual: 60000 (should be used)
+            tags=["test", "medium"], department="Operations"
+        )
+        
+        low_risk = self.create_test_risk(
+            "Low Risk", "amount_tl", 50000, 30.0,  # Score: 15000
+            tags=["test", "low"], department="HR"
+        )
+        
+        time.sleep(1)  # Allow for data consistency
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Check that risks are sorted by effective_score in descending order
+                previous_score = float('inf')
+                for i, risk in enumerate(risks):
+                    effective_score = risk.get("effective_score", 0)
+                    
+                    self.assert_test(
+                        effective_score <= previous_score,
+                        f"Risk {i+1} has effective_score <= previous risk",
+                        f"Score {effective_score} > {previous_score} (not descending)"
+                    )
+                    
+                    previous_score = effective_score
+                
+                # Verify effective_score calculation logic
+                for risk in risks:
+                    residual_score = risk.get("residual_score")
+                    inherent_score = risk.get("inherent_score", 0)
+                    effective_score = risk.get("effective_score", 0)
+                    
+                    if residual_score is not None:
+                        self.assert_test(
+                            effective_score == residual_score,
+                            f"Risk '{risk.get('title')}' uses residual_score as effective_score",
+                            f"Expected {residual_score}, got {effective_score}"
+                        )
+                    else:
+                        self.assert_test(
+                            effective_score == inherent_score,
+                            f"Risk '{risk.get('title')}' uses inherent_score as effective_score",
+                            f"Expected {inherent_score}, got {effective_score}"
+                        )
+                
+        except Exception as e:
+            self.assert_test(False, "Sorting logic test", f"Exception: {str(e)}")
+    
+    def test_required_fields(self):
+        """Test that each risk contains all required fields for the interactive table"""
+        print(f"\n🔍 Testing Required Fields for Interactive Table...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                required_fields = [
+                    "id", "title", "category", "related_department", "residual_score", 
+                    "inherent_score", "effective_score", "impact", "residual_impact", 
+                    "likelihood", "residual_likelihood", "impact_unit", "status", 
+                    "owner_name", "owner_email", "tags", "created_at", "updated_at"
+                ]
+                
+                for i, risk in enumerate(risks):
+                    for field in required_fields:
+                        self.assert_test(
+                            field in risk,
+                            f"Risk {i+1} contains {field} field",
+                            f"Missing field: {field} in risk '{risk.get('title', 'Unknown')}'"
+                        )
+                
+                # Test specific field types and formats
+                for i, risk in enumerate(risks):
+                    # Test that category is properly formatted
+                    category = risk.get("category", "")
+                    self.assert_test(
+                        isinstance(category, str) and len(category) > 0,
+                        f"Risk {i+1} has valid category format",
+                        f"Category: {category}"
+                    )
+                    
+                    # Test that tags is a list
+                    tags = risk.get("tags", [])
+                    self.assert_test(
+                        isinstance(tags, list),
+                        f"Risk {i+1} has tags as list",
+                        f"Tags type: {type(tags)}"
+                    )
+                    
+                    # Test that scores are numbers
+                    for score_field in ["inherent_score", "effective_score"]:
+                        score = risk.get(score_field)
+                        self.assert_test(
+                            isinstance(score, (int, float)),
+                            f"Risk {i+1} has {score_field} as number",
+                            f"{score_field}: {score} (type: {type(score)})"
+                        )
+                
+        except Exception as e:
+            self.assert_test(False, "Required fields test", f"Exception: {str(e)}")
+    
+    def test_top_10_limit(self):
+        """Test that endpoint returns maximum 10 risks even if more exist"""
+        print(f"\n🔍 Testing Top 10 Limit...")
+        
+        # Create more than 10 amount-based risks
+        for i in range(12):
+            self.create_test_risk(
+                f"Limit Test Risk {i+1}", "amount_usd", 10000 + (i * 1000), 20.0 + i,
+                tags=["test", "limit"], department=f"Department {i+1}"
+            )
+        
+        time.sleep(1)  # Allow for data consistency
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                total_amount_risks = data.get("total_amount_risks", 0)
+                top_count = data.get("top_count", 0)
+                
+                # Test that we get at most 10 risks
+                self.assert_test(
+                    len(risks) <= 10,
+                    "Returns at most 10 risks",
+                    f"Returned {len(risks)} risks"
+                )
+                
+                # Test that top_count matches actual returned count
+                self.assert_test(
+                    top_count == len(risks),
+                    "top_count matches actual returned risk count",
+                    f"top_count: {top_count}, actual: {len(risks)}"
+                )
+                
+                # Test that top_count is min(10, total_amount_risks)
+                expected_top_count = min(10, total_amount_risks)
+                self.assert_test(
+                    top_count == expected_top_count,
+                    "top_count equals min(10, total_amount_risks)",
+                    f"Expected: {expected_top_count}, got: {top_count}"
+                )
+                
+                # If we have more than 10 amount-based risks, verify we get exactly 10
+                if total_amount_risks > 10:
+                    self.assert_test(
+                        len(risks) == 10,
+                        "Returns exactly 10 risks when more than 10 exist",
+                        f"Returned {len(risks)} risks with {total_amount_risks} total"
+                    )
+                
+        except Exception as e:
+            self.assert_test(False, "Top 10 limit test", f"Exception: {str(e)}")
+    
+    def test_data_accuracy(self):
+        """Test data accuracy including residual_score prioritization and currency units"""
+        print(f"\n🔍 Testing Data Accuracy...")
+        
+        # Create a risk with both inherent and residual scores
+        test_risk = self.create_test_risk(
+            "Data Accuracy Test Risk", "amount_eur", 80000, 50.0,  # Inherent: 40000
+            residual_impact=60000, residual_likelihood=30.0,  # Residual: 18000
+            tags=["accuracy", "test"], department="Finance"
+        )
+        
+        time.sleep(1)  # Allow for data consistency
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/dashboard/top-amount-risks", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                risks = data.get("risks", [])
+                
+                # Find our test risk
+                test_risk_data = None
+                for risk in risks:
+                    if risk.get("title") == "Data Accuracy Test Risk":
+                        test_risk_data = risk
+                        break
+                
+                if test_risk_data:
+                    # Test residual_score prioritization
+                    self.assert_test(
+                        test_risk_data.get("effective_score") == test_risk_data.get("residual_score"),
+                        "Residual score is prioritized over inherent score for effective_score",
+                        f"effective_score: {test_risk_data.get('effective_score')}, residual_score: {test_risk_data.get('residual_score')}"
+                    )
+                    
+                    # Test currency unit preservation
+                    self.assert_test(
+                        test_risk_data.get("impact_unit") == "amount_eur",
+                        "Currency unit is correctly preserved",
+                        f"Expected: amount_eur, got: {test_risk_data.get('impact_unit')}"
+                    )
+                    
+                    # Test impact values are correctly returned
+                    self.assert_test(
+                        test_risk_data.get("impact") == 80000,
+                        "Impact value is correctly returned",
+                        f"Expected: 80000, got: {test_risk_data.get('impact')}"
+                    )
+                    
+                    self.assert_test(
+                        test_risk_data.get("residual_impact") == 60000,
+                        "Residual impact value is correctly returned",
+                        f"Expected: 60000, got: {test_risk_data.get('residual_impact')}"
+                    )
+                
+                # Test all currency units are supported
+                supported_units = ['amount', 'amount_usd', 'amount_eur', 'amount_tl', 'amount_rub']
+                found_units = set()
+                
+                for risk in risks:
+                    impact_unit = risk.get("impact_unit", "")
+                    if impact_unit:
+                        found_units.add(impact_unit)
+                
+                for unit in found_units:
+                    self.assert_test(
+                        unit in supported_units,
+                        f"Impact unit '{unit}' is supported",
+                        f"Unsupported unit found: {unit}"
+                    )
+                
+        except Exception as e:
+            self.assert_test(False, "Data accuracy test", f"Exception: {str(e)}")
+    
+    def run_all_tests(self):
+        """Run all tests for the Top Amount-Based Risks API endpoint"""
+        print("🚀 Starting Top Amount-Based Risks API Tests")
+        print("=" * 80)
+        
+        # Authenticate first
+        if not self.authenticate():
+            print("❌ Authentication failed. Cannot proceed with tests.")
+            return False
+        
+        try:
+            # Test 1: Endpoint accessibility
+            if not self.test_endpoint_accessibility():
+                print("❌ Endpoint not accessible. Skipping remaining tests.")
+                return False
+            
+            # Test 2: Response structure
+            self.test_response_structure()
+            
+            # Test 3: Amount-based filtering
+            self.test_amount_based_filtering()
+            
+            # Test 4: Sorting logic
+            self.test_sorting_logic()
+            
+            # Test 5: Required fields
+            self.test_required_fields()
+            
+            # Test 6: Top 10 limit
+            self.test_top_10_limit()
+            
+            # Test 7: Data accuracy
+            self.test_data_accuracy()
+            
+        finally:
+            # Clean up test data
+            print(f"\n🧹 Cleaning up test data...")
+            self.cleanup_test_risks()
+        
+        self.print_summary()
+        return self.failed == 0
+
 if __name__ == "__main__":
+    # Run Top Amount-Based Risks API Test (Priority test based on review request)
+    print("🚀 Starting Top Amount-Based Risks API Tests")
+    print("=" * 80)
+    top_amount_test = TopAmountRisksAPITest()
+    top_amount_success = top_amount_test.run_all_tests()
+    
+    print("\n" + "=" * 80)
+    
     # Run KRI-Based Risk Status Test (Priority test based on review request)
     print("🚀 Starting KRI-Based Risk Status and Heat Map Critical Calculation Tests")
     print("=" * 80)
@@ -5160,11 +5712,12 @@ if __name__ == "__main__":
     # Overall summary
     print(f"\n{'='*80}")
     print("OVERALL TEST SUMMARY:")
+    print(f"Top Amount-Based Risks API: {'✅ PASSED' if top_amount_success else '❌ FAILED'}")
     print(f"KRI-Based Risk Status: {'✅ PASSED' if kri_success else '❌ FAILED'}")
     print(f"Phase C Heat Map Dashboard: {'✅ PASSED' if phase_c_success else '❌ FAILED'}")
     print(f"Dashboard Endpoints: {'✅ PASSED' if dashboard_success else '❌ FAILED'}")
     print(f"6-Level KRI Classification: {'✅ PASSED' if kri_classification_success else '❌ FAILED'}")
     print(f"{'='*80}")
     
-    if not (kri_success and phase_c_success and dashboard_success and kri_classification_success):
+    if not (top_amount_success and kri_success and phase_c_success and dashboard_success and kri_classification_success):
         sys.exit(1)
