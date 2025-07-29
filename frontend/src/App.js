@@ -6489,6 +6489,13 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         </div>
       )}
 
+      {/* Top 10 Amount-Based Risks Interactive Table */}
+      {topAmountRisks && (
+        <div className="mb-8">
+          <TopAmountRisksTable data={topAmountRisks} />
+        </div>
+      )}
+
       {/* Heat Map */}
       <HeatMap heatmapData={heatmapData} />
     </main>
