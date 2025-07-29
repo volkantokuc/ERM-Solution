@@ -605,6 +605,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
+  - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
+    implemented: false
+    working: false
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User requested to move the Aggregate Risk Breakdown by Department table (pie chart visualization) to the bottom of the Dashboard page, below the heat map section, without distorting functionality. Need to locate the department breakdown section in the dashboard layout and reposition it after the heat map while preserving all interactive features and data."
+
   - task: "Update High Risks Card and Remove Strategic Goals/ERM Cards"
     implemented: true
     working: true
