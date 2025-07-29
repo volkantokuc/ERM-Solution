@@ -3301,6 +3301,394 @@ class ERMBackendTest(unittest.TestCase):
         
         print("Test cleanup completed")
 
+    def test_strategic_goals_breakdown_endpoint(self):
+        """Comprehensive testing of Strategic Goals Breakdown API endpoint for dashboard replacement of Medium Risks card"""
+        print("\n=== Testing Strategic Goals Breakdown API Endpoint ===")
+        
+        headers = {"Authorization": f"Bearer {ERMBackendTest.auth_token}"}
+        risk_ids = []  # To store created risk IDs for cleanup
+        
+        # Test Case 1: Create risks with amount-based impact units and strategic goals
+        print("Creating test risks with strategic goals and amount-based impact units...")
+        
+        # Risk 1: Strategic Goal 1 with amount_usd
+        risk_data_1 = {
+            "title": "Financial Risk - Strategic Goal 1",
+            "description": "Risk related to strategic goal 1",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 25.0,
+            "impact": 100000,
+            "impact_unit": "amount_usd",
+            "residual_likelihood": 15.0,
+            "residual_impact": 60000,
+            "strategic_goals": "Increase market share by 20% through digital transformation initiatives",
+            "related_department": "Information Technology",
+            "tags": ["test", "strategic-goals"]
+        }
+        
+        # Risk 2: Strategic Goal 1 with amount_eur (same strategic goal)
+        risk_data_2 = {
+            "title": "Market Risk - Strategic Goal 1",
+            "description": "Another risk for strategic goal 1",
+            "category": "market",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 30.0,
+            "impact": 200000,
+            "impact_unit": "amount_eur",
+            "strategic_goals": "Increase market share by 20% through digital transformation initiatives",
+            "related_department": "Marketing",
+            "tags": ["test", "strategic-goals"]
+        }
+        
+        # Risk 3: Strategic Goal 2 with amount_tl
+        risk_data_3 = {
+            "title": "Operational Risk - Strategic Goal 2",
+            "description": "Risk related to strategic goal 2",
+            "category": "operational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 40.0,
+            "impact": 500000,
+            "impact_unit": "amount_tl",
+            "residual_likelihood": 25.0,
+            "residual_impact": 300000,
+            "strategic_goals": "Reduce operational costs by 15% while maintaining service quality",
+            "related_department": "Operations",
+            "tags": ["test", "strategic-goals"]
+        }
+        
+        # Risk 4: Strategic Goal 3 with amount_rub
+        risk_data_4 = {
+            "title": "Compliance Risk - Strategic Goal 3",
+            "description": "Risk related to strategic goal 3",
+            "category": "compliance_reputational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 20.0,
+            "impact": 300000,
+            "impact_unit": "amount_rub",
+            "strategic_goals": "Achieve 100% regulatory compliance across all business units",
+            "related_department": "Compliance",
+            "tags": ["test", "strategic-goals"]
+        }
+        
+        # Risk 5: Strategic Goal 4 with amount (generic)
+        risk_data_5 = {
+            "title": "Strategic Risk - Strategic Goal 4",
+            "description": "Risk related to strategic goal 4",
+            "category": "strategic",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 35.0,
+            "impact": 400000,
+            "impact_unit": "amount",
+            "strategic_goals": "Expand into 3 new international markets within 2 years",
+            "related_department": "Strategy",
+            "tags": ["test", "strategic-goals"]
+        }
+        
+        # Risk 6: Very long strategic goal (edge case)
+        very_long_strategic_goal = "Implement comprehensive enterprise-wide digital transformation program including cloud migration, AI/ML integration, process automation, cybersecurity enhancement, data analytics platform deployment, and employee digital skills development to achieve competitive advantage and operational excellence in the next 5 years while ensuring regulatory compliance and maintaining customer satisfaction levels above 95%"
+        risk_data_6 = {
+            "title": "Technology Risk - Long Strategic Goal",
+            "description": "Risk with very long strategic goal",
+            "category": "operational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 45.0,
+            "impact": 250000,
+            "impact_unit": "amount_usd",
+            "strategic_goals": very_long_strategic_goal,
+            "related_department": "Technology",
+            "tags": ["test", "strategic-goals", "long-goal"]
+        }
+        
+        # Risk 7: Empty strategic goal (edge case)
+        risk_data_7 = {
+            "title": "Risk with Empty Strategic Goal",
+            "description": "Risk with empty strategic goal",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 30.0,
+            "impact": 150000,
+            "impact_unit": "amount_eur",
+            "strategic_goals": "",
+            "related_department": "Finance",
+            "tags": ["test", "strategic-goals", "empty-goal"]
+        }
+        
+        # Risk 8: No strategic goal field (edge case)
+        risk_data_8 = {
+            "title": "Risk with No Strategic Goal Field",
+            "description": "Risk without strategic goal field",
+            "category": "market",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 25.0,
+            "impact": 180000,
+            "impact_unit": "amount_tl",
+            "related_department": "Marketing",
+            "tags": ["test", "strategic-goals", "no-goal"]
+        }
+        
+        # Risk 9: Non-amount impact unit (should be excluded)
+        risk_data_9 = {
+            "title": "Risk with Non-Amount Impact Unit",
+            "description": "Risk with percentage impact unit - should be excluded",
+            "category": "operational",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 50.0,
+            "impact": 25,
+            "impact_unit": "%",
+            "strategic_goals": "Should not appear in breakdown due to non-amount impact unit",
+            "related_department": "Operations",
+            "tags": ["test", "strategic-goals", "excluded"]
+        }
+        
+        # Risk 10: Amount unit but no strategic goal (should be excluded)
+        risk_data_10 = {
+            "title": "Amount Risk with No Strategic Goal",
+            "description": "Risk with amount unit but no strategic goal - should be excluded",
+            "category": "financial",
+            "owner_id": ERMBackendTest.user_id,
+            "owner_name": "Test Admin",
+            "owner_email": "test@admin.com",
+            "likelihood": 40.0,
+            "impact": 220000,
+            "impact_unit": "amount_usd",
+            "related_department": "Finance",
+            "tags": ["test", "strategic-goals", "excluded"]
+        }
+        
+        # Create all test risks
+        print("Creating test risks for strategic goals breakdown testing...")
+        
+        test_risks = [risk_data_1, risk_data_2, risk_data_3, risk_data_4, risk_data_5, 
+                     risk_data_6, risk_data_7, risk_data_8, risk_data_9, risk_data_10]
+        
+        for i, risk_data in enumerate(test_risks, 1):
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            self.assertEqual(response.status_code, 200, f"Risk {i} creation failed: {response.text}")
+            risk = response.json()
+            risk_ids.append(risk["id"])
+            print(f"Created risk {i}: {risk['title']}")
+        
+        print(f"Successfully created {len(risk_ids)} test risks")
+        
+        # Calculate expected scores for verification
+        # Risk 1: residual_score = 60000 * (15/100) = 9000
+        # Risk 2: inherent_score = 200000 * (30/100) = 60000 (no residual)
+        # Risk 3: residual_score = 300000 * (25/100) = 75000
+        # Risk 4: inherent_score = 300000 * (20/100) = 60000 (no residual)
+        # Risk 5: inherent_score = 400000 * (35/100) = 140000 (no residual)
+        # Risk 6: inherent_score = 250000 * (45/100) = 112500 (no residual)
+        # Risk 7: inherent_score = 150000 * (30/100) = 45000 (empty strategic goal)
+        # Risk 8: inherent_score = 180000 * (25/100) = 45000 (no strategic goal field)
+        # Risk 9: excluded (non-amount impact unit)
+        # Risk 10: excluded (no strategic goal)
+        
+        expected_scores = {
+            "Increase market share by 20% through digital transformation initiatives": 9000 + 60000,  # Risk 1 + Risk 2
+            "Reduce operational costs by 15% while maintaining service quality": 75000,  # Risk 3
+            "Achieve 100% regulatory compliance across all business units": 60000,  # Risk 4
+            "Expand into 3 new international markets within 2 years": 140000,  # Risk 5
+            very_long_strategic_goal: 112500,  # Risk 6
+            "Unspecified Strategic Goal": 45000 + 45000  # Risk 7 (empty) + Risk 8 (no field)
+        }
+        
+        # Test the strategic goals breakdown endpoint
+        print("\nTesting strategic goals breakdown endpoint...")
+        response = requests.get(f"{BASE_URL}/dashboard/strategic-goals-breakdown", headers=headers)
+        self.assertEqual(response.status_code, 200, f"Strategic goals breakdown failed: {response.text}")
+        breakdown_data = response.json()
+        
+        print(f"Strategic goals breakdown response: {json.dumps(breakdown_data, indent=2)}")
+        
+        # Test 1: Verify response structure
+        print("\n--- Test 1: Response Structure ---")
+        required_fields = ["strategic_goals", "total_aggregate_score", "total_amount_risks", "total_goals_count", "showing_top"]
+        for field in required_fields:
+            self.assertIn(field, breakdown_data, f"Missing required field: {field}")
+            print(f"✅ Field '{field}' present in response")
+        
+        # Test 2: Verify data types
+        print("\n--- Test 2: Data Types ---")
+        self.assertIsInstance(breakdown_data["strategic_goals"], list, "strategic_goals should be a list")
+        self.assertIsInstance(breakdown_data["total_aggregate_score"], (int, float), "total_aggregate_score should be numeric")
+        self.assertIsInstance(breakdown_data["total_amount_risks"], int, "total_amount_risks should be integer")
+        self.assertIsInstance(breakdown_data["total_goals_count"], int, "total_goals_count should be integer")
+        self.assertIsInstance(breakdown_data["showing_top"], int, "showing_top should be integer")
+        print("✅ All data types are correct")
+        
+        # Test 3: Verify amount-based filtering
+        print("\n--- Test 3: Amount-Based Filtering ---")
+        # Should include 8 risks (Risk 1-8, excluding Risk 9 with % unit and Risk 10 with no strategic goal)
+        # But Risk 7 and 8 will be grouped under "Unspecified Strategic Goal"
+        expected_total_risks = 8  # Risks 1-8 (excluding 9 and 10)
+        self.assertEqual(breakdown_data["total_amount_risks"], expected_total_risks, 
+                        f"Expected {expected_total_risks} amount-based risks, got {breakdown_data['total_amount_risks']}")
+        print(f"✅ Correctly filtered to {expected_total_risks} amount-based risks with strategic goals")
+        
+        # Test 4: Verify strategic goals grouping
+        print("\n--- Test 4: Strategic Goals Grouping ---")
+        strategic_goals = breakdown_data["strategic_goals"]
+        
+        # Verify each strategic goal has required fields
+        for goal in strategic_goals:
+            required_goal_fields = ["goal", "full_goal", "total_score", "risk_count", "risks", "average_score", "currency_breakdown"]
+            for field in required_goal_fields:
+                self.assertIn(field, goal, f"Missing field '{field}' in strategic goal")
+            print(f"✅ Strategic goal '{goal['goal'][:50]}...' has all required fields")
+        
+        # Test 5: Verify score calculation (effective_score logic)
+        print("\n--- Test 5: Score Calculation ---")
+        total_expected_score = sum(expected_scores.values())
+        actual_total_score = breakdown_data["total_aggregate_score"]
+        self.assertAlmostEqual(actual_total_score, total_expected_score, delta=1.0,
+                              msg=f"Total aggregate score mismatch. Expected {total_expected_score}, got {actual_total_score}")
+        print(f"✅ Total aggregate score correct: {actual_total_score}")
+        
+        # Test 6: Verify top 5 limit
+        print("\n--- Test 6: Top 5 Limit ---")
+        self.assertLessEqual(len(strategic_goals), 5, "Should return maximum 5 strategic goals")
+        self.assertEqual(breakdown_data["showing_top"], min(5, breakdown_data["total_goals_count"]), 
+                        "showing_top should equal min(5, total_goals_count)")
+        print(f"✅ Correctly limited to top {len(strategic_goals)} strategic goals")
+        
+        # Test 7: Verify sorting by total_score descending
+        print("\n--- Test 7: Sorting by Total Score ---")
+        for i in range(len(strategic_goals) - 1):
+            self.assertGreaterEqual(strategic_goals[i]["total_score"], strategic_goals[i + 1]["total_score"],
+                                   "Strategic goals should be sorted by total_score in descending order")
+        print("✅ Strategic goals correctly sorted by total_score (descending)")
+        
+        # Test 8: Verify currency breakdown
+        print("\n--- Test 8: Currency Breakdown ---")
+        for goal in strategic_goals:
+            currency_breakdown = goal["currency_breakdown"]
+            self.assertIsInstance(currency_breakdown, dict, "currency_breakdown should be a dictionary")
+            
+            # Verify currency breakdown structure
+            for currency, breakdown in currency_breakdown.items():
+                self.assertIn("count", breakdown, f"Missing 'count' in currency breakdown for {currency}")
+                self.assertIn("total_score", breakdown, f"Missing 'total_score' in currency breakdown for {currency}")
+                self.assertIsInstance(breakdown["count"], int, f"Count should be integer for {currency}")
+                self.assertIsInstance(breakdown["total_score"], (int, float), f"Total score should be numeric for {currency}")
+            
+            print(f"✅ Currency breakdown verified for goal: {goal['goal'][:30]}...")
+        
+        # Test 9: Verify long strategic goal truncation
+        print("\n--- Test 9: Long Strategic Goal Truncation ---")
+        long_goal = next((g for g in strategic_goals if len(g["full_goal"]) > 100), None)
+        if long_goal:
+            self.assertTrue(long_goal["goal"].endswith("..."), "Long strategic goal should be truncated with '...'")
+            self.assertEqual(len(long_goal["goal"]), 103, "Truncated goal should be 100 chars + '...'")
+            self.assertEqual(long_goal["full_goal"], very_long_strategic_goal, "full_goal should contain complete text")
+            print("✅ Long strategic goal correctly truncated")
+        
+        # Test 10: Verify empty/missing strategic goals handling
+        print("\n--- Test 10: Empty/Missing Strategic Goals Handling ---")
+        unspecified_goal = next((g for g in strategic_goals if g["goal"] == "Unspecified Strategic Goal"), None)
+        if unspecified_goal:
+            # Should contain risks 7 and 8 (empty and missing strategic goals)
+            expected_unspecified_count = 2
+            self.assertEqual(unspecified_goal["risk_count"], expected_unspecified_count,
+                           f"Unspecified Strategic Goal should have {expected_unspecified_count} risks")
+            print("✅ Empty and missing strategic goals correctly grouped as 'Unspecified Strategic Goal'")
+        
+        # Test 11: Verify risks array structure
+        print("\n--- Test 11: Risks Array Structure ---")
+        for goal in strategic_goals:
+            for risk in goal["risks"]:
+                required_risk_fields = ["id", "title", "score", "impact_unit", "department"]
+                for field in required_risk_fields:
+                    self.assertIn(field, risk, f"Missing field '{field}' in risk within strategic goal")
+                
+                # Verify impact unit is amount-based
+                self.assertIn(risk["impact_unit"], ["amount", "amount_usd", "amount_eur", "amount_tl", "amount_rub"],
+                             f"Risk should have amount-based impact unit, got {risk['impact_unit']}")
+            
+            print(f"✅ Risks array structure verified for goal with {goal['risk_count']} risks")
+        
+        # Test 12: Verify average score calculation
+        print("\n--- Test 12: Average Score Calculation ---")
+        for goal in strategic_goals:
+            if goal["risk_count"] > 0:
+                expected_average = goal["total_score"] / goal["risk_count"]
+                self.assertAlmostEqual(goal["average_score"], expected_average, delta=0.01,
+                                     msg=f"Average score calculation incorrect for goal: {goal['goal'][:30]}")
+            else:
+                self.assertEqual(goal["average_score"], 0, "Average score should be 0 for goals with no risks")
+        print("✅ Average score calculations verified")
+        
+        # Test 13: Test endpoint with no amount-based risks with strategic goals
+        print("\n--- Test 13: Edge Case - No Qualifying Risks ---")
+        
+        # Delete all test risks temporarily
+        for risk_id in risk_ids:
+            requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+        
+        # Test endpoint with no qualifying risks
+        response = requests.get(f"{BASE_URL}/dashboard/strategic-goals-breakdown", headers=headers)
+        self.assertEqual(response.status_code, 200, "Endpoint should handle no qualifying risks gracefully")
+        
+        empty_data = response.json()
+        self.assertEqual(empty_data["strategic_goals"], [], "Should return empty strategic goals array")
+        self.assertEqual(empty_data["total_aggregate_score"], 0, "Total aggregate score should be 0")
+        self.assertEqual(empty_data["total_amount_risks"], 0, "Total amount risks should be 0")
+        self.assertEqual(empty_data["total_goals_count"], 0, "Total goals count should be 0")
+        self.assertEqual(empty_data["showing_top"], 0, "Showing top should be 0")
+        print("✅ Endpoint handles no qualifying risks correctly")
+        
+        # Recreate test risks for final verification
+        print("\nRecreating test risks for final verification...")
+        risk_ids = []
+        for i, risk_data in enumerate(test_risks[:6], 1):  # Only create first 6 risks for final test
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            self.assertEqual(response.status_code, 200, f"Risk {i} recreation failed: {response.text}")
+            risk = response.json()
+            risk_ids.append(risk["id"])
+        
+        # Final verification
+        response = requests.get(f"{BASE_URL}/dashboard/strategic-goals-breakdown", headers=headers)
+        self.assertEqual(response.status_code, 200, "Final verification failed")
+        final_data = response.json()
+        
+        print(f"\nFinal verification - Strategic goals found: {len(final_data['strategic_goals'])}")
+        print(f"Total aggregate score: {final_data['total_aggregate_score']}")
+        print(f"Total amount risks: {final_data['total_amount_risks']}")
+        
+        # Clean up test risks
+        print("\nCleaning up test risks...")
+        for risk_id in risk_ids:
+            requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+        
+        print("✅ Strategic Goals Breakdown API endpoint testing completed successfully!")
+        print("\n=== STRATEGIC GOALS BREAKDOWN ENDPOINT VERIFICATION SUMMARY ===")
+        print("✅ NEW API ENDPOINT: GET /api/dashboard/strategic-goals-breakdown returns proper structure")
+        print("✅ AMOUNT-BASED FILTERING: Only processes risks with amount-based impact units and strategic_goals")
+        print("✅ STRATEGIC GOALS GROUPING: Properly groups risks by strategic_goals field content")
+        print("✅ SCORE CALCULATION: Correctly calculates effective_score (residual_score if available, otherwise inherent_score)")
+        print("✅ RESPONSE STRUCTURE: Each strategic goal contains all required fields")
+        print("✅ TOP 5 LIMIT: Returns maximum 5 strategic goals sorted by total_score descending")
+        print("✅ CURRENCY BREAKDOWN: Correctly groups risks by impact_unit within each strategic goal")
+        print("✅ EDGE CASES: Handles empty strategic_goals, long text (>100 chars), and missing strategic_goals")
+        print("✅ All test cases passed - Strategic Goals Breakdown endpoint is fully functional!")
+
     def test_30_smtp_configuration_system(self):
         """Test comprehensive SMTP Configuration system"""
         print("\n=== Testing Enterprise SMTP Configuration System ===")
