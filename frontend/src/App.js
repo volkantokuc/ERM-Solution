@@ -2277,7 +2277,7 @@ const RiskAppetite = () => {
   const [showAddEnterprise, setShowAddEnterprise] = useState(false);
   const [newEnterpriseName, setNewEnterpriseName] = useState('');
 
-  // Initialize enterprises and load default enterprise data
+  // Initialize enterprises and load risk appetite data from backend
   useEffect(() => {
     const initializeData = async () => {
       try {
@@ -2293,13 +2293,8 @@ const RiskAppetite = () => {
         
         setEnterprises(defaultEnterprises);
         
-        // Load default enterprise data
-        const defaultAppetites = getDefaultAppetites();
-        setAppetites({ 
-          'default': defaultAppetites,
-          'subsidiary1': getDefaultAppetites(),
-          'subsidiary2': getDefaultAppetites()
-        });
+        // Load risk appetite data from backend
+        await fetchRiskAppetiteData();
         
       } catch (error) {
         console.error('Error initializing risk appetite data:', error);
@@ -2311,6 +2306,44 @@ const RiskAppetite = () => {
 
     initializeData();
   }, []);
+
+  // Fetch risk appetite data from backend
+  const fetchRiskAppetiteData = async () => {
+    try {
+      const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
+      const data = response.data.kri_thresholds;
+      
+      // Transform backend data to match frontend structure
+      const transformedData = {};
+      Object.keys(data).forEach(categoryKey => {
+        const category = data[categoryKey];
+        transformedData[categoryKey] = {
+          low: category.score_thresholds?.low || 8,
+          medium: category.score_thresholds?.medium || 15, 
+          high: category.score_thresholds?.high || 25,
+          statement: category.statement || '',
+          kris: category.kris || []
+        };
+      });
+      
+      // Set the transformed data for all enterprises (in real app, this would be per enterprise)
+      setAppetites({
+        'default': transformedData,
+        'subsidiary1': transformedData,
+        'subsidiary2': transformedData
+      });
+      
+    } catch (error) {
+      console.error('Error fetching risk appetite data:', error);
+      // If fetch fails, initialize with default data
+      const defaultAppetites = getDefaultAppetites();
+      setAppetites({ 
+        'default': defaultAppetites,
+        'subsidiary1': getDefaultAppetites(),
+        'subsidiary2': getDefaultAppetites()
+      });
+    }
+  };
 
   // Enhanced default appetites with new KRI structure
   const getDefaultAppetites = () => ({
