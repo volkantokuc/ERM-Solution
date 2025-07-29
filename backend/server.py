@@ -3313,6 +3313,107 @@ async def get_strategic_goals_breakdown(current_user: dict = Depends(verify_toke
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching strategic goals breakdown: {str(e)}")
 
+@api_router.get("/dashboard/critical-risks")
+async def get_critical_risks(current_user: dict = Depends(verify_token)):
+    """Get critical risks data for dashboard High Risks card visualization"""
+    try:
+        # Get all risks
+        risks_cursor = db.risks.find()
+        critical_risks = []
+        
+        async for risk in risks_cursor:
+            # Remove MongoDB _id
+            risk.pop("_id", None)
+            
+            # Calculate effective risk score (prioritize residual score if available)
+            risk_score = risk.get('residual_score') if risk.get('residual_score') is not None else risk.get('inherent_score', 0)
+            
+            # Define critical threshold (score >= 15 based on 6-level classification)
+            if risk_score >= 15:
+                risk_data = {
+                    "id": risk.get("id"),
+                    "title": risk.get("title", ""),
+                    "category": risk.get("category", "").replace('_', ' ').title(),
+                    "related_department": risk.get("related_department", "Unassigned"),
+                    "effective_score": risk_score,
+                    "residual_score": risk.get("residual_score"),
+                    "inherent_score": risk.get("inherent_score", 0),
+                    "impact": risk.get("impact", 0),
+                    "residual_impact": risk.get("residual_impact"),
+                    "likelihood": risk.get("likelihood", 0),
+                    "residual_likelihood": risk.get("residual_likelihood"),
+                    "impact_unit": risk.get("impact_unit", ""),
+                    "status": risk.get("status", "active"),
+                    "owner_name": risk.get("owner_name", ""),
+                    "owner_email": risk.get("owner_email", ""),
+                    "tags": risk.get("tags", []),
+                    "strategic_goals": risk.get("strategic_goals", ""),
+                    "created_at": risk.get("created_at"),
+                    "updated_at": risk.get("updated_at")
+                }
+                
+                critical_risks.append(risk_data)
+        
+        # Sort by effective score in descending order (highest risk first)
+        sorted_critical_risks = sorted(critical_risks, key=lambda x: x['effective_score'], reverse=True)
+        
+        # Calculate statistics
+        total_critical_count = len(critical_risks)
+        
+        # Top 5 critical risks for detailed view
+        top_critical_risks = sorted_critical_risks[:5]
+        
+        # Category breakdown
+        category_breakdown = {}
+        for risk in critical_risks:
+            category = risk["category"]
+            if category not in category_breakdown:
+                category_breakdown[category] = {
+                    "count": 0,
+                    "total_score": 0,
+                    "avg_score": 0
+                }
+            category_breakdown[category]["count"] += 1
+            category_breakdown[category]["total_score"] += risk["effective_score"]
+        
+        # Calculate averages
+        for category, data in category_breakdown.items():
+            data["avg_score"] = data["total_score"] / data["count"] if data["count"] > 0 else 0
+        
+        # Department breakdown
+        department_breakdown = {}
+        for risk in critical_risks:
+            dept = risk["related_department"]
+            if dept not in department_breakdown:
+                department_breakdown[dept] = {
+                    "count": 0,
+                    "total_score": 0,
+                    "avg_score": 0
+                }
+            department_breakdown[dept]["count"] += 1
+            department_breakdown[dept]["total_score"] += risk["effective_score"]
+        
+        # Calculate department averages
+        for dept, data in department_breakdown.items():
+            data["avg_score"] = data["total_score"] / data["count"] if data["count"] > 0 else 0
+        
+        # Sort breakdowns by count
+        sorted_categories = sorted(category_breakdown.items(), key=lambda x: x[1]["count"], reverse=True)
+        sorted_departments = sorted(department_breakdown.items(), key=lambda x: x[1]["count"], reverse=True)
+        
+        return {
+            "total_critical_count": total_critical_count,
+            "top_critical_risks": top_critical_risks,
+            "category_breakdown": dict(sorted_categories[:5]),  # Top 5 categories
+            "department_breakdown": dict(sorted_departments[:5]),  # Top 5 departments
+            "average_critical_score": sum(risk["effective_score"] for risk in critical_risks) / total_critical_count if total_critical_count > 0 else 0,
+            "highest_critical_score": sorted_critical_risks[0]["effective_score"] if sorted_critical_risks else 0,
+            "critical_threshold": 15
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching critical risks: {str(e)}")
+
 @api_router.get("/system/status")
 async def get_system_status(current_user: dict = Depends(verify_token)):
     """Get system status information"""
