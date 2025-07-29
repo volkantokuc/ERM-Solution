@@ -5813,7 +5813,7 @@ const Dashboard = () => {
 };
 
 // Dashboard Content Component
-const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRisks }) => {
+const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRisks, strategicGoalsBreakdown }) => {
   const getRiskLevelColor = (level) => {
     switch (level) {
       case 'high': return 'bg-red-500';
