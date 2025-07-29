@@ -904,10 +904,9 @@ frontend:
         comment: "✅ KRI PERSISTENCE FULLY VERIFIED: Successfully tested the KRI persistence functionality as specified in the review request. ✅ GET /api/risk-appetite/kri-thresholds VERIFICATION: Endpoint returns 200 status with proper KRI configuration structure. Response contains kri_thresholds object with all required categories and KRI definitions. Found existing KRI configuration including 'EBITDA UPDATED PERSISTENCE TEST' which demonstrates persistence is working. ✅ PUT /api/risk-appetite/kri-thresholds VERIFICATION: Endpoint successfully saves changes to MongoDB database. Modified test KRI values (reference: 150000→160000, in_tolerance: 250000→260000, out_of_tolerance: 350000→360000) and confirmed successful save with 200 status response. Database write operations are working correctly. ✅ PERSISTENCE CYCLE VERIFICATION: Tested complete update/fetch cycle to verify persistence. After PUT operation, subsequent GET request retrieved the updated values correctly, confirming data is persisted in database rather than returning defaults. Values were properly saved: reference=160000, in_tolerance=260000, out_of_tolerance=360000. ✅ DATABASE PERSISTENCE VERIFICATION: KRI configuration changes persist between API calls, demonstrating proper MongoDB storage. Updated KRI values remain available after database write/read cycle. Configuration is not reset to defaults, confirming proper persistence implementation. ✅ RESTORATION VERIFICATION: Successfully restored original KRI configuration after testing to maintain system state. Cleanup operations work correctly, demonstrating full CRUD functionality for KRI persistence. ✅ MINOR STRUCTURAL NOTE: Observed nested kri_thresholds structure in response (kri_thresholds.kri_thresholds.financial) which may indicate data structure optimization opportunity, but persistence functionality works correctly regardless. The KRI Persistence functionality is working correctly as specified in the review request - PUT saves changes to database and GET retrieves saved changes (not defaults), with proper persistence verified through update/fetch cycle testing."
 
 test_plan:
-  current_focus: 
-    - "Department Risk Aggregation"
-    - "Action Management Endpoints"
-    - "KRI Persistence"
+  current_focus:
+    - "Fix KRI Persistence Issue on Risk Appetite Page" - COMPLETED ✅
+    - "Fix Risk Form KRI Fetching Issue" - COMPLETED ✅
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
