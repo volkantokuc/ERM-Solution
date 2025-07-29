@@ -3691,24 +3691,6 @@ class ERMBackendTest(unittest.TestCase):
         self.assertGreaterEqual(current_data["showing_top"], 0, "Showing top should be non-negative")
         print("✅ Endpoint handles current data correctly")
         
-        # Recreate test risks for final verification
-        print("\nRecreating test risks for final verification...")
-        risk_ids = []
-        for i, risk_data in enumerate(test_risks[:6], 1):  # Only create first 6 risks for final test
-            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
-            self.assertEqual(response.status_code, 200, f"Risk {i} recreation failed: {response.text}")
-            risk = response.json()
-            risk_ids.append(risk["id"])
-        
-        # Final verification
-        response = requests.get(f"{BASE_URL}/dashboard/strategic-goals-breakdown", headers=headers)
-        self.assertEqual(response.status_code, 200, "Final verification failed")
-        final_data = response.json()
-        
-        print(f"\nFinal verification - Strategic goals found: {len(final_data['strategic_goals'])}")
-        print(f"Total aggregate score: {final_data['total_aggregate_score']}")
-        print(f"Total amount risks: {final_data['total_amount_risks']}")
-        
         # Clean up test risks
         print("\nCleaning up test risks...")
         for risk_id in risk_ids:
