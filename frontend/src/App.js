@@ -6720,12 +6720,19 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           <div className="flex items-center">
             <div className="flex-shrink-0">
               <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-bold text-sm">H</span>
+                <span className="text-white font-bold text-sm">C</span>
               </div>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">High Risks</p>
-              <p className="text-2xl font-bold text-gray-900">{stats?.high_risks || 0}</p>
+              <p className="text-sm font-medium text-gray-500">Critical Risks</p>
+              <div className="flex items-center space-x-2">
+                <p className="text-2xl font-bold text-gray-900">{criticalRisks?.total_critical_count || 0}</p>
+                {criticalRisks?.total_critical_count > 0 && (
+                  <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full font-medium">
+                    Avg: {criticalRisks.average_critical_score.toFixed(1)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>
