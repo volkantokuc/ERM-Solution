@@ -5486,6 +5486,196 @@ const LDAPSSettings = () => {
   );
 };
 
+// Strategic Goals Breakdown Component
+const StrategicGoalsBreakdown = ({ data }) => {
+  const [expandedGoal, setExpandedGoal] = useState(null);
+
+  if (!data || !data.strategic_goals) {
+    return (
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        <h3 className="text-lg font-semibold mb-4">Amount-Based Risk Breakdown by Strategic Goals</h3>
+        <div className="text-center py-8 text-gray-500">
+          <div className="text-4xl mb-2">🎯</div>
+          <p>No strategic goals data available</p>
+          <p className="text-sm">Add strategic goals to your amount-based risks to see breakdown</p>
+        </div>
+      </div>
+    );
+  }
+
+  const getCurrencySymbol = (unit) => {
+    const symbols = {
+      'amount_usd': '$',
+      'amount_eur': '€', 
+      'amount_tl': '₺',
+      'amount_rub': '₽',
+      'amount': ''
+    };
+    return symbols[unit] || '';
+  };
+
+  const getRiskScoreColor = (score) => {
+    if (score >= 15) return 'text-red-600 bg-red-100';
+    if (score >= 9) return 'text-yellow-600 bg-yellow-100';
+    return 'text-green-600 bg-green-100';
+  };
+
+  const getProgressBarColor = (score) => {
+    if (score >= 15) return 'bg-red-500';
+    if (score >= 9) return 'bg-yellow-500';
+    return 'bg-green-500';
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900">Amount-Based Risk Breakdown by Strategic Goals</h3>
+          <p className="text-sm text-gray-600">
+            Showing top {data.showing_top} of {data.total_goals_count} strategic goals | 
+            Total Aggregate Risk Score: <span className="font-semibold">{formatNumber(data.total_aggregate_score, { decimals: 1, showDecimals: true })}</span> | 
+            {data.total_amount_risks} amount-based risks
+          </p>
+        </div>
+        <div className="flex items-center space-x-2">
+          <div className="w-4 h-4 bg-purple-500 rounded-full"></div>
+          <span className="text-sm text-gray-600">Strategic Goals Focus</span>
+        </div>
+      </div>
+
+      {/* Strategic Goals Cards */}
+      <div className="space-y-4">
+        {data.strategic_goals.map((goal, index) => {
+          const isExpanded = expandedGoal === index;
+          const progressPercentage = data.total_aggregate_score > 0 ? (goal.total_score / data.total_aggregate_score) * 100 : 0;
+          
+          return (
+            <div key={index} className="border border-gray-200 rounded-lg overflow-hidden">
+              {/* Goal Header */}
+              <div 
+                className="p-4 bg-gray-50 hover:bg-gray-100 cursor-pointer transition-colors"
+                onClick={() => setExpandedGoal(isExpanded ? null : index)}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-shrink-0 h-8 w-8 bg-purple-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                        {index + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-sm font-medium text-gray-900 truncate">
+                          {goal.goal}
+                        </h4>
+                        <div className="flex items-center space-x-4 mt-1">
+                          <span className="text-xs text-gray-500">
+                            {goal.risk_count} risk{goal.risk_count !== 1 ? 's' : ''}
+                          </span>
+                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getRiskScoreColor(goal.total_score)}`}>
+                            Total: {formatNumber(goal.total_score, { decimals: 1, showDecimals: true })}
+                          </span>
+                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getRiskScoreColor(goal.average_score)}`}>
+                            Avg: {formatNumber(goal.average_score, { decimals: 1, showDecimals: true })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Progress Bar */}
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                        <span>Share of Total Risk</span>
+                        <span>{progressPercentage.toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full ${getProgressBarColor(goal.total_score)}`}
+                          style={{ width: `${Math.max(progressPercentage, 2)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="ml-4 flex items-center">
+                    <span className="text-gray-400">
+                      {isExpanded ? '▼' : '▶'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Expanded Content */}
+              {isExpanded && (
+                <div className="p-4 border-t border-gray-200 bg-white">
+                  {/* Full Strategic Goal Text */}
+                  <div className="mb-4">
+                    <h5 className="text-xs font-medium text-gray-700 mb-2">Strategic Goal (Full Text):</h5>
+                    <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded border">
+                      {goal.full_goal}
+                    </p>
+                  </div>
+
+                  {/* Currency Breakdown */}
+                  <div className="mb-4">
+                    <h5 className="text-xs font-medium text-gray-700 mb-2">Currency Distribution:</h5>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      {Object.entries(goal.currency_breakdown).map(([currency, data]) => (
+                        <div key={currency} className="bg-blue-50 p-2 rounded text-center">
+                          <div className="text-xs font-medium text-blue-900">
+                            {getCurrencySymbol(currency)}{currency.replace('amount_', '').toUpperCase()}
+                          </div>
+                          <div className="text-sm font-bold text-blue-700">
+                            {data.count} risk{data.count !== 1 ? 's' : ''}
+                          </div>
+                          <div className="text-xs text-blue-600">
+                            Score: {formatNumber(data.total_score, { decimals: 1, showDecimals: true })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Individual Risks */}
+                  <div>
+                    <h5 className="text-xs font-medium text-gray-700 mb-2">Individual Risks:</h5>
+                    <div className="space-y-2">
+                      {goal.risks.map((risk) => (
+                        <div key={risk.id} className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-gray-900 truncate">{risk.title}</div>
+                            <div className="text-xs text-gray-500">
+                              {risk.department} • ID: {risk.id}
+                            </div>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <span className="text-xs text-gray-600">
+                              {getCurrencySymbol(risk.impact_unit)}{risk.impact_unit.replace('amount_', '').toUpperCase()}
+                            </span>
+                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getRiskScoreColor(risk.score)}`}>
+                              {formatNumber(risk.score, { decimals: 1, showDecimals: true })}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {data.strategic_goals.length === 0 && (
+        <div className="text-center py-8 text-gray-500">
+          <div className="text-4xl mb-2">🎯</div>
+          <p>No strategic goals found</p>
+          <p className="text-sm">Add strategic goals to your amount-based risks to see breakdown</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Top Amount-Based Risks Interactive Table Component
 const TopAmountRisksTable = ({ data }) => {
   const [sortColumn, setSortColumn] = useState('effective_score');
