@@ -3150,6 +3150,66 @@ async def get_department_breakdown(current_user: dict = Depends(verify_token)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching department breakdown: {str(e)}")
 
+@api_router.get("/dashboard/top-amount-risks")
+async def get_top_amount_risks(current_user: dict = Depends(verify_token)):
+    """Get top 10 amount-based risks with residual scores and tags for dashboard table"""
+    try:
+        # Get all risks
+        risks_cursor = db.risks.find()
+        amount_risks = []
+        
+        # Amount-based impact units
+        amount_units = ['amount', 'amount_usd', 'amount_eur', 'amount_tl', 'amount_rub']
+        
+        async for risk in risks_cursor:
+            # Only include risks with amount-based impact units
+            impact_unit = risk.get('impact_unit', '')
+            if impact_unit in amount_units:
+                # Remove MongoDB _id
+                risk.pop("_id", None)
+                
+                # Calculate effective risk score (prioritize residual score if available)
+                risk_score = risk.get('residual_score') if risk.get('residual_score') is not None else risk.get('inherent_score', 0)
+                
+                # Prepare risk data for table
+                risk_data = {
+                    "id": risk.get("id"),
+                    "title": risk.get("title", ""),
+                    "category": risk.get("category", "").replace('_', ' ').title(),
+                    "related_department": risk.get("related_department", "Unassigned"),
+                    "impact_unit": risk.get("impact_unit", ""),
+                    "impact": risk.get("impact", 0),
+                    "residual_impact": risk.get("residual_impact"),
+                    "likelihood": risk.get("likelihood", 0),
+                    "residual_likelihood": risk.get("residual_likelihood"),
+                    "inherent_score": risk.get("inherent_score", 0),
+                    "residual_score": risk.get("residual_score"),
+                    "effective_score": risk_score,  # Score used for sorting
+                    "status": risk.get("status", "active"),
+                    "owner_name": risk.get("owner_name", ""),
+                    "owner_email": risk.get("owner_email", ""),
+                    "tags": risk.get("tags", []),
+                    "created_at": risk.get("created_at"),
+                    "updated_at": risk.get("updated_at")
+                }
+                
+                amount_risks.append(risk_data)
+        
+        # Sort by effective score (residual if available, otherwise inherent) in descending order
+        sorted_risks = sorted(amount_risks, key=lambda x: x['effective_score'], reverse=True)
+        
+        # Return top 10 risks
+        top_10_risks = sorted_risks[:10]
+        
+        return {
+            "risks": top_10_risks,
+            "total_amount_risks": len(amount_risks),
+            "top_count": min(10, len(amount_risks))
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching top amount risks: {str(e)}")
+
 @api_router.get("/system/status")
 async def get_system_status(current_user: dict = Depends(verify_token)):
     """Get system status information"""
