@@ -605,6 +605,18 @@ backend:
         agent: "testing"
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
+  - task: "Remove Medium Risks Card and Replace with Strategic Goals Breakdown"
+    implemented: false
+    working: false
+    file: "server.py, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "User requested to: 1) Remove Medium Risks card from dashboard, 2) Create new card in its place showing amount-based aggregate residual risk score with breakdown of Strategic Goals from Risk Register page risk form. Need to: 1) Create backend API endpoint to fetch amount-based aggregate residual risk score grouped by strategic goals, 2) Remove Medium Risks card from frontend dashboard, 3) Add new Strategic Goals breakdown card component, 4) Ensure data updates dynamically from database."
+
   - task: "Create Interactive Top 10 Amount-Based Risks Table on Dashboard"
     implemented: true
     working: true
