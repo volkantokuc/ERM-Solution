@@ -2542,8 +2542,25 @@ const RiskAppetite = () => {
   // Save risk appetite statement for current enterprise
   const handleStatementSave = async (category) => {
     try {
-      // In a real app, this would save to backend with enterprise ID
-      console.log('Saving statement for', selectedEnterprise, category);
+      // Transform current appetites back to backend format
+      const currentAppetiteData = appetites[selectedEnterprise];
+      const backendData = {};
+      
+      Object.keys(currentAppetiteData).forEach(categoryKey => {
+        const appetite = currentAppetiteData[categoryKey];
+        backendData[categoryKey] = {
+          statement: appetite.statement,
+          score_thresholds: {
+            low: appetite.low,
+            medium: appetite.medium,
+            high: appetite.high
+          },
+          kris: appetite.kris
+        };
+      });
+      
+      // Send the updated appetites to the backend
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
       
       setEditingStatement(null);
       
@@ -2579,8 +2596,25 @@ const RiskAppetite = () => {
   // Save KRI configuration for current enterprise
   const handleKRISave = async (category) => {
     try {
-      // In a real app, this would save to backend with enterprise ID
-      console.log('Saving KRIs for', selectedEnterprise, category);
+      // Transform current appetites back to backend format
+      const currentAppetiteData = appetites[selectedEnterprise];
+      const backendData = {};
+      
+      Object.keys(currentAppetiteData).forEach(categoryKey => {
+        const appetite = currentAppetiteData[categoryKey];
+        backendData[categoryKey] = {
+          statement: appetite.statement,
+          score_thresholds: {
+            low: appetite.low,
+            medium: appetite.medium,
+            high: appetite.high
+          },
+          kris: appetite.kris
+        };
+      });
+      
+      // Send the updated appetites to the backend
+      const response = await axios.put(`${API}/risk-appetite/kri-thresholds`, backendData);
       
       setEditingKRI(null);
       
