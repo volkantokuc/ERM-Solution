@@ -6730,6 +6730,14 @@ class TopAmountRisksAPITest:
         return self.failed == 0
 
 if __name__ == "__main__":
+    # Run Strategic Risk Appetite Implementation Test (Priority test based on review request)
+    print("🚀 Starting Strategic Risk Appetite Implementation Tests")
+    print("=" * 80)
+    strategic_test = StrategicRiskAppetiteTest()
+    strategic_success = strategic_test.run_all_tests()
+    
+    print("\n" + "=" * 80)
+    
     # Run Top Amount-Based Risks API Test (Priority test based on review request)
     print("🚀 Starting Top Amount-Based Risks API Tests")
     print("=" * 80)
@@ -6761,6 +6769,7 @@ if __name__ == "__main__":
     # Overall summary
     print(f"\n{'='*80}")
     print("OVERALL TEST SUMMARY:")
+    print(f"Strategic Risk Appetite: {'✅ PASSED' if strategic_success else '❌ FAILED'}")
     print(f"Top Amount-Based Risks API: {'✅ PASSED' if top_amount_success else '❌ FAILED'}")
     print(f"KRI-Based Risk Status: {'✅ PASSED' if kri_success else '❌ FAILED'}")
     print(f"Phase C Heat Map Dashboard: {'✅ PASSED' if phase_c_success else '❌ FAILED'}")
@@ -6768,5 +6777,5 @@ if __name__ == "__main__":
     print(f"6-Level KRI Classification: {'✅ PASSED' if kri_classification_success else '❌ FAILED'}")
     print(f"{'='*80}")
     
-    if not (top_amount_success and kri_success and phase_c_success and dashboard_success and kri_classification_success):
+    if not (strategic_success and top_amount_success and kri_success and phase_c_success and dashboard_success and kri_classification_success):
         sys.exit(1)
