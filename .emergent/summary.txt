@@ -1,66 +1,90 @@
 <analysis>
-The previous AI engineer successfully stabilized and expanded an Enterprise Risk Management (ERM) application. The work primarily focused on refining the KRI integration, risk status calculation, and heatmap visualization, iteratively addressing user feedback. Initial efforts resolved KRI persistence, ensuring accurate 6-level risk classification (Very Low to Critical) based on user-defined median-based thresholds for both ascending and descending KRI logic. Subsequently, the engineer fixed issues related to the dashboard's department aggregation (frontend scaling), implemented comprehensive CRUD operations for Action Management, and rectified KRI persistence by ensuring proper database interaction. The process involved systematic debugging of backend data structures and API calls, along with frontend rendering and display logic. All identified issues were thoroughly tested and verified, leaving the application in a fully functional state.
+The provided trajectory details the work of a previous AI engineer on an Enterprise Risk Management (ERM) application. The engineer successfully addressed several critical user requests, focusing primarily on KRI (Key Risk Indicator) functionality and dashboard enhancements. Key tasks included fixing KRI persistence and fetching issues, adding a top 10 amount-based risks table, restructuring dashboard cards (removing Medium Risks and Enhanced ERM System V2.0 banner, updating High Risks to Critical Risks, and preserving Strategic Goals Breakdown), repositioning the department breakdown table, and correcting the Overdue Actions card. The engineer systematically investigated issues by examining both frontend (React ) and backend (FastAPI ) code, implementing fixes, and verifying changes through backend testing. A crucial correction was made regarding the removal of the Strategic Goals breakdown section, which was restored after user clarification. The last task involved fixing the Overdue Actions card, which was successfully implemented and verified via backend tests, leaving the frontend pending user verification.
 </analysis>
 
 <product_requirements>
-The core problem involved stabilizing and enhancing an Enterprise Risk Management (ERM) system. Initial work addressed runtime errors, authentication, Heat Map overhaul, multi-currency support, and form validation. Key feature requests included KRI integration for risk selection and heatmap display, LDAPS authentication, SMTP server panel, and SSL certificate upload. Recent requirements focused on European/Turkish number formatting, multi-enterprise risk appetite support with 6-level classification (Very Low to Critical) and specific RGB colors, Risk Register alignment, and Risk Form field restoration and error fixes. During the trajectory, explicit requests involved restructuring the Heat Map for 6-level classification and clickable details, fixing the Dashboard's department breakdown to include all risks, cleaning up Heat Map UI (removing KRI filters/“Current” view), fixing the Actions page risk selection, and resolving KRI-Risk Form integration issues, ensuring persistence, accurate status reflection, and correct heatmap display. Finally, the user provided specific median-based calculations for the 6-level KRI classification for both ascending and descending logic, and later pointed out a frontend visualization scaling issue for department aggregates, action management dropdown, and KRI persistence.
+The overarching goal is to stabilize and enhance an Enterprise Risk Management (ERM) system. Initial problems included runtime errors, authentication issues, and UI overhauls. Prior work encompassed KRI integration, LDAPS authentication, SMTP panel, SSL certificate upload, and support for European/Turkish number formatting. The system uses a 6-level risk classification (Very Low to Critical) with specific median-based thresholds for ascending/descending KRI logic.
+
+Within this trajectory, the user explicitly requested:
+1.  **KRI Persistence Fix**: Ensure KRI additions, updates, and deletions on the Risk Appetite page persist across navigation (backend & frontend).
+2.  **KRI Fetching Fix**: Ensure that when a risk category is selected in the Risk Register's risk form, related KRIs are correctly fetched and selectable.
+3.  **Top 10 Risks Table**: Create an interactive dashboard table displaying top 10 amount-based risks with residual risk scores and tags, fetching data dynamically from the database.
+4.  **Dashboard Card Updates**:
+    *   Remove the Medium Risks card.
+    *   Replace it with a new visual showing amount-based aggregate residual risk score with a breakdown of Strategic Goals.
+    *   Update High Risks card to fetch and visualize critical risks (score ≥ 15) from Risk Register data.
+    *   Remove the Strategic Goals count card and the Enhanced ERM System V2.0 banner. (A specific clarification was made to *preserve* the Strategic Goals breakdown section).
+5.  **Move Department Breakdown Table**: Relocate the Aggregate Risk Breakdown by Department table to the bottom of the Dashboard page, below the heat map section, without losing functionality.
+6.  **Overdue Actions Card Fix**: Ensure the Overdue Actions card on the dashboard correctly fetches the overdue risk count from the Actions page, rather than displaying a hardcoded value.
 </product_requirements>
 
 <key_technical_concepts>
 -   **Full-Stack Architecture**: React (Frontend), FastAPI (Backend), MongoDB (Database).
 -   **API Design**: RESTful principles,  prefix, JWT authentication.
--   **Frontend**: React hooks (, ), UI components.
--   **Authentication**: LDAPS, JWT.
--   **Services**: SMTP, SSL/TLS.
--   **Data Handling**: UUIDs, European/Turkish number formatting.
--   **Risk Management**: 6-level KRI-based classification (Very Low to Critical) with dynamic median-based calculations.
+-   **Frontend**: React hooks (, ), component-based UI.
+-   **Risk Management**: 6-level KRI-based classification, dynamic median-based calculations.
+-   **Data Management**: Database persistence for KRI thresholds and action management.
 </key_technical_concepts>
 
 <code_architecture>
-The application follows a standard full-stack architecture:
+The application utilizes a standard full-stack architecture, with a React frontend, a FastAPI backend, and MongoDB as the database.
 
 
 
 -   ****:
-    -   **Summary**: Stores backend environment variables.
-    -   **Changes Made**: None in this trajectory. Added LDAPS and SMTP configuration pre-trajectory.
+    -   **Summary**: Stores backend environment variables like .
+    -   **Changes Made**: No direct modifications within this trajectory.
 -   ****:
-    -   **Summary**: Lists Python dependencies.
-    -   **Changes Made**: None in this trajectory. Added  and  pre-trajectory.
+    -   **Summary**: Lists Python dependencies for the backend.
+    -   **Changes Made**: No explicit modifications within this trajectory, though new API endpoints imply dependencies might be managed.
 -   ****:
-    -   **Summary**: Core FastAPI application for data models, DB interactions, and API endpoints.
+    -   **Summary**: The core FastAPI application handling data models, database interactions, and API endpoints.
     -   **Changes Made**:
-        *   **Risk & KRI Logic**: Implemented 6-level risk classification logic (e.g., ), including KRI-based calculation using . / models were extended with fields like , , , etc. UUIDs are used for risk IDs.  was updated to implement precise 6-level median-based thresholds for both ascending and descending KRI types.
-        *   **Dashboard Endpoints**: Added , , , and .  was modified to include all risks.  was modified to normalize  values to a 1-5 scale for frontend, retaining original in .
-        *   **KRI API**: Added  to fetch category-specific KRIs. Fixed KRI lookup bug () in .
-        *   **Heatmap Data**: Ensured heatmap data included  and  fields, prioritizing residual risks.
-        *   **Action Management**: Implemented full CRUD API endpoints for actions: , and .
-        *   **KRI Persistence**: Corrected  to save KRI appetite configurations to MongoDB and  to fetch from the database first, then fallback to defaults.
+        *   **KRI Persistence**: Corrected  and  functions to ensure KRI appetite configurations are saved to and fetched from MongoDB.
+        *   **Action Management**: Full CRUD API endpoints (, ) were confirmed/implemented to ensure actions are managed and populated for dropdowns.
+        *   **Top 10 Risks**: Added  endpoint to retrieve top 10 amount-based risks, including residual risk scores and tags.
+        *   **Strategic Goals Breakdown**: Added  endpoint to fetch aggregate residual risk scores broken down by strategic goals.
+        *   **Critical Risks**: Added  endpoint to fetch risks with a score of 15 or higher.
+        *   **Overdue Actions**: Modified  to dynamically calculate and return the count of overdue actions from the database (where  is in the past and  is not 'completed'), replacing a hardcoded value of 0.
 -   ****:
-    -   **Summary**: Contains .
+    -   **Summary**: Contains  for frontend API calls.
     -   **Changes Made**: None in this trajectory.
 -   ****:
-    -   **Summary**: Main React app, integrating components, state, and API calls.
+    -   **Summary**: The main React application file, integrating various components, managing state, and making API calls.
     -   **Changes Made**:
-        *   **Heat Map UI**: Refactored  to integrate 6-level classification, enterprise filtering, and clickable risk points (). Introduced . Fixed Adjacent JSX elements errors. Removed old KRI filters and Current view mode.
-        *   **Dashboard UI**: Added null checks to  for  and  to prevent runtime errors.
-        *   **Risk Form**: Integrated KRI selection dropdown, adding ,  state, and  logic, ensuring  is sent with  and KRI IDs are converted to strings for display.
-        *   **Department Breakdown Visualization**: Enhanced  component to handle extreme scale differences (e.g., Finance vs. Marketing), ensuring minimum visibility for smaller values (at least 5% of chart) and correcting data structure reference from  to .
+        *   **KRI Persistence**: Updated  component to load KRI data from the backend on initialization () and to save changes via API calls (, , ). This also resolved the KRI fetching issue in the risk form.
+        *   **Top 10 Risks Table**:  component was updated to fetch data from the new  endpoint. A new  component was created and integrated into  to display this data.
+        *   **Dashboard Card & Layout Refactoring**:
+            *   Removed the Medium Risks card.
+            *   Created and integrated a new  component to display strategic goals data, replacing the Medium Risks card.
+            *   Updated the High Risks card to become Critical Risks card, displaying data from the new  endpoint.
+            *   Removed the Strategic Goals count card (the purple 'S' card) and the Enhanced ERM System V2.0 banner.
+            *   Adjusted the dashboard grid layout accordingly.
+            *   Restored the  *section* after an initial accidental removal, keeping only the *card* removed.
+        *   **Department Breakdown Position**: The  section (including the  component) was moved from its original position to appear after the  section at the bottom of the dashboard.
+-   ****:
+    -   **Summary**: A backup file of , used to reference previous implementations or for quick rollback.
+    -   **Changes Made**: None directly, but it was referenced by the AI engineer to understand prior KRI persistence logic.
 </code_architecture>
 
 <pending_tasks>
-All tasks explicitly requested by the user within the provided trajectory have been completed and verified. There are no pending tasks based on this conversation.
+All explicit user requests within this trajectory have been implemented and, where applicable, verified by backend tests or user confirmation. The last task, fixing the Overdue Actions card, has been implemented and its backend functionality verified, awaiting final user verification on the frontend.
 </pending_tasks>
 
 <current_work>
-Immediately prior to this summary request, the previous AI engineer concluded resolving three critical user-reported issues:
-1.  **Department Risk Aggregation Display**: The Finance department's aggregate risk score was displaying as 0,0 in the frontend dashboard despite the backend correctly returning 200,000. The issue was identified as a frontend  visualization scaling problem, where an extreme difference in scale between department scores (e.g., 200,000 for Finance vs. 8.8 for Marketing) made smaller values appear negligible. The  component in  was enhanced to handle these scale differences by ensuring a minimum 5% visibility for very small values and correcting data property references from  to .
-2.  **Action Management Risk Fetching**: The Related Risk dropdown on the Action Management page was not populating. This was due to missing backend API endpoints for action management. The AI engineer implemented a full suite of CRUD (Create, Read, Update, Delete) endpoints for actions in , including , , , , and .
-3.  **KRI Persistence Issue**: Newly created or updated KRIs were not persisting on the Risk Appetite page after navigation. Investigation revealed that the backend's  function in  was not actually saving changes to MongoDB, and  was returning hardcoded defaults. The fix involved modifying these functions to correctly interact with the MongoDB database for KRI threshold storage and retrieval, ensuring proper persistence.
+Immediately prior to this summary, the AI engineer was working on resolving the issue where the Overdue Actions card on the dashboard page was not fetching the correct overdue risk count from the Actions page, instead displaying a hardcoded 0.
 
-All these issues were thoroughly tested and verified, resulting in a fully functional system where the dashboard displays department aggregates correctly, action management is fully operational with populated risk dropdowns, and KRI configurations persist across sessions.
+The problem was identified in the backend's , specifically within the  endpoint. It was found that the  field was statically set to 0.
+
+The AI engineer implemented the fix by modifying the  endpoint in  to dynamically query the MongoDB database. The updated logic now counts actions where:
+1.  The  is in the past (less than the current UTC time).
+2.  The  of the action is not 'completed'.
+
+This ensures that only actual, outstanding overdue actions are counted. After implementing the backend changes, the AI engineer restarted the backend service. Subsequent backend testing using  confirmed that the fix was successful, with all 40/40 tests passing. The  field in the dashboard stats API now returns the correct count, and edge cases (like completed actions or future actions) are handled properly.
+
+The frontend was not explicitly re-tested by the AI engineer after this specific fix, and the user was prompted to refresh their browser and verify the changes on their end, suggesting a potential frontend caching issue or the need for a manual refresh.
 </current_work>
 
 <optional_next_step>
-Based on the provided trajectory, all explicit user requests and tasks have been completed.
+Awaiting user confirmation on the Overdue Actions card fix. I will prompt the user for verification if they haven't provided it.
 </optional_next_step>

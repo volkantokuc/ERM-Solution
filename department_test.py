@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta
 
 # Base URL from frontend/.env
-BASE_URL = "https://296fe896-dbab-4643-9cef-30486580cbb2.preview.emergentagent.com/api"
+BASE_URL = "https://bb77c3c0-3390-4ca2-9b46-b191537626c0.preview.emergentagent.com/api"
 
 class RelatedDepartmentTest(unittest.TestCase):
     @classmethod
