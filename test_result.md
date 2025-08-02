@@ -606,16 +606,19 @@ backend:
         comment: "Successfully tested PDF and Excel reporting features. Both endpoints (/reports/pdf and /reports/excel) are now working correctly. Verified that the PDF endpoint returns a proper PDF file with Content-Type: application/pdf and the Excel endpoint returns a proper Excel file with Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Both endpoints include proper Content-Disposition headers for file downloads. Also verified that filtering by category (for PDF) and status (for Excel) works correctly. The issue was likely fixed by moving the endpoints before the router inclusion."
 
   - task: "Fix Overdue Actions Card to Fetch Count from Actions Page"
-    implemented: false
-    working: false
+    implemented: true
+    working: true
     file: "server.py, App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "main"
         comment: "User reported that Overdue Actions card on dashboard page doesn't fetch overdue action count from Actions page. Need to investigate: 1) Check dashboard stats API endpoint to see how overdue_actions is calculated, 2) Check Actions page implementation and data structure, 3) Fix the connection between actions database and dashboard statistics, 4) Ensure overdue actions are properly counted based on due dates."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE OVERDUE ACTIONS FUNCTIONALITY TESTING COMPLETED: Successfully tested all aspects of the Overdue Actions dashboard card functionality with 40/40 tests passing. ✅ DASHBOARD STATS API VERIFIED: GET /api/dashboard/stats endpoint correctly returns overdue_actions field with actual count (not hardcoded 0). Field is properly typed as numeric and not null/undefined. Current system shows 5 overdue actions correctly counted from database. ✅ ACTIONS API VERIFIED: GET /api/actions endpoint returns proper data structure with all required fields including due_date, status, id, title, description, risk_id, owner information, progress_percentage, created_at, updated_at. All actions have parseable due_date fields and valid status values (not_started, in_progress, completed, overdue). ✅ OVERDUE COUNT LOGIC VERIFIED: System correctly counts only actions with due_date < current_time AND status != 'completed'. Created comprehensive test scenarios: overdue not_started actions (counted), overdue in_progress actions (counted), overdue completed actions (NOT counted), future actions (NOT counted). Manual count verification matches dashboard API count exactly. ✅ DATA STRUCTURE COMPLETENESS VERIFIED: Action objects contain all required fields with proper data types. Status validation ensures only valid values, progress_percentage is within 0-100 range, due_date fields are properly formatted and parseable. ✅ EDGE CASES VERIFIED: Completed actions with past due dates correctly excluded from overdue count, future actions correctly excluded regardless of status, boundary conditions work (actions due 1 second ago counted as overdue), mixed status scenarios handle correctly (only non-completed overdue actions counted), system handles no actions scenario gracefully with non-negative numeric count. ✅ IMPLEMENTATION ANALYSIS: Backend implementation in server.py lines 2983-2996 correctly queries MongoDB actions collection with proper filters: due_date < current_time AND status != 'completed'. The overdue_actions count is dynamically calculated from database, not hardcoded. Dashboard stats endpoint properly returns this count to frontend. The Overdue Actions card functionality is fully implemented and working correctly - it successfully fetches actual overdue action count from the Actions database and displays it on the dashboard."
 
   - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
     implemented: true
