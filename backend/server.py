@@ -2547,6 +2547,32 @@ async def get_kri_thresholds(current_user: dict = Depends(verify_token)):
                         }
                     ]
                 },
+                "strategic": {
+                    "statement": "We accept strategic risks that align with our long-term objectives and provide sustainable competitive advantage.",
+                    "score_thresholds": {"low": 8, "medium": 12, "high": 20},
+                    "kris": [
+                        {
+                            "id": "str_001",
+                            "name": "Strategic Initiative Success Rate",
+                            "unit": "%",
+                            "logic": "descending",
+                            "reference": 80,
+                            "in_tolerance": 70,
+                            "out_of_tolerance": 60,
+                            "description": "Success rate of strategic initiatives"
+                        },
+                        {
+                            "id": "str_002",
+                            "name": "Innovation Investment",
+                            "unit": "% of revenue",
+                            "logic": "descending",
+                            "reference": 15,
+                            "in_tolerance": 10,
+                            "out_of_tolerance": 5,
+                            "description": "Innovation investment as percentage of revenue"
+                        }
+                    ]
+                },
                 "external": {
                     "statement": "We actively monitor and prepare for external risks while maintaining operational resilience against factors beyond our direct control.",
                     "score_thresholds": {"low": 7, "medium": 13, "high": 21},
