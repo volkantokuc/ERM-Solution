@@ -1082,6 +1082,648 @@ class SixLevelKRIClassificationTest:
         
         return self.failed == 0
 
+class StrategicRiskAppetiteTest:
+    """Test suite for Strategic Risk Appetite Implementation"""
+    
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+        self.errors = []
+        self.token = None
+        self.test_risk_ids = []  # Track created test risks for cleanup
+        
+    def assert_test(self, condition, test_name, error_msg=""):
+        if condition:
+            print(f"✅ {test_name}")
+            self.passed += 1
+        else:
+            print(f"❌ {test_name}: {error_msg}")
+            self.failed += 1
+            self.errors.append(f"{test_name}: {error_msg}")
+            
+    def print_summary(self):
+        total = self.passed + self.failed
+        print(f"\n{'='*80}")
+        print(f"STRATEGIC RISK APPETITE TEST SUMMARY: {self.passed}/{total} tests passed")
+        if self.failed > 0:
+            print(f"FAILED TESTS:")
+            for error in self.errors:
+                print(f"  - {error}")
+        print(f"{'='*80}")
+        
+    def authenticate(self):
+        """Get authentication token"""
+        try:
+            response = requests.post(f"{BASE_URL}/auth/login", json={
+                "email": "test@company.com",
+                "password": "password123"
+            })
+            
+            if response.status_code == 200:
+                self.token = response.json().get("access_token")
+                print(f"✅ Authentication successful")
+                return True
+            else:
+                print(f"❌ Authentication failed: {response.status_code}")
+                return False
+        except Exception as e:
+            print(f"❌ Authentication error: {str(e)}")
+            return False
+    
+    def test_kri_thresholds_strategic_category(self):
+        """Test GET /api/risk-appetite/kri-thresholds endpoint for strategic category"""
+        print(f"\n🔍 Testing KRI Thresholds API - Strategic Category...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "KRI Thresholds endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check main structure
+                self.assert_test(
+                    "kri_thresholds" in data,
+                    "Response contains kri_thresholds key"
+                )
+                
+                kri_thresholds = data.get("kri_thresholds", {})
+                
+                # Check strategic category exists
+                self.assert_test(
+                    "strategic" in kri_thresholds,
+                    "Strategic category exists in KRI thresholds"
+                )
+                
+                if "strategic" in kri_thresholds:
+                    strategic_data = kri_thresholds["strategic"]
+                    
+                    # Check required structure
+                    required_fields = ["statement", "score_thresholds", "kris"]
+                    for field in required_fields:
+                        self.assert_test(
+                            field in strategic_data,
+                            f"Strategic category contains {field}",
+                            f"Missing field: {field}"
+                        )
+                    
+                    # Check statement
+                    statement = strategic_data.get("statement", "")
+                    self.assert_test(
+                        len(statement) > 0,
+                        "Strategic category has non-empty statement",
+                        "Statement is empty"
+                    )
+                    
+                    # Check score_thresholds structure
+                    score_thresholds = strategic_data.get("score_thresholds", {})
+                    threshold_fields = ["low", "medium", "high"]
+                    for field in threshold_fields:
+                        self.assert_test(
+                            field in score_thresholds,
+                            f"Strategic score_thresholds contains {field}",
+                            f"Missing threshold: {field}"
+                        )
+                    
+                    # Check KRIs array
+                    kris = strategic_data.get("kris", [])
+                    self.assert_test(
+                        isinstance(kris, list),
+                        "Strategic KRIs is an array",
+                        f"KRIs is {type(kris)}"
+                    )
+                    
+                    self.assert_test(
+                        len(kris) >= 2,
+                        "Strategic category contains at least 2 KRIs",
+                        f"Found {len(kris)} KRIs, expected at least 2"
+                    )
+                    
+                    print(f"📊 Strategic category structure verified with {len(kris)} KRIs")
+                    
+        except Exception as e:
+            self.assert_test(False, "KRI Thresholds strategic category test", f"Exception: {str(e)}")
+    
+    def test_strategic_kris_specification(self):
+        """Test that strategic category contains the specified KRIs"""
+        print(f"\n🔍 Testing Strategic KRIs Specification...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                kri_thresholds = data.get("kri_thresholds", {})
+                
+                if "strategic" in kri_thresholds:
+                    strategic_kris = kri_thresholds["strategic"].get("kris", [])
+                    
+                    # Find str_001: Strategic Initiative Success Rate
+                    str_001 = None
+                    for kri in strategic_kris:
+                        if kri.get("id") == "str_001":
+                            str_001 = kri
+                            break
+                    
+                    if str_001:
+                        self.assert_test(
+                            str_001.get("name") == "Strategic Initiative Success Rate",
+                            "str_001 has correct name: Strategic Initiative Success Rate"
+                        )
+                        self.assert_test(
+                            str_001.get("logic") == "descending",
+                            "str_001 has descending logic"
+                        )
+                        self.assert_test(
+                            str_001.get("reference") == 80,
+                            "str_001 has correct reference value (80%)",
+                            f"Expected 80, got {str_001.get('reference')}"
+                        )
+                        self.assert_test(
+                            str_001.get("in_tolerance") == 70,
+                            "str_001 has correct in_tolerance value (70%)",
+                            f"Expected 70, got {str_001.get('in_tolerance')}"
+                        )
+                        self.assert_test(
+                            str_001.get("out_of_tolerance") == 60,
+                            "str_001 has correct out_of_tolerance value (60%)",
+                            f"Expected 60, got {str_001.get('out_of_tolerance')}"
+                        )
+                    else:
+                        self.assert_test(False, "str_001 KRI exists", "str_001 not found in strategic KRIs")
+                    
+                    # Find str_002: Innovation Investment
+                    str_002 = None
+                    for kri in strategic_kris:
+                        if kri.get("id") == "str_002":
+                            str_002 = kri
+                            break
+                    
+                    if str_002:
+                        self.assert_test(
+                            str_002.get("name") == "Innovation Investment",
+                            "str_002 has correct name: Innovation Investment"
+                        )
+                        self.assert_test(
+                            str_002.get("logic") == "descending",
+                            "str_002 has descending logic"
+                        )
+                        self.assert_test(
+                            str_002.get("reference") == 15,
+                            "str_002 has correct reference value (15%)",
+                            f"Expected 15, got {str_002.get('reference')}"
+                        )
+                        self.assert_test(
+                            str_002.get("in_tolerance") == 10,
+                            "str_002 has correct in_tolerance value (10%)",
+                            f"Expected 10, got {str_002.get('in_tolerance')}"
+                        )
+                        self.assert_test(
+                            str_002.get("out_of_tolerance") == 5,
+                            "str_002 has correct out_of_tolerance value (5%)",
+                            f"Expected 5, got {str_002.get('out_of_tolerance')}"
+                        )
+                    else:
+                        self.assert_test(False, "str_002 KRI exists", "str_002 not found in strategic KRIs")
+                    
+                    print(f"📊 Strategic KRIs specification verified: str_001 and str_002")
+                    
+        except Exception as e:
+            self.assert_test(False, "Strategic KRIs specification test", f"Exception: {str(e)}")
+    
+    def test_kris_by_category_strategic(self):
+        """Test GET /api/kris/by-category/strategic endpoint"""
+        print(f"\n🔍 Testing KRIs by Category - Strategic...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            response = requests.get(f"{BASE_URL}/kris/by-category/strategic", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "KRIs by category strategic endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check main structure
+                self.assert_test(
+                    "kris" in data,
+                    "Response contains kris array"
+                )
+                
+                kris = data.get("kris", [])
+                self.assert_test(
+                    isinstance(kris, list),
+                    "KRIs is an array",
+                    f"KRIs is {type(kris)}"
+                )
+                
+                self.assert_test(
+                    len(kris) >= 2,
+                    "Strategic KRIs contains at least 2 items",
+                    f"Found {len(kris)} KRIs, expected at least 2"
+                )
+                
+                # Check KRI structure
+                if len(kris) > 0:
+                    first_kri = kris[0]
+                    required_fields = ["id", "name", "description", "unit", "logic", "reference", "in_tolerance", "out_of_tolerance", "category"]
+                    for field in required_fields:
+                        self.assert_test(
+                            field in first_kri,
+                            f"Strategic KRI contains {field} field",
+                            f"Missing field: {field}"
+                        )
+                    
+                    # Verify category is set to strategic
+                    self.assert_test(
+                        first_kri.get("category") == "strategic",
+                        "KRI category is set to strategic",
+                        f"Expected 'strategic', got '{first_kri.get('category')}'"
+                    )
+                
+                # Find specific KRIs
+                kri_ids = [kri.get("id") for kri in kris]
+                self.assert_test(
+                    "str_001" in kri_ids,
+                    "str_001 KRI present in strategic category",
+                    f"Available KRI IDs: {kri_ids}"
+                )
+                self.assert_test(
+                    "str_002" in kri_ids,
+                    "str_002 KRI present in strategic category",
+                    f"Available KRI IDs: {kri_ids}"
+                )
+                
+                print(f"📊 Strategic KRIs by category verified with {len(kris)} KRIs")
+                
+        except Exception as e:
+            self.assert_test(False, "KRIs by category strategic test", f"Exception: {str(e)}")
+    
+    def test_strategic_risk_creation(self):
+        """Test creating a strategic risk with KRI integration"""
+        print(f"\n🔍 Testing Strategic Risk Creation...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Create a strategic risk with str_001 KRI
+            risk_data = {
+                "title": "Strategic Initiative Delivery Risk",
+                "description": "Risk of strategic initiatives not meeting success targets",
+                "category": "strategic",
+                "owner_id": "test_user_id",
+                "owner_name": "Test User",
+                "owner_email": "test@company.com",
+                "likelihood": 60.0,  # 60% likelihood
+                "impact": 12.0,      # Impact of 12
+                "impact_unit": "%",
+                "residual_likelihood": 40.0,  # 40% residual likelihood
+                "residual_impact": 8.0,       # Residual impact of 8
+                "kri_id": "str_001",  # Strategic Initiative Success Rate KRI
+                "kri_current_value": 65.0,  # 65% success rate - should be "high" risk
+                "strategic_goals": "Digital Transformation Initiative",
+                "tags": ["test", "strategic", "kri"]
+            }
+            
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Strategic risk creation returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                risk = response.json()
+                risk_id = risk["id"]
+                self.test_risk_ids.append(risk_id)
+                
+                # Verify risk data
+                self.assert_test(
+                    risk.get("category") == "strategic",
+                    "Risk category is strategic"
+                )
+                self.assert_test(
+                    risk.get("kri_id") == "str_001",
+                    "Risk has correct KRI ID (str_001)"
+                )
+                self.assert_test(
+                    risk.get("kri_current_value") == 65.0,
+                    "Risk has correct KRI current value (65.0)"
+                )
+                
+                # Verify score calculations
+                expected_inherent_score = 12.0 * (60.0 / 100)  # 7.2
+                expected_residual_score = 8.0 * (40.0 / 100)   # 3.2
+                
+                self.assert_test(
+                    abs(risk.get("inherent_score", 0) - expected_inherent_score) < 0.01,
+                    f"Inherent score calculated correctly: {expected_inherent_score}",
+                    f"Expected {expected_inherent_score}, got {risk.get('inherent_score')}"
+                )
+                self.assert_test(
+                    abs(risk.get("residual_score", 0) - expected_residual_score) < 0.01,
+                    f"Residual score calculated correctly: {expected_residual_score}",
+                    f"Expected {expected_residual_score}, got {risk.get('residual_score')}"
+                )
+                
+                print(f"📊 Strategic risk created successfully: {risk_id}")
+                
+        except Exception as e:
+            self.assert_test(False, "Strategic risk creation test", f"Exception: {str(e)}")
+    
+    def test_strategic_risk_kri_status_calculation(self):
+        """Test KRI-based risk status calculation for strategic risks"""
+        print(f"\n🔍 Testing Strategic Risk KRI Status Calculation...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Create another strategic risk with str_002 KRI
+            risk_data = {
+                "title": "Innovation Investment Risk",
+                "description": "Risk of insufficient innovation investment affecting competitiveness",
+                "category": "strategic",
+                "owner_id": "test_user_id",
+                "owner_name": "Test User",
+                "owner_email": "test@company.com",
+                "likelihood": 50.0,  # 50% likelihood
+                "impact": 15.0,      # Impact of 15
+                "impact_unit": "% of revenue",
+                "residual_likelihood": 30.0,  # 30% residual likelihood
+                "residual_impact": 10.0,      # Residual impact of 10
+                "kri_id": "str_002",  # Innovation Investment KRI
+                "kri_current_value": 7.0,  # 7% investment - should be "very_high" risk (between 5% and 12.5%)
+                "strategic_goals": "Innovation Excellence Program",
+                "tags": ["test", "strategic", "innovation", "kri"]
+            }
+            
+            response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
+            
+            if response.status_code == 200:
+                risk = response.json()
+                risk_id = risk["id"]
+                self.test_risk_ids.append(risk_id)
+                
+                # Test the risks-with-appetite-status endpoint
+                response = requests.get(f"{BASE_URL}/risks-with-appetite-status", headers=headers)
+                
+                self.assert_test(
+                    response.status_code == 200,
+                    "Risks with appetite status endpoint returns 200",
+                    f"Got {response.status_code}: {response.text}"
+                )
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    risks = data.get("risks", [])
+                    
+                    # Find our strategic risks
+                    strategic_risks = [r for r in risks if r.get("category") == "strategic" and r.get("id") in self.test_risk_ids]
+                    
+                    self.assert_test(
+                        len(strategic_risks) >= 1,
+                        "Strategic risks found in appetite status response",
+                        f"Found {len(strategic_risks)} strategic risks"
+                    )
+                    
+                    # Test KRI-based status calculation
+                    for strategic_risk in strategic_risks:
+                        kri_id = strategic_risk.get("kri_id")
+                        if kri_id:
+                            # Check inherent appetite status
+                            inherent_status = strategic_risk.get("inherent_appetite_status", {})
+                            self.assert_test(
+                                "kri_based" in inherent_status,
+                                f"Risk {kri_id} has kri_based flag in inherent status"
+                            )
+                            
+                            # Check residual appetite status
+                            residual_status = strategic_risk.get("residual_appetite_status", {})
+                            if residual_status:
+                                self.assert_test(
+                                    "kri_based" in residual_status,
+                                    f"Risk {kri_id} has kri_based flag in residual status"
+                                )
+                                
+                                # Verify 6-level classification
+                                valid_levels = ["very_low", "low", "medium", "high", "very_high", "critical"]
+                                level = residual_status.get("level")
+                                self.assert_test(
+                                    level in valid_levels,
+                                    f"Risk {kri_id} has valid 6-level classification: {level}",
+                                    f"Got level: {level}, expected one of {valid_levels}"
+                                )
+                                
+                                # Check required fields
+                                required_fields = ["level", "label", "color_rgb", "kri_based"]
+                                for field in required_fields:
+                                    self.assert_test(
+                                        field in residual_status,
+                                        f"Risk {kri_id} residual status contains {field}"
+                                    )
+                            
+                            print(f"📊 Strategic risk {kri_id} KRI status: {residual_status.get('level', 'N/A')} ({residual_status.get('label', 'N/A')})")
+                    
+        except Exception as e:
+            self.assert_test(False, "Strategic risk KRI status calculation test", f"Exception: {str(e)}")
+    
+    def test_data_consistency_between_endpoints(self):
+        """Test data consistency between /api/risk-appetite/kri-thresholds and /api/kris/by-category/strategic"""
+        print(f"\n🔍 Testing Data Consistency Between Endpoints...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Get data from both endpoints
+            thresholds_response = requests.get(f"{BASE_URL}/risk-appetite/kri-thresholds", headers=headers)
+            category_response = requests.get(f"{BASE_URL}/kris/by-category/strategic", headers=headers)
+            
+            self.assert_test(
+                thresholds_response.status_code == 200 and category_response.status_code == 200,
+                "Both endpoints return 200",
+                f"Thresholds: {thresholds_response.status_code}, Category: {category_response.status_code}"
+            )
+            
+            if thresholds_response.status_code == 200 and category_response.status_code == 200:
+                thresholds_data = thresholds_response.json()
+                category_data = category_response.json()
+                
+                # Extract strategic KRIs from thresholds endpoint
+                strategic_thresholds = thresholds_data.get("kri_thresholds", {}).get("strategic", {})
+                threshold_kris = strategic_thresholds.get("kris", [])
+                
+                # Extract KRIs from category endpoint
+                category_kris = category_data.get("kris", [])
+                
+                # Compare counts
+                self.assert_test(
+                    len(threshold_kris) == len(category_kris),
+                    f"Both endpoints return same number of KRIs ({len(threshold_kris)})",
+                    f"Thresholds: {len(threshold_kris)}, Category: {len(category_kris)}"
+                )
+                
+                # Compare KRI data consistency
+                for threshold_kri in threshold_kris:
+                    kri_id = threshold_kri.get("id")
+                    
+                    # Find matching KRI in category endpoint
+                    category_kri = None
+                    for cat_kri in category_kris:
+                        if cat_kri.get("id") == kri_id:
+                            category_kri = cat_kri
+                            break
+                    
+                    if category_kri:
+                        # Compare key fields
+                        comparison_fields = ["name", "unit", "logic", "reference", "in_tolerance", "out_of_tolerance"]
+                        for field in comparison_fields:
+                            threshold_value = threshold_kri.get(field)
+                            category_value = category_kri.get(field)
+                            
+                            self.assert_test(
+                                threshold_value == category_value,
+                                f"KRI {kri_id} {field} consistent between endpoints",
+                                f"Thresholds: {threshold_value}, Category: {category_value}"
+                            )
+                    else:
+                        self.assert_test(False, f"KRI {kri_id} found in both endpoints", f"Missing from category endpoint")
+                
+                print(f"📊 Data consistency verified between endpoints for {len(threshold_kris)} KRIs")
+                
+        except Exception as e:
+            self.assert_test(False, "Data consistency test", f"Exception: {str(e)}")
+    
+    def test_strategic_risk_retrieval(self):
+        """Test retrieving strategic risks and verifying KRI integration"""
+        print(f"\n🔍 Testing Strategic Risk Retrieval...")
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        try:
+            # Get all risks
+            response = requests.get(f"{BASE_URL}/risks", headers=headers)
+            
+            self.assert_test(
+                response.status_code == 200,
+                "Risks endpoint returns 200",
+                f"Got {response.status_code}: {response.text}"
+            )
+            
+            if response.status_code == 200:
+                risks = response.json()
+                
+                # Find strategic risks
+                strategic_risks = [r for r in risks if r.get("category") == "strategic"]
+                
+                self.assert_test(
+                    len(strategic_risks) > 0,
+                    "Strategic risks found in system",
+                    f"Found {len(strategic_risks)} strategic risks"
+                )
+                
+                # Test filtering by strategic category
+                response = requests.get(f"{BASE_URL}/risks?category=strategic", headers=headers)
+                
+                self.assert_test(
+                    response.status_code == 200,
+                    "Strategic risk filtering returns 200",
+                    f"Got {response.status_code}: {response.text}"
+                )
+                
+                if response.status_code == 200:
+                    filtered_risks = response.json()
+                    
+                    # Verify all returned risks are strategic
+                    for risk in filtered_risks:
+                        self.assert_test(
+                            risk.get("category") == "strategic",
+                            f"Filtered risk {risk.get('id', 'unknown')} is strategic category"
+                        )
+                    
+                    # Check for KRI integration in strategic risks
+                    kri_integrated_risks = [r for r in filtered_risks if r.get("kri_id")]
+                    
+                    self.assert_test(
+                        len(kri_integrated_risks) > 0,
+                        "Strategic risks with KRI integration found",
+                        f"Found {len(kri_integrated_risks)} KRI-integrated strategic risks"
+                    )
+                    
+                    # Verify KRI fields in integrated risks
+                    for risk in kri_integrated_risks:
+                        kri_fields = ["kri_id", "kri_current_value"]
+                        for field in kri_fields:
+                            self.assert_test(
+                                field in risk and risk[field] is not None,
+                                f"Strategic risk {risk.get('id', 'unknown')} has {field}",
+                                f"Missing or null {field}"
+                            )
+                    
+                    print(f"📊 Strategic risk retrieval verified: {len(filtered_risks)} total, {len(kri_integrated_risks)} with KRI integration")
+                
+        except Exception as e:
+            self.assert_test(False, "Strategic risk retrieval test", f"Exception: {str(e)}")
+    
+    def cleanup_test_risks(self):
+        """Clean up test risks created during testing"""
+        if not self.test_risk_ids:
+            return
+            
+        print(f"\n🧹 Cleaning up {len(self.test_risk_ids)} test risks...")
+        headers = {"Authorization": f"Bearer {self.token}"}
+        
+        for risk_id in self.test_risk_ids:
+            try:
+                response = requests.delete(f"{BASE_URL}/risks/{risk_id}", headers=headers)
+                if response.status_code == 200:
+                    print(f"✅ Deleted test risk: {risk_id}")
+                else:
+                    print(f"⚠️ Could not delete test risk {risk_id}: {response.status_code}")
+            except Exception as e:
+                print(f"⚠️ Error deleting test risk {risk_id}: {str(e)}")
+    
+    def run_all_tests(self):
+        """Run all strategic risk appetite tests"""
+        print("🚀 Starting Strategic Risk Appetite Implementation Tests")
+        print(f"Backend URL: {BASE_URL}")
+        
+        if not self.authenticate():
+            print("❌ Cannot proceed without authentication")
+            return False
+        
+        try:
+            # Run all tests
+            self.test_kri_thresholds_strategic_category()
+            self.test_strategic_kris_specification()
+            self.test_kris_by_category_strategic()
+            self.test_strategic_risk_creation()
+            self.test_strategic_risk_kri_status_calculation()
+            self.test_data_consistency_between_endpoints()
+            self.test_strategic_risk_retrieval()
+            
+        finally:
+            # Always cleanup test data
+            self.cleanup_test_risks()
+        
+        self.print_summary()
+        
+        return self.failed == 0
+
 class ERMBackendTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
