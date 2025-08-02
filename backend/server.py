@@ -2946,7 +2946,6 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
         high_risks = 0
         medium_risks = 0
         low_risks = 0
-        overdue_actions = 0  # This would need actions implementation
         
         # Category and status breakdowns
         risks_by_category = {}
@@ -2979,6 +2978,22 @@ async def get_dashboard_stats(current_user: dict = Depends(verify_token)):
                 if impact_unit not in aggregate_by_currency:
                     aggregate_by_currency[impact_unit] = 0
                 aggregate_by_currency[impact_unit] += risk_score
+        
+        # Count overdue actions
+        overdue_actions = 0
+        try:
+            current_time = datetime.utcnow()
+            actions_cursor = db.actions.find({
+                "due_date": {"$lt": current_time},
+                "status": {"$ne": ActionStatus.COMPLETED.value}
+            })
+            
+            async for action_doc in actions_cursor:
+                overdue_actions += 1
+                
+        except Exception as e:
+            print(f"Error counting overdue actions: {str(e)}")
+            overdue_actions = 0
                 
         return {
             "total_risks": total_risks,
