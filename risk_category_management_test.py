@@ -75,7 +75,8 @@ class RiskCategoryManagementTest:
             
             create_response = requests.post(f"{BASE_URL}/auth/register", json=user_data, headers=admin_headers)
             
-            if create_response.status_code == 201:
+            # Check if user creation was successful (201) or user already exists (200)
+            if create_response.status_code in [200, 201]:
                 # Now login as non-admin user
                 login_response = requests.post(f"{BASE_URL}/auth/login", json={
                     "email": user_data["email"],
@@ -90,7 +91,7 @@ class RiskCategoryManagementTest:
                     print(f"❌ Non-admin login failed: {login_response.status_code}")
                     return False
             else:
-                print(f"❌ Non-admin user creation failed: {create_response.status_code}")
+                print(f"❌ Non-admin user creation failed: {create_response.status_code}: {create_response.text}")
                 return False
         except Exception as e:
             print(f"❌ Non-admin authentication error: {str(e)}")
