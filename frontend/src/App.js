@@ -1554,6 +1554,16 @@ const RiskRegister = () => {
   // Risk appetite data for KRI integration
   const [riskAppetites, setRiskAppetites] = useState({});
 
+  // Version management state
+  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [selectedRiskForHistory, setSelectedRiskForHistory] = useState(null);
+  const [riskVersions, setRiskVersions] = useState([]);
+  const [showVersionComparison, setShowVersionComparison] = useState(false);
+  const [comparisonVersions, setComparisonVersions] = useState({ version1: null, version2: null });
+  const [comparisonResult, setComparisonResult] = useState(null);
+  const [versionAuditLog, setVersionAuditLog] = useState([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+
   useEffect(() => {
     fetchRisks();
     fetchRiskAppetites();
