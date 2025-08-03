@@ -750,11 +750,11 @@ class RiskVersionManagementTest:
                 
                 # Check response structure
                 self.assert_test(
-                    "audit_trail" in data,
-                    "Response contains audit_trail array"
+                    "audit_records" in data,
+                    "Response contains audit_records array"
                 )
                 
-                audit_trail = data.get("audit_trail", [])
+                audit_trail = data.get("audit_records", [])
                 self.assert_test(
                     len(audit_trail) > 0,
                     f"Audit trail contains entries ({len(audit_trail)} entries)",
