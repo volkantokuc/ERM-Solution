@@ -2630,6 +2630,174 @@ async def update_kri_thresholds(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating KRI thresholds: {str(e)}")
 
+# Risk Category Management Endpoints (Admin Only)
+@api_router.post("/risk-appetite/categories")
+async def create_risk_category(
+    category_data: dict,
+    current_user: dict = Depends(verify_token)
+):
+    """Create a new risk category (Admin only)"""
+    try:
+        # Check if user is admin
+        if current_user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required")
+        
+        # Validate required fields
+        required_fields = ["key", "name", "description", "statement", "score_thresholds"]
+        for field in required_fields:
+            if field not in category_data:
+                raise HTTPException(status_code=400, detail=f"Missing required field: {field}")
+        
+        category_key = category_data["key"]
+        
+        # Validate category key format (alphanumeric + underscore only)
+        import re
+        if not re.match(r'^[a-z_]+$', category_key):
+            raise HTTPException(status_code=400, detail="Category key must contain only lowercase letters and underscores")
+        
+        # Get current risk appetite configuration
+        stored_config = await db.risk_appetite.find_one({})
+        
+        if stored_config and "kri_thresholds" in stored_config:
+            current_thresholds = stored_config["kri_thresholds"]
+        else:
+            # Start with default configuration
+            response = await get_kri_thresholds(current_user)
+            current_thresholds = response["kri_thresholds"]
+        
+        # Check if category already exists
+        if category_key in current_thresholds:
+            raise HTTPException(status_code=409, detail=f"Category '{category_key}' already exists")
+        
+        # Create new category structure
+        new_category = {
+            "statement": category_data["statement"],
+            "score_thresholds": category_data["score_thresholds"],
+            "kris": category_data.get("kris", [])  # Optional KRIs array
+        }
+        
+        # Validate score_thresholds structure
+        score_thresholds = category_data["score_thresholds"]
+        if not all(key in score_thresholds for key in ["low", "medium", "high"]):
+            raise HTTPException(status_code=400, detail="score_thresholds must contain low, medium, and high values")
+        
+        # Add new category to current thresholds
+        current_thresholds[category_key] = new_category
+        
+        # Save updated configuration
+        result = await db.risk_appetite.replace_one(
+            {},
+            {"kri_thresholds": current_thresholds},
+            upsert=True
+        )
+        
+        return {
+            "message": f"Risk category '{category_key}' created successfully",
+            "category_key": category_key,
+            "category": new_category
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error creating risk category: {str(e)}")
+
+@api_router.delete("/risk-appetite/categories/{category_key}")
+async def delete_risk_category(
+    category_key: str,
+    current_user: dict = Depends(verify_token)
+):
+    """Delete a risk category (Admin only)"""
+    try:
+        # Check if user is admin
+        if current_user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required")
+        
+        # Prevent deletion of core categories
+        core_categories = ["financial", "operational", "market", "compliance_reputational", "strategic", "external"]
+        if category_key in core_categories:
+            raise HTTPException(status_code=400, detail=f"Cannot delete core category '{category_key}'")
+        
+        # Check if any risks exist with this category
+        existing_risks = await db.risks.count_documents({"category": category_key})
+        if existing_risks > 0:
+            raise HTTPException(
+                status_code=409, 
+                detail=f"Cannot delete category '{category_key}': {existing_risks} risks are assigned to this category. Please reassign or delete these risks first."
+            )
+        
+        # Get current risk appetite configuration
+        stored_config = await db.risk_appetite.find_one({})
+        
+        if not stored_config or "kri_thresholds" not in stored_config:
+            raise HTTPException(status_code=404, detail="Risk appetite configuration not found")
+        
+        current_thresholds = stored_config["kri_thresholds"]
+        
+        # Check if category exists
+        if category_key not in current_thresholds:
+            raise HTTPException(status_code=404, detail=f"Category '{category_key}' not found")
+        
+        # Remove category from thresholds
+        removed_category = current_thresholds.pop(category_key)
+        
+        # Save updated configuration
+        result = await db.risk_appetite.replace_one(
+            {},
+            {"kri_thresholds": current_thresholds},
+            upsert=True
+        )
+        
+        return {
+            "message": f"Risk category '{category_key}' deleted successfully",
+            "deleted_category": {
+                "key": category_key,
+                "data": removed_category
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting risk category: {str(e)}")
+
+@api_router.get("/risk-appetite/categories/usage")
+async def get_category_usage(current_user: dict = Depends(verify_token)):
+    """Get usage statistics for all risk categories"""
+    try:
+        # Check if user is admin
+        if current_user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required")
+        
+        # Get all categories from risk appetite configuration
+        stored_config = await db.risk_appetite.find_one({})
+        
+        if stored_config and "kri_thresholds" in stored_config:
+            categories = list(stored_config["kri_thresholds"].keys())
+        else:
+            # Use default categories
+            response = await get_kri_thresholds(current_user)
+            categories = list(response["kri_thresholds"].keys())
+        
+        # Get risk counts for each category
+        usage_stats = {}
+        for category in categories:
+            risk_count = await db.risks.count_documents({"category": category})
+            usage_stats[category] = {
+                "risk_count": risk_count,
+                "can_delete": category not in ["financial", "operational", "market", "compliance_reputational", "strategic", "external"] and risk_count == 0
+            }
+        
+        return {
+            "categories": usage_stats,
+            "total_categories": len(categories)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching category usage: {str(e)}")
+
 # Action Management Endpoints
 @api_router.get("/actions")
 async def get_actions(current_user: dict = Depends(verify_token)):
