@@ -3041,12 +3041,28 @@ const RiskAppetite = () => {
           <div className="space-y-8">
             {/* Current Enterprise Info */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <h2 className="text-lg font-semibold text-blue-900">
-                📊 {enterprises.find(e => e.id === selectedEnterprise)?.name} - Risk Appetite Configuration
-              </h2>
-              <p className="text-blue-700 text-sm mt-1">
-                Configure risk appetite statements and KRI thresholds specific to this enterprise
-              </p>
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-lg font-semibold text-blue-900">
+                    📊 {enterprises.find(e => e.id === selectedEnterprise)?.name} - Risk Appetite Configuration
+                  </h2>
+                  <p className="text-blue-700 text-sm mt-1">
+                    Configure risk appetite statements and KRI thresholds specific to this enterprise
+                  </p>
+                </div>
+                
+                {/* Admin Controls */}
+                {user?.role === 'admin' && (
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={() => setShowAddCategory(true)}
+                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium"
+                    >
+                      + Add Category
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {categories.map((category) => {
