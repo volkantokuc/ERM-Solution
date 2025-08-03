@@ -2343,6 +2343,226 @@ const RiskRegister = () => {
             enterprises={enterprises}
           />
         )}
+
+        {/* Version History Modal */}
+        {showVersionHistory && selectedRiskForHistory && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden">
+              <div className="p-6 border-b border-gray-200 flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Version History</h2>
+                  <p className="text-gray-600 mt-1">
+                    {selectedRiskForHistory.title} - {riskVersions.length} versions
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowVersionHistory(false);
+                    setSelectedRiskForHistory(null);
+                    setRiskVersions([]);
+                    setVersionAuditLog([]);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <div className="flex h-[600px]">
+                {/* Version List */}
+                <div className="w-1/2 border-r border-gray-200 overflow-y-auto">
+                  <div className="p-4">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Version Timeline</h3>
+                    
+                    {loadingVersions ? (
+                      <div className="flex justify-center py-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                      </div>
+                    ) : riskVersions.length === 0 ? (
+                      <div className="text-center py-8 text-gray-500">
+                        <p>No version history available</p>
+                        <p className="text-sm mt-2">Versions are created when risks are updated</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {/* Current Version */}
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <div className="flex items-center space-x-2">
+                                <span className="font-medium text-green-800">Current Version</span>
+                                <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">
+                                  Active
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mt-1">
+                                Last updated: {new Date(selectedRiskForHistory.updated_at).toLocaleString()}
+                              </p>
+                              <div className="text-sm text-gray-800 mt-2">
+                                <div>Title: {selectedRiskForHistory.title}</div>
+                                <div>Score: {selectedRiskForHistory.inherent_score}</div>
+                                <div>Status: {selectedRiskForHistory.status}</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Historical Versions */}
+                        {riskVersions.map((version) => (
+                          <div key={version.version_number} className="bg-white border border-gray-200 rounded-lg p-4 hover:bg-gray-50">
+                            <div className="flex justify-between items-start">
+                              <div className="flex-1">
+                                <div className="flex items-center space-x-2">
+                                  <span className="font-medium text-gray-900">Version {version.version_number}</span>
+                                  <span className="text-xs text-gray-500">
+                                    {new Date(version.updated_at).toLocaleString()}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-gray-600">
+                                  Updated by: {version.updated_by_name}
+                                </p>
+                                <div className="text-sm text-gray-700 mt-2">
+                                  <div className="truncate">Title: {version.title}</div>
+                                  <div>Score: {version.inherent_score}</div>
+                                  <div>Status: {version.status}</div>
+                                </div>
+                              </div>
+                              
+                              <div className="flex space-x-2 ml-4">
+                                <button
+                                  onClick={() => handleCompareVersions(selectedRiskForHistory.id, version.version_number, 'current')}
+                                  className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs hover:bg-blue-200"
+                                >
+                                  Compare
+                                </button>
+                                <button
+                                  onClick={() => handleRollbackVersion(selectedRiskForHistory.id, version.version_number)}
+                                  className="px-2 py-1 bg-orange-100 text-orange-700 rounded text-xs hover:bg-orange-200"
+                                >
+                                  Rollback
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Audit Log */}
+                <div className="w-1/2 overflow-y-auto">
+                  <div className="p-4">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Audit Trail</h3>
+                    
+                    {versionAuditLog.length === 0 ? (
+                      <div className="text-center py-8 text-gray-500">
+                        <p>No audit records available</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {versionAuditLog.map((audit, index) => (
+                          <div key={index} className="bg-gray-50 rounded-lg p-3">
+                            <div className="flex items-center space-x-2 mb-2">
+                              <span className="text-sm font-medium text-gray-900">
+                                {audit.action.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                              </span>
+                              <span className="px-2 py-1 bg-gray-200 text-gray-700 rounded-full text-xs">
+                                {new Date(audit.timestamp).toLocaleString()}
+                              </span>
+                            </div>
+                            <p className="text-sm text-gray-600">
+                              By: {audit.user_name}
+                            </p>
+                            {audit.details && (
+                              <div className="text-xs text-gray-500 mt-1">
+                                {JSON.stringify(audit.details, null, 2)}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Version Comparison Modal */}
+        {showVersionComparison && comparisonResult && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-7xl w-full max-h-[90vh] overflow-hidden">
+              <div className="p-6 border-b border-gray-200 flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Version Comparison</h2>
+                  <p className="text-gray-600 mt-1">
+                    Comparing Version {comparisonResult.version1?.version_number} vs {comparisonResult.version2?.version_number || 'Current'}
+                    - {comparisonResult.differences_count} differences found
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowVersionComparison(false);
+                    setComparisonResult(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <div className="overflow-y-auto max-h-[600px]">
+                {comparisonResult.differences_count === 0 ? (
+                  <div className="p-8 text-center">
+                    <div className="text-green-600 text-4xl mb-4">✓</div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Differences Found</h3>
+                    <p className="text-gray-600">Both versions have identical content.</p>
+                  </div>
+                ) : (
+                  <div className="p-6">
+                    <div className="mb-6">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                        Field Differences ({comparisonResult.differences_count})
+                      </h3>
+                      
+                      <div className="space-y-4">
+                        {comparisonResult.differences.map((diff, index) => (
+                          <div key={index} className="bg-gray-50 rounded-lg p-4 border">
+                            <div className="font-medium text-gray-900 mb-2 capitalize">
+                              {diff.field.replace('_', ' ')}
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="bg-red-50 border border-red-200 rounded p-3">
+                                <div className="text-sm font-medium text-red-800 mb-1">
+                                  Version {comparisonResult.version1?.version_number} (Old)
+                                </div>
+                                <div className="text-sm text-gray-700 break-words">
+                                  {diff.version1_value !== null ? String(diff.version1_value) : 'null'}
+                                </div>
+                              </div>
+                              
+                              <div className="bg-green-50 border border-green-200 rounded p-3">
+                                <div className="text-sm font-medium text-green-800 mb-1">
+                                  Version {comparisonResult.version2?.version_number || 'Current'} (New)
+                                </div>
+                                <div className="text-sm text-gray-700 break-words">
+                                  {diff.version2_value !== null ? String(diff.version2_value) : 'null'}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
