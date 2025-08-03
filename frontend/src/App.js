@@ -1017,9 +1017,12 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     : null;
 
   const getRiskLevel = (score) => {
-    if (score >= 15) return { level: 'High', color: 'text-red-600 bg-red-100' };
-    if (score >= 9) return { level: 'Medium', color: 'text-yellow-600 bg-yellow-100' };
-    return { level: 'Low', color: 'text-green-600 bg-green-100' };
+    if (score >= 20) return { level: 'Critical', color: 'text-white bg-black' };
+    if (score >= 15) return { level: 'Very High', color: 'text-white bg-red-800' };
+    if (score >= 9) return { level: 'High', color: 'text-white bg-red-600' };
+    if (score >= 6) return { level: 'Medium', color: 'text-white bg-orange-500' };
+    if (score >= 3) return { level: 'Low', color: 'text-black bg-yellow-400' };
+    return { level: 'Very Low', color: 'text-white bg-green-500' };
   };
 
   return (
