@@ -240,15 +240,15 @@ class RiskCategoryManagementTest:
                 "expected_status": 400
             },
             {
-                "name": "Invalid key format (numbers)",
+                "name": "Invalid key format (special characters)",
                 "data": {
-                    "key": f"test_invalid_numbers",  # Remove numbers from test
+                    "key": f"test-invalid-chars",  # Use hyphens which should be invalid
                     "name": "Test Category",
                     "description": "Test description",
                     "statement": "Test statement",
                     "score_thresholds": {"low": 5, "medium": 10, "high": 15}
                 },
-                "expected_status": 200  # This should actually succeed now
+                "expected_status": 400
             },
             {
                 "name": "Incomplete score_thresholds",
