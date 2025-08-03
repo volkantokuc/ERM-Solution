@@ -1293,6 +1293,72 @@ class RiskUpdate(BaseModel):
     kri_target_frequency: Optional[str] = None
     kri_description: Optional[str] = None
 
+class RiskVersion(BaseModel):
+    """Model for storing risk version history"""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    risk_id: str  # Reference to parent risk
+    version_number: int  # Auto-incremented version number
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_by: str  # User ID who made the update
+    updated_by_name: str  # User name for display
+    
+    # Snapshot of all risk fields at this version
+    title: str
+    description: str
+    category: RiskCategory
+    owner_id: str
+    owner_name: str
+    owner_email: str
+    likelihood: float
+    impact: float
+    impact_unit: str
+    inherent_score: float
+    residual_likelihood: Optional[float] = None
+    residual_impact: Optional[float] = None
+    residual_score: Optional[float] = None
+    status: RiskStatus
+    tags: List[str] = []
+    strategic_goals: Optional[str] = None
+    control_description: Optional[str] = None
+    opportunity_description: Optional[str] = None
+    opportunity_impact: Optional[float] = None
+    opportunity_likelihood: Optional[float] = None
+    related_department: Optional[str] = None
+    kri_id: Optional[str] = None
+    kri_category: Optional[KRICategory] = None
+    kri_type: Optional[KRIType] = None
+    kri_threshold_value: Optional[float] = None
+    kri_current_value: Optional[float] = None
+    kri_unit: Optional[str] = None
+    kri_target_frequency: Optional[str] = None
+    kri_description: Optional[str] = None
+    
+    # Original timestamps from the risk when this version was created
+    original_created_at: datetime
+    original_updated_at: datetime
+
+class RiskVersionAudit(BaseModel):
+    """Model for auditing risk version operations"""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    risk_id: str
+    user_id: str
+    user_name: str
+    action: str  # "viewed_history", "compared_versions", "rolled_back"
+    details: Optional[dict] = None  # Additional action details
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+class RiskVersionCompare(BaseModel):
+    """Model for version comparison request"""
+    risk_id: str
+    version1: int
+    version2: int
+
+class RiskVersionRollback(BaseModel):
+    """Model for version rollback request"""
+    risk_id: str
+    target_version: int
+    reason: Optional[str] = None
+
 class Action(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     risk_id: str
