@@ -2563,17 +2563,64 @@ const RiskAppetite = () => {
     }
   });
 
-  const categories = [
-    { key: 'financial', name: 'Financial', description: 'Financial and budget-related risks' },
-    { key: 'operational', name: 'Operational', description: 'Day-to-day operational risks and processes' },
-    { key: 'market', name: 'Market', description: 'Market conditions and competitive risks' },
-    { key: 'compliance_reputational', name: 'Compliance/Reputational', description: 'Regulatory compliance and reputation risks' },
-    { key: 'strategic', name: 'Strategic', description: 'Risks affecting long-term strategy and objectives' },
-    { key: 'external', name: 'External', description: 'External environmental and systemic risks' }
-  ];
-
   // Get current enterprise's appetites
   const currentAppetites = appetites[selectedEnterprise] || {};
+
+  // Admin-only functions for category management
+  const fetchCategoryUsage = async () => {
+    try {
+      const response = await axios.get(`${API}/risk-appetite/categories/usage`);
+      setCategoryUsage(response.data.categories);
+    } catch (error) {
+      console.error('Error fetching category usage:', error);
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    try {
+      if (!newCategoryData.key || !newCategoryData.name || !newCategoryData.statement) {
+        alert('Please fill in all required fields');
+        return;
+      }
+
+      await axios.post(`${API}/risk-appetite/categories`, newCategoryData);
+      
+      // Refresh data
+      await fetchRiskAppetiteData();
+      await fetchCategoryUsage();
+      
+      // Reset form and close modal
+      setNewCategoryData({
+        key: '',
+        name: '',
+        description: '',
+        statement: '',
+        score_thresholds: { low: 8, medium: 15, high: 25 }
+      });
+      setShowAddCategory(false);
+      
+      alert('Category created successfully!');
+    } catch (error) {
+      console.error('Error creating category:', error);
+      alert(error.response?.data?.detail || 'Error creating category');
+    }
+  };
+
+  const handleDeleteCategory = async (categoryKey) => {
+    try {
+      await axios.delete(`${API}/risk-appetite/categories/${categoryKey}`);
+      
+      // Refresh data
+      await fetchRiskAppetiteData();
+      await fetchCategoryUsage();
+      
+      setShowDeleteConfirm(null);
+      alert('Category deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      alert(error.response?.data?.detail || 'Error deleting category');
+    }
+  };
 
   // Add new enterprise
   const handleAddEnterprise = () => {
