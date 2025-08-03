@@ -1351,7 +1351,7 @@ class RiskVersionCompare(BaseModel):
     """Model for version comparison request"""
     risk_id: str
     version1: int
-    version2: int
+    version2: Union[int, str]  # Support both int (for historical versions) and "current" string
 
 class RiskVersionRollback(BaseModel):
     """Model for version rollback request"""
