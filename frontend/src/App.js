@@ -2309,6 +2309,11 @@ const RiskAppetite = () => {
         // Load risk appetite data from backend
         await fetchRiskAppetiteData();
         
+        // Load category usage if admin
+        if (user?.role === 'admin') {
+          await fetchCategoryUsage();
+        }
+        
       } catch (error) {
         console.error('Error initializing risk appetite data:', error);
         setError('Failed to load risk appetite data');
@@ -2318,7 +2323,7 @@ const RiskAppetite = () => {
     };
 
     initializeData();
-  }, []);
+  }, [user]);
 
   // Fetch risk appetite data from backend
   const fetchRiskAppetiteData = async () => {
