@@ -2148,6 +2148,70 @@ async def create_risk(risk_data: RiskCreate, background_tasks: BackgroundTasks, 
     
     return risk_obj
 
+# Helper function to create a version snapshot
+async def create_risk_version(existing_risk: dict, updated_by: str, updated_by_name: str):
+    """Create a version snapshot of the current risk state"""
+    try:
+        # Get the next version number for this risk
+        latest_version = await db.risk_versions.find_one(
+            {"risk_id": existing_risk["id"]},
+            sort=[("version_number", -1)]
+        )
+        next_version = (latest_version["version_number"] + 1) if latest_version else 1
+        
+        # Create version snapshot
+        version_data = {
+            "id": str(uuid.uuid4()),
+            "risk_id": existing_risk["id"],
+            "version_number": next_version,
+            "updated_by": updated_by,
+            "updated_by_name": updated_by_name,
+            "updated_at": datetime.utcnow(),
+            
+            # Snapshot of all risk fields
+            "title": existing_risk.get("title"),
+            "description": existing_risk.get("description"),
+            "category": existing_risk.get("category"),
+            "owner_id": existing_risk.get("owner_id"),
+            "owner_name": existing_risk.get("owner_name"),
+            "owner_email": existing_risk.get("owner_email"),
+            "likelihood": existing_risk.get("likelihood"),
+            "impact": existing_risk.get("impact"),
+            "impact_unit": existing_risk.get("impact_unit", "score"),
+            "inherent_score": existing_risk.get("inherent_score", 0.0),
+            "residual_likelihood": existing_risk.get("residual_likelihood"),
+            "residual_impact": existing_risk.get("residual_impact"),
+            "residual_score": existing_risk.get("residual_score"),
+            "status": existing_risk.get("status"),
+            "tags": existing_risk.get("tags", []),
+            "strategic_goals": existing_risk.get("strategic_goals"),
+            "control_description": existing_risk.get("control_description"),
+            "opportunity_description": existing_risk.get("opportunity_description"),
+            "opportunity_impact": existing_risk.get("opportunity_impact"),
+            "opportunity_likelihood": existing_risk.get("opportunity_likelihood"),
+            "related_department": existing_risk.get("related_department"),
+            "kri_id": existing_risk.get("kri_id"),
+            "kri_category": existing_risk.get("kri_category"),
+            "kri_type": existing_risk.get("kri_type"),
+            "kri_threshold_value": existing_risk.get("kri_threshold_value"),
+            "kri_current_value": existing_risk.get("kri_current_value"),
+            "kri_unit": existing_risk.get("kri_unit"),
+            "kri_target_frequency": existing_risk.get("kri_target_frequency"),
+            "kri_description": existing_risk.get("kri_description"),
+            
+            # Original timestamps
+            "original_created_at": existing_risk.get("created_at"),
+            "original_updated_at": existing_risk.get("updated_at")
+        }
+        
+        # Insert version into database
+        await db.risk_versions.insert_one(version_data)
+        return next_version
+        
+    except Exception as e:
+        logging.error(f"Error creating risk version: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error creating version: {str(e)}")
+
 @api_router.put("/risks/{risk_id}", response_model=Risk)
 async def update_risk(
     risk_id: str, 
