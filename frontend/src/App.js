@@ -2337,7 +2337,7 @@ const RiskRegister = () => {
         {(showForm || editingRisk) && (
           <RiskForm
             risk={editingRisk}
-            onClose={() => {
+            onCancel={() => {
               setShowForm(false);
               setEditingRisk(null);
             }}
