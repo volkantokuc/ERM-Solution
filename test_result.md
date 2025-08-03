@@ -1010,8 +1010,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Fix KRI Persistence Issue on Risk Appetite Page" - COMPLETED ✅
-    - "Fix Risk Form KRI Fetching Issue" - COMPLETED ✅
+    - "Risk Category Management functionality for Admin users" - COMPLETED ✅
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
