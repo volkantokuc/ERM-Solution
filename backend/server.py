@@ -3489,6 +3489,223 @@ async def get_risks_with_appetite_status(current_user: dict = Depends(verify_tok
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching risks with appetite status: {str(e)}")
 
+# Export/Reporting Endpoints
+@api_router.get("/reports/pdf")
+async def export_risks_pdf(
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    current_user: dict = Depends(verify_token)
+):
+    """Export risks to PDF format"""
+    try:
+        # Build query based on filters
+        query = {}
+        if category:
+            query["category"] = category
+        if status:
+            query["status"] = status
+        
+        # Get risks from database
+        risks_cursor = db.risks.find(query).sort("created_at", -1)
+        risks = []
+        
+        async for risk_doc in risks_cursor:
+            risk_doc.pop("_id", None)
+            risks.append(risk_doc)
+        
+        # Create PDF report
+        buffer = BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=A4)
+        elements = []
+        
+        # Title
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            'CustomTitle',
+            parent=styles['Heading1'],
+            fontSize=20,
+            textColor=colors.darkblue,
+            alignment=TA_CENTER,
+            spaceAfter=30
+        )
+        
+        title = Paragraph("Risk Register Report", title_style)
+        elements.append(title)
+        
+        # Filters applied
+        if category or status:
+            filter_text = "Filters Applied: "
+            if category:
+                filter_text += f"Category: {category} "
+            if status:
+                filter_text += f"Status: {status}"
+            
+            filter_para = Paragraph(filter_text, styles['Normal'])
+            elements.append(filter_para)
+            elements.append(Spacer(1, 12))
+        
+        # Summary
+        summary_text = f"Total Risks: {len(risks)} | Generated: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}"
+        summary_para = Paragraph(summary_text, styles['Normal'])
+        elements.append(summary_para)
+        elements.append(Spacer(1, 20))
+        
+        if not risks:
+            no_data = Paragraph("No risks found matching the specified criteria.", styles['Normal'])
+            elements.append(no_data)
+        else:
+            # Create table data
+            headers = [
+                'Title', 'Category', 'Owner', 'Likelihood', 'Impact', 
+                'Inherent Score', 'Residual Score', 'Status'
+            ]
+            
+            table_data = [headers]
+            
+            for risk in risks:
+                row = [
+                    risk.get('title', '')[:30] + ('...' if len(risk.get('title', '')) > 30 else ''),
+                    risk.get('category', '').replace('_', ' ').title(),
+                    risk.get('owner_name', '')[:20] + ('...' if len(risk.get('owner_name', '')) > 20 else ''),
+                    f"{risk.get('likelihood', 0):.1f}%",
+                    f"{risk.get('impact', 0):.2f}",
+                    f"{risk.get('inherent_score', 0):.2f}",
+                    f"{risk.get('residual_score') or 'N/A'}",
+                    risk.get('status', '').title()
+                ]
+                table_data.append(row)
+            
+            # Create table
+            table = Table(table_data, repeatRows=1)
+            table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.darkblue),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTSIZE', (0, 0), (-1, 0), 10),
+                ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+                ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+                ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 1), (-1, -1), 8),
+                ('GRID', (0, 0), (-1, -1), 1, colors.black),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ]))
+            
+            elements.append(table)
+        
+        # Build PDF
+        doc.build(elements)
+        buffer.seek(0)
+        
+        return StreamingResponse(
+            BytesIO(buffer.read()),
+            media_type="application/pdf",
+            headers={"Content-Disposition": "attachment; filename=risk_register_report.pdf"}
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating PDF report: {str(e)}")
+
+@api_router.get("/reports/excel")
+async def export_risks_excel(
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    current_user: dict = Depends(verify_token)
+):
+    """Export risks to Excel format"""
+    try:
+        # Build query based on filters
+        query = {}
+        if category:
+            query["category"] = category
+        if status:
+            query["status"] = status
+        
+        # Get risks from database
+        risks_cursor = db.risks.find(query).sort("created_at", -1)
+        risks = []
+        
+        async for risk_doc in risks_cursor:
+            risk_doc.pop("_id", None)
+            # Format data for Excel
+            formatted_risk = {
+                'Title': risk_doc.get('title', ''),
+                'Description': risk_doc.get('description', ''),
+                'Category': risk_doc.get('category', '').replace('_', ' ').title(),
+                'Owner Name': risk_doc.get('owner_name', ''),
+                'Owner Email': risk_doc.get('owner_email', ''),
+                'Likelihood (%)': risk_doc.get('likelihood', 0),
+                'Impact': risk_doc.get('impact', 0),
+                'Impact Unit': risk_doc.get('impact_unit', ''),
+                'Inherent Score': risk_doc.get('inherent_score', 0),
+                'Residual Likelihood (%)': risk_doc.get('residual_likelihood') or 'N/A',
+                'Residual Impact': risk_doc.get('residual_impact') or 'N/A',
+                'Residual Score': risk_doc.get('residual_score') or 'N/A',
+                'Status': risk_doc.get('status', '').title(),
+                'Strategic Goals': risk_doc.get('strategic_goals', ''),
+                'Control Description': risk_doc.get('control_description', ''),
+                'Related Department': risk_doc.get('related_department', ''),
+                'KRI ID': risk_doc.get('kri_id', ''),
+                'KRI Current Value': risk_doc.get('kri_current_value') or 'N/A',
+                'Tags': ', '.join(risk_doc.get('tags', [])),
+                'Created At': risk_doc.get('created_at', ''),
+                'Updated At': risk_doc.get('updated_at', '')
+            }
+            risks.append(formatted_risk)
+        
+        # Create Excel file
+        buffer = BytesIO()
+        
+        if risks:
+            # Convert to DataFrame
+            df = pd.DataFrame(risks)
+            
+            # Create Excel writer
+            with pd.ExcelWriter(buffer, engine='xlsxwriter') as writer:
+                # Write data
+                df.to_excel(writer, sheet_name='Risk Register', index=False)
+                
+                # Get workbook and worksheet for formatting
+                workbook = writer.book
+                worksheet = writer.sheets['Risk Register']
+                
+                # Add header format
+                header_format = workbook.add_format({
+                    'bold': True,
+                    'text_wrap': True,
+                    'valign': 'top',
+                    'fg_color': '#D7E4BC',
+                    'border': 1
+                })
+                
+                # Apply header format
+                for col_num, value in enumerate(df.columns.values):
+                    worksheet.write(0, col_num, value, header_format)
+                
+                # Auto-adjust column widths
+                for i, col in enumerate(df.columns):
+                    max_length = max(
+                        df[col].astype(str).map(len).max(),
+                        len(col)
+                    )
+                    worksheet.set_column(i, i, min(max_length + 2, 50))
+        else:
+            # Create empty file with message
+            df = pd.DataFrame({'Message': ['No risks found matching the specified criteria.']})
+            with pd.ExcelWriter(buffer, engine='xlsxwriter') as writer:
+                df.to_excel(writer, sheet_name='Risk Register', index=False)
+        
+        buffer.seek(0)
+        
+        return StreamingResponse(
+            BytesIO(buffer.read()),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=risk_register_report.xlsx"}
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating Excel report: {str(e)}")
+
 # New endpoint for testing 6-level classification
 @api_router.post("/risk-appetite/test-classification")
 async def test_risk_classification(
