@@ -2219,15 +2219,21 @@ async def update_risk(
     background_tasks: BackgroundTasks, 
     current_user: dict = Depends(verify_token)
 ):
-    """Update an existing risk"""
+    """Update an existing risk with version history"""
     try:
         # Check if risk exists
         existing_risk = await db.risks.find_one({"id": risk_id})
         if not existing_risk:
             raise HTTPException(status_code=404, detail="Risk not found")
         
-        # Prepare update data
+        # Create version snapshot before updating (skip if no actual changes)
         update_data = {k: v for k, v in risk_update.dict().items() if v is not None}
+        if update_data:  # Only create version if there are actual changes
+            await create_risk_version(
+                existing_risk, 
+                current_user.get("id", "unknown"), 
+                current_user.get("full_name", "Unknown User")
+            )
         
         # Recalculate scores if likelihood or impact changed
         if "likelihood" in update_data or "impact" in update_data or "impact_unit" in update_data:
