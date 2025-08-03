@@ -1017,6 +1017,8 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     : null;
 
   const getRiskLevel = (score) => {
+    // Use the same thresholds as the backend and register for consistency
+    // This matches the backend's 6-level system and the register's fallback logic
     if (score >= 20) return { level: 'Critical', color: 'text-white bg-black' };
     if (score >= 15) return { level: 'Very High', color: 'text-white bg-red-800' };
     if (score >= 9) return { level: 'High', color: 'text-white bg-red-600' };
