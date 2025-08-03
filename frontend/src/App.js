@@ -1601,6 +1601,73 @@ const RiskRegister = () => {
     }
   };
 
+  // Version management functions
+  const fetchRiskVersions = async (riskId) => {
+    try {
+      setLoadingVersions(true);
+      const response = await axios.get(`${API}/risks/${riskId}/versions`);
+      setRiskVersions(response.data.versions || []);
+      setVersionAuditLog([]);
+      
+      // Also fetch audit log
+      const auditResponse = await axios.get(`${API}/risks/${riskId}/versions/audit`);
+      setVersionAuditLog(auditResponse.data.audit_records || []);
+      
+    } catch (error) {
+      console.error('Error fetching risk versions:', error);
+      setRiskVersions([]);
+      setVersionAuditLog([]);
+    } finally {
+      setLoadingVersions(false);
+    }
+  };
+
+  const handleViewHistory = (risk) => {
+    setSelectedRiskForHistory(risk);
+    setShowVersionHistory(true);
+    fetchRiskVersions(risk.id);
+  };
+
+  const handleCompareVersions = async (riskId, version1, version2) => {
+    try {
+      const response = await axios.post(`${API}/risks/${riskId}/versions/compare`, {
+        risk_id: riskId,
+        version1: version1,
+        version2: version2
+      });
+      
+      setComparisonResult(response.data);
+      setShowVersionComparison(true);
+    } catch (error) {
+      console.error('Error comparing versions:', error);
+      alert('Error comparing versions. Please try again.');
+    }
+  };
+
+  const handleRollbackVersion = async (riskId, targetVersion, reason) => {
+    if (!window.confirm(`Are you sure you want to rollback to version ${targetVersion}? This will create a new version with the restored data.`)) {
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/risks/${riskId}/versions/rollback`, {
+        risk_id: riskId,
+        target_version: targetVersion,
+        reason: reason || `Rollback to version ${targetVersion}`
+      });
+
+      alert(`Successfully rolled back to version ${targetVersion}`);
+      
+      // Refresh risks and version history
+      fetchRisks();
+      fetchRiskVersions(riskId);
+      
+    } catch (error) {
+      console.error('Error rolling back version:', error);
+      alert('Error rolling back version. Please try again.');
+    }
+  };
+
   const applyFilters = () => {
     let filtered = risks;
 
