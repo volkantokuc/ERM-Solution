@@ -3347,6 +3347,174 @@ const RiskAppetite = () => {
             <p className="text-gray-600">Select an enterprise to configure risk appetite statements and KRI thresholds.</p>
           </div>
         )}
+        
+        {/* Add Category Modal */}
+        {showAddCategory && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b border-gray-200">
+                <h2 className="text-2xl font-bold text-gray-900">Add New Risk Category</h2>
+                <p className="text-gray-600 mt-1">Create a new risk category with KRI thresholds</p>
+              </div>
+              
+              <div className="p-6 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Category Key</label>
+                  <input
+                    type="text"
+                    value={newCategoryData.key}
+                    onChange={(e) => setNewCategoryData({...newCategoryData, key: e.target.value.toLowerCase().replace(/\s+/g, '_')})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g. technology, regulatory, etc."
+                    pattern="[a-z_]+"
+                    title="Only lowercase letters and underscores allowed"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Only lowercase letters and underscores allowed</p>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Category Name</label>
+                  <input
+                    type="text"
+                    value={newCategoryData.name}
+                    onChange={(e) => setNewCategoryData({...newCategoryData, name: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g. Technology, Regulatory, etc."
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <input
+                    type="text"
+                    value={newCategoryData.description}
+                    onChange={(e) => setNewCategoryData({...newCategoryData, description: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    placeholder="Brief description of this risk category"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Risk Appetite Statement</label>
+                  <textarea
+                    value={newCategoryData.statement}
+                    onChange={(e) => setNewCategoryData({...newCategoryData, statement: e.target.value})}
+                    rows="4"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter the risk appetite statement for this category..."
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Score Thresholds</label>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Low Risk</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={newCategoryData.score_thresholds.low}
+                        onChange={(e) => setNewCategoryData({
+                          ...newCategoryData, 
+                          score_thresholds: {...newCategoryData.score_thresholds, low: parseInt(e.target.value)}
+                        })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Medium Risk</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={newCategoryData.score_thresholds.medium}
+                        onChange={(e) => setNewCategoryData({
+                          ...newCategoryData, 
+                          score_thresholds: {...newCategoryData.score_thresholds, medium: parseInt(e.target.value)}
+                        })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">High Risk</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={newCategoryData.score_thresholds.high}
+                        onChange={(e) => setNewCategoryData({
+                          ...newCategoryData, 
+                          score_thresholds: {...newCategoryData.score_thresholds, high: parseInt(e.target.value)}
+                        })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex justify-end space-x-3 p-6 border-t border-gray-200">
+                <button
+                  onClick={() => {
+                    setShowAddCategory(false);
+                    setNewCategoryData({
+                      key: '',
+                      name: '',
+                      description: '',
+                      statement: '',
+                      score_thresholds: { low: 8, medium: 15, high: 25 }
+                    });
+                  }}
+                  className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateCategory}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                >
+                  Create Category
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteConfirm && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+              <div className="p-6">
+                <div className="flex items-center mb-4">
+                  <div className="flex-shrink-0">
+                    <span className="text-red-400 text-2xl">⚠️</span>
+                  </div>
+                  <div className="ml-3">
+                    <h3 className="text-lg font-medium text-gray-900">Delete Category</h3>
+                  </div>
+                </div>
+                
+                <p className="text-gray-600 mb-6">
+                  Are you sure you want to delete the category "{categories.find(c => c.key === showDeleteConfirm)?.name}"? 
+                  This action cannot be undone.
+                </p>
+                
+                <div className="flex justify-end space-x-3">
+                  <button
+                    onClick={() => setShowDeleteConfirm(null)}
+                    className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleDeleteCategory(showDeleteConfirm)}
+                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                  >
+                    Delete Category
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
