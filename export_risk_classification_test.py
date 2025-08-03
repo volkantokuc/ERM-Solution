@@ -114,9 +114,10 @@ class ExportRiskClassificationTest:
         
         try:
             response = requests.post(f"{BASE_URL}/risks", json=risk_data, headers=headers)
-            if response.status_code == 201:
+            if response.status_code in [200, 201]:  # Accept both 200 and 201 as success
                 risk = response.json()
                 self.test_risks.append(risk["id"])
+                print(f"✅ Created test risk: {risk['title']} (ID: {risk['id']})")
                 return risk
             else:
                 print(f"❌ Failed to create test risk: {response.status_code} - {response.text}")
