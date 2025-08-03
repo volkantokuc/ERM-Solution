@@ -21,7 +21,7 @@ class RiskCategoryManagementTest:
         self.errors = []
         self.admin_token = None
         self.non_admin_token = None
-        self.test_category_key = f"test_category_{int(time.time())}"
+        self.test_category_key = f"test_category"  # Use only lowercase letters and underscores
         
     def assert_test(self, condition, test_name, error_msg=""):
         if condition:
