@@ -2321,6 +2321,271 @@ async def get_risks(
     risks = await db.risks.find(query).sort("created_at", -1).to_list(1000)
     return [Risk(**risk) for risk in risks]
 
+# Risk Version Management Endpoints
+@api_router.get("/risks/{risk_id}/versions")
+async def get_risk_versions(risk_id: str, current_user: dict = Depends(verify_token)):
+    """Get version history for a specific risk"""
+    try:
+        # Check if risk exists
+        risk = await db.risks.find_one({"id": risk_id})
+        if not risk:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        # Get all versions for this risk
+        versions_cursor = db.risk_versions.find({"risk_id": risk_id}).sort("version_number", -1)
+        versions = []
+        
+        async for version_doc in versions_cursor:
+            version_doc.pop("_id", None)  # Remove MongoDB _id
+            versions.append(version_doc)
+        
+        # Log audit trail
+        audit_data = {
+            "id": str(uuid.uuid4()),
+            "risk_id": risk_id,
+            "user_id": current_user.get("id", "unknown"),
+            "user_name": current_user.get("full_name", "Unknown User"),
+            "action": "viewed_history",
+            "details": {"versions_count": len(versions)},
+            "timestamp": datetime.utcnow()
+        }
+        await db.risk_version_audits.insert_one(audit_data)
+        
+        return {
+            "risk_id": risk_id,
+            "risk_title": risk.get("title", "Unknown"),
+            "versions": versions,
+            "total_versions": len(versions)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching risk versions: {str(e)}")
+
+@api_router.post("/risks/{risk_id}/versions/compare")
+async def compare_risk_versions(
+    risk_id: str, 
+    compare_request: RiskVersionCompare, 
+    current_user: dict = Depends(verify_token)
+):
+    """Compare two versions of a risk"""
+    try:
+        # Validate risk exists
+        risk = await db.risks.find_one({"id": risk_id})
+        if not risk:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        if compare_request.risk_id != risk_id:
+            raise HTTPException(status_code=400, detail="Risk ID mismatch")
+        
+        # Get both versions
+        version1 = await db.risk_versions.find_one({
+            "risk_id": risk_id, 
+            "version_number": compare_request.version1
+        })
+        version2 = await db.risk_versions.find_one({
+            "risk_id": risk_id, 
+            "version_number": compare_request.version2
+        })
+        
+        if not version1:
+            raise HTTPException(status_code=404, detail=f"Version {compare_request.version1} not found")
+        if not version2:
+            raise HTTPException(status_code=404, detail=f"Version {compare_request.version2} not found")
+        
+        # Remove MongoDB _id fields
+        version1.pop("_id", None)
+        version2.pop("_id", None)
+        
+        # Calculate differences
+        differences = []
+        comparable_fields = [
+            "title", "description", "category", "owner_name", "owner_email",
+            "likelihood", "impact", "impact_unit", "inherent_score",
+            "residual_likelihood", "residual_impact", "residual_score",
+            "status", "tags", "strategic_goals", "control_description",
+            "opportunity_description", "opportunity_impact", "opportunity_likelihood",
+            "related_department", "kri_id", "kri_current_value"
+        ]
+        
+        for field in comparable_fields:
+            val1 = version1.get(field)
+            val2 = version2.get(field)
+            
+            if val1 != val2:
+                differences.append({
+                    "field": field,
+                    "version1_value": val1,
+                    "version2_value": val2,
+                    "field_type": type(val1).__name__ if val1 is not None else "NoneType"
+                })
+        
+        # Log audit trail
+        audit_data = {
+            "id": str(uuid.uuid4()),
+            "risk_id": risk_id,
+            "user_id": current_user.get("id", "unknown"),
+            "user_name": current_user.get("full_name", "Unknown User"),
+            "action": "compared_versions",
+            "details": {
+                "version1": compare_request.version1,
+                "version2": compare_request.version2,
+                "differences_count": len(differences)
+            },
+            "timestamp": datetime.utcnow()
+        }
+        await db.risk_version_audits.insert_one(audit_data)
+        
+        return {
+            "risk_id": risk_id,
+            "risk_title": risk.get("title", "Unknown"),
+            "version1": version1,
+            "version2": version2,
+            "differences": differences,
+            "differences_count": len(differences)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error comparing risk versions: {str(e)}")
+
+@api_router.post("/risks/{risk_id}/versions/rollback")
+async def rollback_risk_version(
+    risk_id: str, 
+    rollback_request: RiskVersionRollback, 
+    current_user: dict = Depends(verify_token)
+):
+    """Rollback risk to a previous version"""
+    try:
+        # Check if risk exists
+        current_risk = await db.risks.find_one({"id": risk_id})
+        if not current_risk:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        if rollback_request.risk_id != risk_id:
+            raise HTTPException(status_code=400, detail="Risk ID mismatch")
+        
+        # Get target version
+        target_version = await db.risk_versions.find_one({
+            "risk_id": risk_id, 
+            "version_number": rollback_request.target_version
+        })
+        
+        if not target_version:
+            raise HTTPException(status_code=404, detail=f"Version {rollback_request.target_version} not found")
+        
+        # Create version of current state before rollback
+        await create_risk_version(
+            current_risk, 
+            current_user.get("id", "unknown"), 
+            f"{current_user.get('full_name', 'Unknown User')} (before rollback)"
+        )
+        
+        # Prepare rollback data (exclude version-specific fields)
+        rollback_data = {
+            "title": target_version.get("title"),
+            "description": target_version.get("description"),
+            "category": target_version.get("category"),
+            "owner_id": target_version.get("owner_id"),
+            "owner_name": target_version.get("owner_name"),
+            "owner_email": target_version.get("owner_email"),
+            "likelihood": target_version.get("likelihood"),
+            "impact": target_version.get("impact"),
+            "impact_unit": target_version.get("impact_unit"),
+            "inherent_score": target_version.get("inherent_score"),
+            "residual_likelihood": target_version.get("residual_likelihood"),
+            "residual_impact": target_version.get("residual_impact"),
+            "residual_score": target_version.get("residual_score"),
+            "status": target_version.get("status"),
+            "tags": target_version.get("tags", []),
+            "strategic_goals": target_version.get("strategic_goals"),
+            "control_description": target_version.get("control_description"),
+            "opportunity_description": target_version.get("opportunity_description"),
+            "opportunity_impact": target_version.get("opportunity_impact"),
+            "opportunity_likelihood": target_version.get("opportunity_likelihood"),
+            "related_department": target_version.get("related_department"),
+            "kri_id": target_version.get("kri_id"),
+            "kri_category": target_version.get("kri_category"),
+            "kri_type": target_version.get("kri_type"),
+            "kri_threshold_value": target_version.get("kri_threshold_value"),
+            "kri_current_value": target_version.get("kri_current_value"),
+            "kri_unit": target_version.get("kri_unit"),
+            "kri_target_frequency": target_version.get("kri_target_frequency"),
+            "kri_description": target_version.get("kri_description"),
+            "updated_at": datetime.utcnow()
+        }
+        
+        # Update the risk
+        result = await db.risks.update_one(
+            {"id": risk_id},
+            {"$set": rollback_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Risk not found during rollback")
+        
+        # Get updated risk
+        updated_risk = await db.risks.find_one({"id": risk_id})
+        
+        # Log audit trail
+        audit_data = {
+            "id": str(uuid.uuid4()),
+            "risk_id": risk_id,
+            "user_id": current_user.get("id", "unknown"),
+            "user_name": current_user.get("full_name", "Unknown User"),
+            "action": "rolled_back",
+            "details": {
+                "target_version": rollback_request.target_version,
+                "reason": rollback_request.reason or "No reason provided"
+            },
+            "timestamp": datetime.utcnow()
+        }
+        await db.risk_version_audits.insert_one(audit_data)
+        
+        return {
+            "message": f"Risk successfully rolled back to version {rollback_request.target_version}",
+            "risk_id": risk_id,
+            "rolled_back_to_version": rollback_request.target_version,
+            "reason": rollback_request.reason,
+            "updated_risk": Risk(**updated_risk)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error rolling back risk version: {str(e)}")
+
+@api_router.get("/risks/{risk_id}/versions/audit")
+async def get_risk_version_audit(risk_id: str, current_user: dict = Depends(verify_token)):
+    """Get audit trail for risk version operations"""
+    try:
+        # Check if risk exists
+        risk = await db.risks.find_one({"id": risk_id})
+        if not risk:
+            raise HTTPException(status_code=404, detail="Risk not found")
+        
+        # Get audit records
+        audit_cursor = db.risk_version_audits.find({"risk_id": risk_id}).sort("timestamp", -1)
+        audit_records = []
+        
+        async for audit_doc in audit_cursor:
+            audit_doc.pop("_id", None)  # Remove MongoDB _id
+            audit_records.append(audit_doc)
+        
+        return {
+            "risk_id": risk_id,
+            "risk_title": risk.get("title", "Unknown"),
+            "audit_records": audit_records,
+            "total_operations": len(audit_records)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching version audit: {str(e)}")
+
 # Add the rest of the routes here...
 # For brevity, I'll include the key LDAPS routes and a few others
 # The full file would include all the remaining routes from the original
