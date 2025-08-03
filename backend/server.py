@@ -2379,24 +2379,33 @@ async def compare_risk_versions(
         if compare_request.risk_id != risk_id:
             raise HTTPException(status_code=400, detail="Risk ID mismatch")
         
-        # Get both versions
+        # Get version1 (always a historical version)
         version1 = await db.risk_versions.find_one({
             "risk_id": risk_id, 
             "version_number": compare_request.version1
         })
-        version2 = await db.risk_versions.find_one({
-            "risk_id": risk_id, 
-            "version_number": compare_request.version2
-        })
-        
         if not version1:
             raise HTTPException(status_code=404, detail=f"Version {compare_request.version1} not found")
-        if not version2:
-            raise HTTPException(status_code=404, detail=f"Version {compare_request.version2} not found")
+        
+        # Handle version2 - can be another version or "current"
+        if compare_request.version2 == "current" or compare_request.version2 is None:
+            # Compare with current risk state
+            version2 = dict(risk)  # Use current risk as version2
+            version2["version_number"] = "current"
+            version2["updated_by_name"] = "Current State"
+        else:
+            # Compare with another historical version
+            version2 = await db.risk_versions.find_one({
+                "risk_id": risk_id, 
+                "version_number": compare_request.version2
+            })
+            if not version2:
+                raise HTTPException(status_code=404, detail=f"Version {compare_request.version2} not found")
         
         # Remove MongoDB _id fields
         version1.pop("_id", None)
-        version2.pop("_id", None)
+        if "_id" in version2:
+            version2.pop("_id", None)
         
         # Calculate differences
         differences = []
