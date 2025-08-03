@@ -2276,6 +2276,19 @@ const RiskAppetite = () => {
   const [editingKRI, setEditingKRI] = useState(null);
   const [showAddEnterprise, setShowAddEnterprise] = useState(false);
   const [newEnterpriseName, setNewEnterpriseName] = useState('');
+  
+  // Category management state
+  const [categories, setCategories] = useState([]);
+  const [showAddCategory, setShowAddCategory] = useState(false);
+  const [categoryUsage, setCategoryUsage] = useState({});
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
+  const [newCategoryData, setNewCategoryData] = useState({
+    key: '',
+    name: '',
+    description: '',
+    statement: '',
+    score_thresholds: { low: 8, medium: 15, high: 25 }
+  });
 
   // Initialize enterprises and load risk appetite data from backend
   useEffect(() => {
