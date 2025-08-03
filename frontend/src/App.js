@@ -2266,6 +2266,7 @@ const RiskRegister = () => {
 
 // Enhanced Risk Appetite Page with Multi-Enterprise Support
 const RiskAppetite = () => {
+  const { user } = useAuth();
   const [enterprises, setEnterprises] = useState([]);
   const [selectedEnterprise, setSelectedEnterprise] = useState('default');
   const [appetites, setAppetites] = useState({});
