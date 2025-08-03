@@ -3085,6 +3085,24 @@ const RiskAppetite = () => {
                         >
                           {editingStatement === category.key ? 'Cancel' : 'Edit Statement'}
                         </button>
+                        
+                        {/* Admin Delete Button */}
+                        {user?.role === 'admin' && categoryUsage[category.key]?.can_delete && (
+                          <button
+                            onClick={() => setShowDeleteConfirm(category.key)}
+                            className="px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded"
+                            title={`Delete ${category.name} category`}
+                          >
+                            🗑️ Delete
+                          </button>
+                        )}
+                        
+                        {/* Show usage info for admin */}
+                        {user?.role === 'admin' && categoryUsage[category.key] && (
+                          <span className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded">
+                            {categoryUsage[category.key].risk_count} risks
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
