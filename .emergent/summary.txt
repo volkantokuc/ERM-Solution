@@ -1,90 +1,104 @@
 <analysis>
-The provided trajectory details the work of a previous AI engineer on an Enterprise Risk Management (ERM) application. The engineer successfully addressed several critical user requests, focusing primarily on KRI (Key Risk Indicator) functionality and dashboard enhancements. Key tasks included fixing KRI persistence and fetching issues, adding a top 10 amount-based risks table, restructuring dashboard cards (removing Medium Risks and Enhanced ERM System V2.0 banner, updating High Risks to Critical Risks, and preserving Strategic Goals Breakdown), repositioning the department breakdown table, and correcting the Overdue Actions card. The engineer systematically investigated issues by examining both frontend (React ) and backend (FastAPI ) code, implementing fixes, and verifying changes through backend testing. A crucial correction was made regarding the removal of the Strategic Goals breakdown section, which was restored after user clarification. The last task involved fixing the Overdue Actions card, which was successfully implemented and verified via backend tests, leaving the frontend pending user verification.
+The AI engineer's work involved incrementally building and fixing features for an Enterprise Risk Management (ERM) application. Initially, the engineer stabilized the KRI functionality by ensuring persistence and correct fetching, and enhanced the dashboard by adding a top 10 risks table, refactoring cards, and fixing the Overdue Actions count.
+
+Subsequent user requests expanded functionality significantly. The engineer addressed the missing Strategic Risk appetite by aligning frontend and backend configurations. This led to implementing dynamic risk category management, including admin-only CRUD operations via new API endpoints and a dynamic frontend UI. Following this, a complex versioning system was introduced for the Risk Register, allowing historical tracking, comparison, and rollback of risk records, requiring new database models and extensive API and UI modifications. The latest phase involved fixing critical bugs: a failing risk version comparison, an incorrect risk classification display in the risk form (due to misaligned logic and default values), and non-functional PDF/Excel export buttons (due to missing backend endpoints). The engineer systematically identified root causes, implemented backend and frontend fixes, and performed rigorous backend testing, successfully resolving all identified issues. Frontend verification is currently pending or has had issues with the screenshot tool.
 </analysis>
 
 <product_requirements>
-The overarching goal is to stabilize and enhance an Enterprise Risk Management (ERM) system. Initial problems included runtime errors, authentication issues, and UI overhauls. Prior work encompassed KRI integration, LDAPS authentication, SMTP panel, SSL certificate upload, and support for European/Turkish number formatting. The system uses a 6-level risk classification (Very Low to Critical) with specific median-based thresholds for ascending/descending KRI logic.
+The core objective is to refine and expand an existing Enterprise Risk Management (ERM) system, which manages risks using a 6-level classification based on KRI logic. The system previously struggled with runtime errors, authentication, and UI.
 
-Within this trajectory, the user explicitly requested:
-1.  **KRI Persistence Fix**: Ensure KRI additions, updates, and deletions on the Risk Appetite page persist across navigation (backend & frontend).
-2.  **KRI Fetching Fix**: Ensure that when a risk category is selected in the Risk Register's risk form, related KRIs are correctly fetched and selectable.
-3.  **Top 10 Risks Table**: Create an interactive dashboard table displaying top 10 amount-based risks with residual risk scores and tags, fetching data dynamically from the database.
-4.  **Dashboard Card Updates**:
-    *   Remove the Medium Risks card.
-    *   Replace it with a new visual showing amount-based aggregate residual risk score with a breakdown of Strategic Goals.
-    *   Update High Risks card to fetch and visualize critical risks (score ≥ 15) from Risk Register data.
-    *   Remove the Strategic Goals count card and the Enhanced ERM System V2.0 banner. (A specific clarification was made to *preserve* the Strategic Goals breakdown section).
-5.  **Move Department Breakdown Table**: Relocate the Aggregate Risk Breakdown by Department table to the bottom of the Dashboard page, below the heat map section, without losing functionality.
-6.  **Overdue Actions Card Fix**: Ensure the Overdue Actions card on the dashboard correctly fetches the overdue risk count from the Actions page, rather than displaying a hardcoded value.
+Specific enhancements and fixes explicitly requested within this trajectory include:
+1.  **KRI Functionality**:
+    *   Ensure KRI additions/updates/deletions on the Risk Appetite page persist correctly.
+    *   Verify related KRIs are fetched and selectable when a risk category is chosen in the Risk Register form.
+    *   *New*: Ensure Strategic risk appetite is listed and functional, with its KRIs communicating properly with Risk Register and Dashboard, and all changes persisted in the database.
+2.  **Dashboard Enhancements**:
+    *   Add a table for the top 10 amount-based risks with residual scores and tags.
+    *   Refactor dashboard cards: remove Medium Risks, add a Strategic Goals Breakdown visual, update High Risks to Critical Risks (score ≥ 15), remove Strategic Goals count card and Enhanced ERM System V2.0 banner.
+    *   Relocate the Aggregate Risk Breakdown by Department table below the heat map.
+    *   Ensure Overdue Actions card fetches correct count dynamically.
+3.  **Risk Category Management**: Implement administrator-only functionality to add and delete new risk categories dynamically, ensuring persistence.
+4.  **Risk Register Versioning**:
+    *   Implement version history for each risk record, tracking changes with auto-incremented , , , and a snapshot of all risk fields.
+    *   Allow users to view all versions, compare two versions side-by-side (with diff highlighting), and roll back to a previous version.
+    *   Add a View History button in the UI.
+    *   Ensure all saved versions are read-only.
+    *   Link  to  with a one-to-many relationship.
+    *   Add audit logging for version viewing/reverting.
+5.  **Bug Fixes**:
+    *   Resolve Compare function failure in Risk Register versioning.
+    *   Correct incorrect risk classification display in the risk form (e.g., showing Low instead of High).
+    *   Fix non-functional Cancel button in the risk form.
+    *   Resolve risk classification mismatch between the risk form and register.
+    *   Fix non-functional Export PDF and Export Excel buttons on the Risk Register page.
 </product_requirements>
 
 <key_technical_concepts>
 -   **Full-Stack Architecture**: React (Frontend), FastAPI (Backend), MongoDB (Database).
 -   **API Design**: RESTful principles,  prefix, JWT authentication.
--   **Frontend**: React hooks (, ), component-based UI.
--   **Risk Management**: 6-level KRI-based classification, dynamic median-based calculations.
--   **Data Management**: Database persistence for KRI thresholds and action management.
+-   **Frontend State Management**: React hooks (, , ).
+-   **Data Modeling**: Pydantic models for data validation, MongoDB for persistence.
+-   **Risk Management Logic**: 6-level KRI-based classification, dynamic thresholds.
+-   **Document Generation**: PDF (ReportLab) and Excel (XlsxWriter) report generation.
 </key_technical_concepts>
 
 <code_architecture>
-The application utilizes a standard full-stack architecture, with a React frontend, a FastAPI backend, and MongoDB as the database.
+The application uses a standard full-stack architecture: React for the frontend, FastAPI for the backend, and MongoDB as the database.
 
 
 
 -   ****:
-    -   **Summary**: Stores backend environment variables like .
-    -   **Changes Made**: No direct modifications within this trajectory.
--   ****:
-    -   **Summary**: Lists Python dependencies for the backend.
-    -   **Changes Made**: No explicit modifications within this trajectory, though new API endpoints imply dependencies might be managed.
--   ****:
-    -   **Summary**: The core FastAPI application handling data models, database interactions, and API endpoints.
+    -   **Summary**: The core FastAPI application, defining data models, handling database interactions, and exposing API endpoints.
     -   **Changes Made**:
-        *   **KRI Persistence**: Corrected  and  functions to ensure KRI appetite configurations are saved to and fetched from MongoDB.
-        *   **Action Management**: Full CRUD API endpoints (, ) were confirmed/implemented to ensure actions are managed and populated for dropdowns.
-        *   **Top 10 Risks**: Added  endpoint to retrieve top 10 amount-based risks, including residual risk scores and tags.
-        *   **Strategic Goals Breakdown**: Added  endpoint to fetch aggregate residual risk scores broken down by strategic goals.
-        *   **Critical Risks**: Added  endpoint to fetch risks with a score of 15 or higher.
-        *   **Overdue Actions**: Modified  to dynamically calculate and return the count of overdue actions from the database (where  is in the past and  is not 'completed'), replacing a hardcoded value of 0.
+        *   **Strategic Risk Appetite**: Modified default KRI appetite configuration to include the strategic category within  and .
+        *   **Category Management (New)**: Added new API endpoints (, ) for administrators to manage risk categories dynamically, storing them in MongoDB.
+        *   **Risk Versioning (New)**:
+            *   Introduced  and  Pydantic models to store historical risk snapshots and audit trail.
+            *   Modified  endpoint () to automatically create a  entry before updating the current risk, capturing the previous state.
+            *   Added new version management API endpoints:  (get all versions),  (compare two versions, handling current state), and  (revert to a specific version).
+        *   **Export Functionality (New)**: Added  and  endpoints to generate and return PDF and Excel reports of risk data, using  and .
 -   ****:
-    -   **Summary**: Contains  for frontend API calls.
-    -   **Changes Made**: None in this trajectory.
--   ****:
-    -   **Summary**: The main React application file, integrating various components, managing state, and making API calls.
+    -   **Summary**: The main React application file, responsible for integrating various components, managing local state, and making API calls to the backend.
     -   **Changes Made**:
-        *   **KRI Persistence**: Updated  component to load KRI data from the backend on initialization () and to save changes via API calls (, , ). This also resolved the KRI fetching issue in the risk form.
-        *   **Top 10 Risks Table**:  component was updated to fetch data from the new  endpoint. A new  component was created and integrated into  to display this data.
-        *   **Dashboard Card & Layout Refactoring**:
-            *   Removed the Medium Risks card.
-            *   Created and integrated a new  component to display strategic goals data, replacing the Medium Risks card.
-            *   Updated the High Risks card to become Critical Risks card, displaying data from the new  endpoint.
-            *   Removed the Strategic Goals count card (the purple 'S' card) and the Enhanced ERM System V2.0 banner.
-            *   Adjusted the dashboard grid layout accordingly.
-            *   Restored the  *section* after an initial accidental removal, keeping only the *card* removed.
-        *   **Department Breakdown Position**: The  section (including the  component) was moved from its original position to appear after the  section at the bottom of the dashboard.
+        *   **Strategic Risk Appetite**: Updated  component to fetch and display the strategic risk category, ensuring it is rendered alongside other categories.
+        *   **Category Management**:
+            *   Modified  component to fetch categories dynamically from the backend instead of using a static array.
+            *   Added UI elements (buttons, modals for adding/confirming deletion) accessible only to admin users for managing categories.
+        *   **Risk Register Versioning**:
+            *   Integrated  for managing version history state (e.g., , , , ).
+            *   Added , ,  functions to interact with the new versioning backend APIs.
+            *   Introduced a View History button within each risk card in the  component.
+            *   Implemented  and  components to display history and side-by-side diffs.
+        *   **Bug Fixes**:
+            *   **Compare Function**: Updated  logic to correctly pass current for comparison to the backend.
+            *   **Risk Classification**:
+                *   Refined  function within the  component to align with the 6-level KRI-based classification system, matching the logic used in the risk register.
+                *   Corrected default values for  and  in  initialization to properly handle existing risk data.
+            *   **Cancel Button**: Fixed the  usage by changing the prop passed from  to .
+            *   **Export Buttons**: Implemented  and  functions to make API calls to the newly added backend report endpoints.
 -   ****:
-    -   **Summary**: A backup file of , used to reference previous implementations or for quick rollback.
-    -   **Changes Made**: None directly, but it was referenced by the AI engineer to understand prior KRI persistence logic.
+    -   **Summary**: A backup file of .
+    -   **Changes Made**: None directly, used for reference.
 </code_architecture>
 
 <pending_tasks>
-All explicit user requests within this trajectory have been implemented and, where applicable, verified by backend tests or user confirmation. The last task, fixing the Overdue Actions card, has been implemented and its backend functionality verified, awaiting final user verification on the frontend.
+-   Frontend verification for the Risk classification mismatch and Export PDF/Excel buttons not working fixes.
+-   Further testing and potential refinement of the Risk Register versioning Compare functionality from the frontend, as initial attempts failed.
+-   Final end-to-end user verification of all new features and fixes.
 </pending_tasks>
 
 <current_work>
-Immediately prior to this summary, the AI engineer was working on resolving the issue where the Overdue Actions card on the dashboard page was not fetching the correct overdue risk count from the Actions page, instead displaying a hardcoded 0.
+Immediately prior to this summary, the AI engineer was addressing two critical bugs reported by the user:
+1.  **Risk classification mismatch in the Risk Form**: The form was displaying Very Low for a risk that was classified as High on the Risk Register page, indicating a discrepancy in the displayed risk level.
+    *   **Problem Identified**: The  function in the  component () was using a simplified, outdated threshold logic. Additionally, the form's initialization for existing risks had default values () that could incorrectly set  to 0 if its value was falsy, leading to an artificially low-risk score.
+    *   **Fix Implemented**: The  function in  was updated to incorporate the more comprehensive 6-level classification logic used elsewhere in the application, ensuring consistency. The initialization logic for  and  in  was also corrected to prevent defaulting to zero for valid  values or existing  values.
+2.  **Non-functional Export PDF and Export Excel buttons**: The user reported that these buttons on the Risk Register page were not working.
+    *   **Problem Identified**: Investigation revealed that the frontend functions (,  in ) were calling backend endpoints (, ) that did not exist in .
+    *   **Fix Implemented**: New API endpoints ( and ) were added to . These endpoints are designed to query risk data from MongoDB, generate PDF and Excel reports using  and  respectively, and return them as file downloads.
 
-The problem was identified in the backend's , specifically within the  endpoint. It was found that the  field was statically set to 0.
-
-The AI engineer implemented the fix by modifying the  endpoint in  to dynamically query the MongoDB database. The updated logic now counts actions where:
-1.  The  is in the past (less than the current UTC time).
-2.  The  of the action is not 'completed'.
-
-This ensures that only actual, outstanding overdue actions are counted. After implementing the backend changes, the AI engineer restarted the backend service. Subsequent backend testing using  confirmed that the fix was successful, with all 40/40 tests passing. The  field in the dashboard stats API now returns the correct count, and edge cases (like completed actions or future actions) are handled properly.
-
-The frontend was not explicitly re-tested by the AI engineer after this specific fix, and the user was prompted to refresh their browser and verify the changes on their end, suggesting a potential frontend caching issue or the need for a manual refresh.
+After implementing these fixes, the AI engineer successfully restarted the backend service. Comprehensive backend testing () was performed and passed all 68 tests, confirming the backend logic for both fixes is sound. Frontend verification via screenshots was attempted but faced script-related errors. The current state is that the backend fixes are confirmed, and frontend integration/display for these latest changes requires further manual or automated verification by the user.
 </current_work>
 
 <optional_next_step>
-Awaiting user confirmation on the Overdue Actions card fix. I will prompt the user for verification if they haven't provided it.
+Troubleshoot the frontend screenshot tool errors to verify the UI fixes for risk classification and export buttons.
 </optional_next_step>

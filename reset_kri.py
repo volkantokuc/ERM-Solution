@@ -6,7 +6,7 @@ Clean up the database and reset KRI data to default state
 import requests
 import json
 
-BASE_URL = "https://bb77c3c0-3390-4ca2-9b46-b191537626c0.preview.emergentagent.com/api"
+BASE_URL = "https://d6b9f6b2-42cd-4353-8bf6-2b56e9ffaafc.preview.emergentagent.com/api"
 
 def authenticate():
     """Get authentication token"""
