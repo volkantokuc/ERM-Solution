@@ -2194,6 +2194,13 @@ const RiskRegister = () => {
                       {/* Action Buttons */}
                       <div className="flex space-x-2">
                         <button
+                          onClick={() => handleViewHistory(risk)}
+                          className="px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 text-sm"
+                          title="View version history"
+                        >
+                          📋 History
+                        </button>
+                        <button
                           onClick={() => {
                             setEditingRisk(risk);
                             setShowForm(true);
