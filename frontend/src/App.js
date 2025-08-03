@@ -2333,6 +2333,8 @@ const RiskAppetite = () => {
       
       // Transform backend data to match frontend structure
       const transformedData = {};
+      const dynamicCategories = [];
+      
       Object.keys(data).forEach(categoryKey => {
         const category = data[categoryKey];
         transformedData[categoryKey] = {
@@ -2342,7 +2344,35 @@ const RiskAppetite = () => {
           statement: category.statement || '',
           kris: category.kris || []
         };
+        
+        // Build categories array from backend data
+        const categoryNames = {
+          'financial': 'Financial',
+          'operational': 'Operational', 
+          'market': 'Market',
+          'compliance_reputational': 'Compliance/Reputational',
+          'strategic': 'Strategic',
+          'external': 'External'
+        };
+        
+        const categoryDescriptions = {
+          'financial': 'Financial and budget-related risks',
+          'operational': 'Day-to-day operational risks and processes',
+          'market': 'Market conditions and competitive risks',
+          'compliance_reputational': 'Regulatory compliance and reputation risks',
+          'strategic': 'Risks affecting long-term strategy and objectives',
+          'external': 'External environmental and systemic risks'
+        };
+        
+        dynamicCategories.push({
+          key: categoryKey,
+          name: categoryNames[categoryKey] || categoryKey.charAt(0).toUpperCase() + categoryKey.slice(1).replace('_', '/'),
+          description: categoryDescriptions[categoryKey] || `${categoryKey} related risks`
+        });
       });
+      
+      // Set categories from backend data
+      setCategories(dynamicCategories);
       
       // Set the transformed data for all enterprises (in real app, this would be per enterprise)
       setAppetites({
@@ -2355,6 +2385,16 @@ const RiskAppetite = () => {
       console.error('Error fetching risk appetite data:', error);
       // If fetch fails, initialize with default data
       const defaultAppetites = getDefaultAppetites();
+      const defaultCategories = [
+        { key: 'financial', name: 'Financial', description: 'Financial and budget-related risks' },
+        { key: 'operational', name: 'Operational', description: 'Day-to-day operational risks and processes' },
+        { key: 'market', name: 'Market', description: 'Market conditions and competitive risks' },
+        { key: 'compliance_reputational', name: 'Compliance/Reputational', description: 'Regulatory compliance and reputation risks' },
+        { key: 'strategic', name: 'Strategic', description: 'Risks affecting long-term strategy and objectives' },
+        { key: 'external', name: 'External', description: 'External environmental and systemic risks' }
+      ];
+      
+      setCategories(defaultCategories);
       setAppetites({ 
         'default': defaultAppetites,
         'subsidiary1': getDefaultAppetites(),
