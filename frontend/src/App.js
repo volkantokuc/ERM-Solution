@@ -7051,42 +7051,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         
         {/* Heat Map Grid */}
           
-        {/* View Mode Controls */}
-        <div className="mb-4">
-          {/* View Mode Toggle */}
-          <div className="flex bg-gray-100 rounded-lg p-1">
-            <button
-              onClick={() => setViewMode('inherent')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'inherent' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              Inherent
-            </button>
-            <button
-              onClick={() => setViewMode('residual')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'residual' 
-                  ? 'bg-green-600 text-white' 
-                  : 'text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              Residual
-            </button>
-            <button
-              onClick={() => setViewMode('both')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'both' 
-                  ? 'bg-orange-600 text-white' 
-                  : 'text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              Both
-            </button>
-          </div>
-        </div>
+
         
         <div className="flex items-center mb-4">
           <div className="mr-8">
