@@ -6689,13 +6689,19 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           const riskImpact = r.impact;
           
           // Check if risk falls in this cell based on impact scale (1-5)
-          // Use precise range boundaries to avoid overlaps
-          const isInImpactRange = 
-            (impact === 1 && riskImpact >= 0.1 && riskImpact <= 1) ||
-            (impact === 2 && riskImpact > 1 && riskImpact <= 2) ||
-            (impact === 3 && riskImpact > 2 && riskImpact <= 3) ||
-            (impact === 4 && riskImpact > 3 && riskImpact <= 4) ||
-            (impact === 5 && riskImpact > 4 && riskImpact <= 5);
+          // Use exclusive ranges to prevent risks from appearing in multiple cells
+          let isInImpactRange = false;
+          if (impact === 1) {
+            isInImpactRange = riskImpact >= 0.1 && riskImpact <= 1.5;  // Allow slight overflow for impact 1
+          } else if (impact === 2) {
+            isInImpactRange = riskImpact > 1.5 && riskImpact <= 2.5;
+          } else if (impact === 3) {
+            isInImpactRange = riskImpact > 2.5 && riskImpact <= 3.5;
+          } else if (impact === 4) {
+            isInImpactRange = riskImpact > 3.5 && riskImpact <= 4.5;
+          } else if (impact === 5) {
+            isInImpactRange = riskImpact > 4.5 && riskImpact <= 5.5;  // Allow slight overflow for impact 5
+          }
           
           // Check if risk falls in this cell based on likelihood percentage (0.1%-100%)
           const isInLikelihoodRange = likelihood === 1 ? 
