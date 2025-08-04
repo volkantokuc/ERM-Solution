@@ -8,7 +8,7 @@ import json
 import pandas as pd
 import io
 
-BASE_URL = 'https://d6b9f6b2-42cd-4353-8bf6-2b56e9ffaafc.preview.emergentagent.com/api'
+BASE_URL = 'https://6b372d52-87b2-4986-a9d1-9a7219989a5c.preview.emergentagent.com/api'
 
 def test_export_functionality():
     """Test export functionality and risk classification"""
