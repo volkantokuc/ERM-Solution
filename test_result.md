@@ -43,22 +43,22 @@
 ##
 ## metadata:
 ##   created_by: "main_agent"
-##   version: "1.0"
-##   test_sequence: 0
-##   run_ui: false
+##   version: "2.0"
+##   test_sequence: 1
+##   run_ui: true
 ##
 ## test_plan:
 ##   current_focus:
-##     - "Task name 1"
-##     - "Task name 2"
-##   stuck_tasks:
-##     - "Task name with persistent issues"
-##   test_all: false
-##   test_priority: "high_first"  # or "sequential" or "stuck_first"
+##     - "Deployment Readiness Testing"
+##     - "Complete Application Testing"
+##     - "Risk Register Versioning Compare Function"
+##   stuck_tasks: []
+##   test_all: true
+##   test_priority: "deployment_readiness"
 ##
 ## agent_communication:
-##     -agent: "main"  # or "testing" or "user"
-##     -message: "Communication message between agents"
+##     - agent: "main"
+##       message: "Starting comprehensive app-wide testing for deployment readiness. All major features appear to be implemented and working based on previous tests. Need to verify entire application is production-ready including the specific Compare functionality mentioned in pending tasks. Services are all running properly, frontend loads correctly."
 
 # Protocol Guidelines for Main agent
 #
