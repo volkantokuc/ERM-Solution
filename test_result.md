@@ -668,7 +668,20 @@ backend:
         agent: "testing"
         comment: "✅ PDF EXPORT REMOVAL VERIFIED: Comprehensive testing confirms PDF export functionality has been successfully removed from the backend. All API-based PDF endpoints (/api/reports/pdf) return 404 as expected. The Excel export functionality remains fully operational with proper Content-Type headers and file generation. Backend is stable after ReportLab removal - all core endpoints (dashboard stats, heatmap, department breakdown, risks, actions, system status) work correctly and handle concurrent requests properly. Some frontend routes still return HTML (200) but this is expected as they serve the React app, not PDF content."
 
-  - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
+  - task: "Heat Map Duplication Fix"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "User reported heat map duplication fix needed to show both inherent and residual entries for risks with complete data sets"
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE HEAT MAP DUPLICATION FIX TESTING COMPLETED (25/25 tests passed): Successfully verified all 5 focus areas from review request. ✅ Heat Map Data Now Includes Both Types VERIFIED: /api/dashboard/heatmap endpoint correctly returns both inherent and residual entries for risks that have both data sets. Found 3 risks with both inherent and residual entries, confirming proper duplication functionality. ✅ System Uptime Risk Check VERIFIED: Created test System Uptime risk with both inherent and residual values, confirmed it appears as both inherent and residual entries with correct unique IDs. Inherent ID uses original risk ID, residual ID uses original_id + '_residual' suffix. ✅ ID Structure Verification VERIFIED: Confirmed inherent risks use original risk ID (not modified), residual risks have IDs like '{original_id}_residual' format. All residual risks properly reference original_id field pointing to inherent risk ID. Sample verified: Residual ID=f7f202b4-b8dd-403b-8501-3c1f34dfbcc9_residual, Original_ID=f7f202b4-b8dd-403b-8501-3c1f34dfbcc9. ✅ Data Integrity VERIFIED: All original risk data preserved correctly in both entries. Inherent entries maintain original title, category, likelihood, impact values. Residual entries add ' (Residual)' suffix to title, use residual_likelihood and residual_impact values, preserve all other original data. Score calculations verified: inherent uses impact × (likelihood ÷ 100), residual uses residual_impact × (residual_likelihood ÷ 100). ✅ Count Verification VERIFIED: Heat map now shows more entries as expected. Creating one risk with both inherent and residual data increases heat map count by 2 entries (one inherent + one residual). Verified count increase from 10 to 12 entries, with inherent count 5→6 and residual count 5→6. The heat map duplication fix successfully resolves user's perception of duplication by properly providing both risk assessment types for complete visibility. Backend implementation correctly handles ID structure, data integrity, title suffixes, and count increases as specified in the review request."
     implemented: true
     working: true
     file: "App.js"
