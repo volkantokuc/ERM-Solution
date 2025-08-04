@@ -6801,24 +6801,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
       }
     }
 
-    const getViewModeLabel = () => {
-      switch (viewMode) {
-        case 'inherent': return 'Inherent Risk Heat Map';
-        case 'residual': return 'Residual Risk Heat Map';
-        case 'both': return 'Combined Risk Heat Map (Inherent + Residual)';
-        default: return 'Risk Heat Map';
-      }
-    };
-
-    const getViewModeDescription = () => {
-      switch (viewMode) {
-        case 'inherent': return 'Showing risks before mitigation controls';
-        case 'residual': return 'Showing risks after mitigation controls';
-        case 'both': return 'Showing both inherent and residual risks';
-        default: return '';
-      }
-    };
-
     // Risk Detail Modal Component
     const RiskDetailModal = ({ risk, onClose }) => {
       if (!risk) return null;
