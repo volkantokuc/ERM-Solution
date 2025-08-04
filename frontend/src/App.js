@@ -6892,10 +6892,40 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
 
     return (
       <div className="bg-white p-6 rounded-lg shadow-md">
+        {/* View Mode Toggle Buttons */}
+        <div className="flex space-x-2 mb-4">
+          <button
+            onClick={() => setViewMode('inherent')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              viewMode === 'inherent' 
+                ? 'bg-blue-600 text-white' 
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+          >
+            Inherent Risk
+          </button>
+          <button
+            onClick={() => setViewMode('residual')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              viewMode === 'residual' 
+                ? 'bg-green-600 text-white' 
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+          >
+            Residual Risk
+          </button>
+        </div>
+
         {/* Heat Map Title */}
         <div className="mb-4">
-          <h3 className="text-lg font-semibold">Residual Risk Heat Map</h3>
-          <p className="text-sm text-gray-600">Showing risks after mitigation controls</p>
+          <h3 className="text-lg font-semibold">
+            {viewMode === 'inherent' ? 'Inherent Risk Heat Map' : 'Residual Risk Heat Map'}
+          </h3>
+          <p className="text-sm text-gray-600">
+            {viewMode === 'inherent' 
+              ? 'Showing risks before mitigation controls' 
+              : 'Showing risks after mitigation controls'}
+          </p>
         </div>
         
         {/* Enterprise Selector */}
