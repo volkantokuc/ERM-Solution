@@ -6704,9 +6704,19 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           }
           
           // Check if risk falls in this cell based on likelihood percentage (0.1%-100%)
-          const isInLikelihoodRange = likelihood === 1 ? 
-            (riskLikelihood >= 0.1 && riskLikelihood <= likelihoodMax) :
-            (riskLikelihood > likelihoodMin && riskLikelihood <= likelihoodMax);
+          // Use exclusive ranges to prevent overlaps
+          let isInLikelihoodRange = false;
+          if (likelihood === 1) {
+            isInLikelihoodRange = riskLikelihood >= 0.1 && riskLikelihood <= 20;
+          } else if (likelihood === 2) {
+            isInLikelihoodRange = riskLikelihood > 20 && riskLikelihood <= 40;
+          } else if (likelihood === 3) {
+            isInLikelihoodRange = riskLikelihood > 40 && riskLikelihood <= 60;
+          } else if (likelihood === 4) {
+            isInLikelihoodRange = riskLikelihood > 60 && riskLikelihood <= 80;
+          } else if (likelihood === 5) {
+            isInLikelihoodRange = riskLikelihood > 80 && riskLikelihood <= 100;
+          }
           
           return isInImpactRange && isInLikelihoodRange;
         });
