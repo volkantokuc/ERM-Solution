@@ -1923,21 +1923,6 @@ const RiskRegister = () => {
                 {/* Export Buttons */}
                 <div className="flex space-x-2">
                   <button
-                    onClick={handleExportPDF}
-                    disabled={exporting === 'pdf'}
-                    className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                  >
-                    {exporting === 'pdf' ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Generating...
-                      </>
-                    ) : (
-                      <>📄 Export PDF</>
-                    )}
-                  </button>
-                  
-                  <button
                     onClick={handleExportExcel}
                     disabled={exporting === 'excel'}  
                     className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed text-sm"
