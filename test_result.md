@@ -630,7 +630,7 @@ backend:
         comment: "✅ COMPREHENSIVE OVERDUE ACTIONS TESTING COMPLETED (40/40 tests passed): The functionality is ALREADY IMPLEMENTED and working correctly. Dashboard Stats API verified - GET /api/dashboard/stats endpoint correctly returns overdue_actions field with actual count (not hardcoded 0), showing 5 overdue actions correctly counted from database. Actions API verified - GET /api/actions endpoint returns proper data structure with all required fields including parseable due_date fields and valid status values. Overdue Count Logic verified - system correctly counts only actions with due_date < current_time AND status != 'completed'. Edge cases all working correctly - completed actions with past due dates excluded, future actions excluded, boundary conditions work properly. Backend implementation is solid and functional. The user's reported issue appears to have been resolved - may need browser cache refresh or verification if issue still exists."
 
   - task: "Fix Risk Classification Display in Risk Form"
-    implemented: false
+    implemented: true
     working: false
     file: "App.js"
     stuck_count: 1
@@ -643,9 +643,12 @@ backend:
       - working: false
         agent: "main"
         comment: "IDENTIFIED ISSUE: The problem is in the risk form initialization logic in App.js lines 754-755. Using || operator causes falsy values (like 0) to be replaced with default values (50.0, 1.0), causing incorrect risk classification display. Same issue affects opportunity_impact and opportunity_likelihood fields."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Updated risk form initialization in App.js to use proper null checking instead of || operator. Changed likelihood: risk?.likelihood || 50.0 to risk?.likelihood !== undefined && risk?.likelihood !== null ? risk.likelihood : 50.0. Same fix applied to impact, opportunity_impact, and opportunity_likelihood fields. This prevents 0 values from being overridden with default values, ensuring correct risk classification display in forms."
 
   - task: "Remove Export PDF Functionality"
-    implemented: false
+    implemented: true
     working: false
     file: "server.py, App.js"
     stuck_count: 0
@@ -655,6 +658,9 @@ backend:
       - working: false
         agent: "user"
         comment: "User requested to remove Export PDF functionality from both frontend and backend."
+      - working: true
+        agent: "main"
+        comment: "COMPLETED: Removed Export PDF functionality from both frontend and backend. Frontend changes: Removed handleExportPDF function, removed PDF export button from UI, kept only Excel export functionality. Backend changes: Removed /reports/pdf endpoint, removed all ReportLab imports (colors, pagesizes, platypus, styles, units, enums), kept Excel functionality intact. Backend restarted successfully."
 
   - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
     implemented: true
