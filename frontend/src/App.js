@@ -6675,34 +6675,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
       })));
     }
     
-    // Get appetite zone for a given risk score and category
-    const getAppetiteZone = (score, riskCategory) => {
-      if (!appetiteThresholds || !showAppetiteOverlay) return null;
-      
-      const categoryData = appetiteThresholds[riskCategory || selectedAppetiteCategory];
-      if (!categoryData) return null;
-      
-      // Use the score_thresholds from the category (these are calculated from KRI thresholds)
-      const thresholds = categoryData.score_thresholds;
-      if (!thresholds) return null;
-      
-      if (score <= thresholds.low) return 'on_target';
-      if (score <= thresholds.medium) return 'within_tolerance'; 
-      if (score <= thresholds.high) return 'out_of_tolerance';
-      return 'critical';
-    };
-    
-    // Get appetite zone styling
-    const getAppetiteZoneStyle = (zone) => {
-      switch (zone) {
-        case 'on_target': return 'border-2 border-green-500 bg-green-100 bg-opacity-20';
-        case 'within_tolerance': return 'border-2 border-yellow-500 bg-yellow-100 bg-opacity-20';
-        case 'out_of_tolerance': return 'border-2 border-orange-500 bg-orange-100 bg-opacity-20';
-        case 'critical': return 'border-2 border-red-500 bg-red-100 bg-opacity-20';
-        default: return '';
-      }
-    };
-    
     // Create 5x5 grid for heat map with 6-level classification and clickable cells
     const grid = [];
     for (let impact = 5; impact >= 1; impact--) {
