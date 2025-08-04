@@ -2258,7 +2258,7 @@ const RiskRegister = () => {
                           }`}>
                             {risk.status || 'Unknown'}
                           </span>
-                          <span className="text-gray-600">{risk.department || 'N/A'}</span>
+                          <span className="text-gray-600">{risk.related_department || 'N/A'}</span>
                         </div>
                       </div>
                       
