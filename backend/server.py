@@ -18,12 +18,6 @@ from passlib.context import CryptContext
 import asyncio
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import pandas as pd
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter, A4
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from io import BytesIO
 import xlsxwriter
 import json
