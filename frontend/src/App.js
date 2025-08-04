@@ -6580,10 +6580,14 @@ const Dashboard = () => {
 // Dashboard Content Component
 const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRisks, strategicGoalsBreakdown, criticalRisks }) => {
   const getRiskLevelColor = (level) => {
+    // Use 6-level classification colors
     switch (level) {
-      case 'high': return 'bg-red-500';
-      case 'medium': return 'bg-yellow-500';
-      case 'low': return 'bg-green-500';
+      case 'critical': return 'bg-black';
+      case 'very_high': return 'bg-red-900';
+      case 'high': return 'bg-red-600';
+      case 'medium': return 'bg-orange-500';
+      case 'low': return 'bg-yellow-400';
+      case 'very_low': return 'bg-green-500';
       default: return 'bg-gray-500';
     }
   };
