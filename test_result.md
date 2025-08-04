@@ -652,11 +652,11 @@ backend:
 
   - task: "Remove Export PDF Functionality"
     implemented: true
-    working: false
+    working: true
     file: "server.py, App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "user"
@@ -664,6 +664,9 @@ backend:
       - working: true
         agent: "main"
         comment: "COMPLETED: Removed Export PDF functionality from both frontend and backend. Frontend changes: Removed handleExportPDF function, removed PDF export button from UI, kept only Excel export functionality. Backend changes: Removed /reports/pdf endpoint, removed all ReportLab imports (colors, pagesizes, platypus, styles, units, enums), kept Excel functionality intact. Backend restarted successfully."
+      - working: true
+        agent: "testing"
+        comment: "✅ PDF EXPORT REMOVAL VERIFIED: Comprehensive testing confirms PDF export functionality has been successfully removed from the backend. All API-based PDF endpoints (/api/reports/pdf) return 404 as expected. The Excel export functionality remains fully operational with proper Content-Type headers and file generation. Backend is stable after ReportLab removal - all core endpoints (dashboard stats, heatmap, department breakdown, risks, actions, system status) work correctly and handle concurrent requests properly. Some frontend routes still return HTML (200) but this is expected as they serve the React app, not PDF content."
 
   - task: "Move Aggregate Risk Breakdown by Department to Bottom of Dashboard"
     implemented: true
