@@ -6665,14 +6665,15 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
     
     // Debug: Log filtered data
     console.log('Filtered heatmap data for view mode', viewMode, ':', filteredHeatmapData.length, 'risks');
+    console.log('View mode filter results:');
+    console.log('- Inherent risks:', filteredHeatmapData.filter(r => r.type === 'inherent').length);
+    console.log('- Residual risks:', filteredHeatmapData.filter(r => r.type === 'residual').length);
+    
     if (filteredHeatmapData.length > 0) {
-      console.log('First 3 risks:', filteredHeatmapData.slice(0, 3).map(r => ({
-        id: r.id,
-        title: r.title,
-        likelihood: r.likelihood,
-        impact: r.impact,
-        type: r.type
-      })));
+      console.log('Risk details by type:');
+      filteredHeatmapData.forEach((r, index) => {
+        console.log(`  ${index + 1}. ${r.title} (${r.type}) - ID: ${r.id} - L:${r.likelihood}% I:${r.impact}`);
+      });
     }
     
     // Create 5x5 grid for heat map with 6-level classification and clickable cells
