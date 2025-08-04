@@ -216,16 +216,21 @@ class ReviewHeatMapInvestigation:
             
             if response.status_code == 200:
                 data = response.json()
-                all_risks = data.get("risks", [])
+                # Handle both possible response formats
+                if isinstance(data, list):
+                    all_risks = data
+                else:
+                    all_risks = data.get("risks", [])
                 
                 self.add_finding(f"Total risks in database: {len(all_risks)}")
                 
                 # Search for System Uptime risks in database
                 db_system_uptime_risks = []
                 for risk in all_risks:
-                    title = risk.get("title", "").lower()
-                    if "system uptime" in title or "uptime" in title:
-                        db_system_uptime_risks.append(risk)
+                    if isinstance(risk, dict):
+                        title = risk.get("title", "").lower()
+                        if "system uptime" in title or "uptime" in title:
+                            db_system_uptime_risks.append(risk)
                 
                 if db_system_uptime_risks:
                     self.add_finding(f"Found {len(db_system_uptime_risks)} 'System Uptime' related risks in database")
