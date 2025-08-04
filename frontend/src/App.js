@@ -6593,7 +6593,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
   };
 
   const HeatMap = ({ heatmapData = [] }) => {
-    const [viewMode, setViewMode] = useState('residual'); // Only show residual mode
+    const [viewMode, setViewMode] = useState('residual'); // Start with residual mode
     
     // Enterprise Support State
     const [enterprises, setEnterprises] = useState([
