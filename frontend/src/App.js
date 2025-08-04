@@ -7020,55 +7020,34 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           </div>
         </div>
         
-        {/* Enhanced Legend with View Mode Info */}
+        {/* Enhanced Legend */}
         <div className="flex justify-between items-center mt-4">
-          {/* Risk Appetite Zone Indicators */}
-          {showAppetiteOverlay && (
-            <div className="flex items-center space-x-4 text-xs">
-              <div className="flex items-center">
-                <div className="w-4 h-4 border-2 border-green-500 bg-green-100 bg-opacity-20 mr-1"></div>
-                <span className="text-gray-600">On Target</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-4 h-4 border-2 border-yellow-500 bg-yellow-100 bg-opacity-20 mr-1"></div>
-                <span className="text-gray-600">Within Tolerance</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-4 h-4 border-2 border-orange-500 bg-orange-100 bg-opacity-20 mr-1"></div>
-                <span className="text-gray-600">Out of Tolerance</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-4 h-4 border-2 border-red-500 bg-red-100 bg-opacity-20 mr-1"></div>
-                <span className="text-gray-600">Critical</span>
-              </div>
+          <div className="flex items-center space-x-6 text-sm">
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-green-500 mr-2"></div>
+              <span className="text-gray-600">Very Low</span>
             </div>
-          )}
-          
-          {/* Risk Type Indicators */}
-          {viewMode === 'both' && !showAppetiteOverlay && (
-            <div className="flex items-center space-x-4 text-sm">
-              <div className="flex items-center">
-                <span className="mr-1">⚠️</span>
-                <span className="text-gray-600">Inherent</span>
-              </div>
-              <div className="flex items-center">
-                <span className="mr-1">🔄</span>
-                <span className="text-gray-600">Residual</span>
-              </div>
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-yellow-400 mr-2"></div>
+              <span className="text-gray-600">Low</span>
             </div>
-          )}
-          {viewMode === 'residual_priority' && !showAppetiteOverlay && (
-            <div className="flex items-center space-x-4 text-sm">
-              <div className="flex items-center">
-                <span className="mr-1">🎯</span>
-                <span className="text-gray-600">Controlled (Residual)</span>
-              </div>
-              <div className="flex items-center">
-                <span className="mr-1">⚠️</span>
-                <span className="text-gray-600">Uncontrolled (Inherent)</span>
-              </div>
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-orange-500 mr-2"></div>
+              <span className="text-gray-600">Medium</span>
             </div>
-          )}
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-red-600 mr-2"></div>
+              <span className="text-gray-600">High</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-red-900 mr-2"></div>
+              <span className="text-gray-600">Very High</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-4 h-4 bg-black mr-2"></div>
+              <span className="text-gray-600">Critical</span>
+            </div>
+          </div>
         </div>
         
         {/* Risk Detail Modal */}
