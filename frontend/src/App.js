@@ -6751,7 +6751,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
         const score = (likelihoodMax * impact) / 20; // Use max likelihood for scoring
         
         // Get the most critical 6-level classification in this cell
-        let cellLevel = 'low'; // default fallback
+        let cellLevel = 'very_low'; // default fallback to lowest level
         let cellClassification = null;
         if (cellRisks.length > 0) {
           const riskLevels = ['very_low', 'low', 'medium', 'high', 'very_high', 'critical'];
@@ -6763,20 +6763,11 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
               const levelIndex = riskLevels.indexOf(appetiteStatus.level);
               if (levelIndex > highestLevelIndex) {
                 highestLevelIndex = levelIndex;
-                cellLevel = appetiteStatus.level;
+                cellLevel = appetiteStatus.level; // Keep the original 6-level classification
                 cellClassification = appetiteStatus;
               }
             }
           });
-          
-          // Map 6-level to legacy 3-level for backward compatibility
-          if (['very_low', 'low'].includes(cellLevel)) {
-            cellLevel = 'low';
-          } else if (['medium', 'high'].includes(cellLevel)) {
-            cellLevel = 'medium';
-          } else if (['very_high', 'critical'].includes(cellLevel)) {
-            cellLevel = 'high';
-          }
         }
         
         // Determine appetite zone based on the most common category in the cell
