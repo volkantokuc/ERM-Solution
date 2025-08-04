@@ -6973,12 +6973,10 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
 
     return (
       <div className="bg-white p-6 rounded-lg shadow-md">
-        {/* Header with Toggle */}
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <h3 className="text-lg font-semibold">{getViewModeLabel()}</h3>
-            <p className="text-sm text-gray-600">{getViewModeDescription()}</p>
-          </div>
+        {/* Heat Map Title */}
+        <div className="mb-4">
+          <h3 className="text-lg font-semibold">Residual Risk Heat Map</h3>
+          <p className="text-sm text-gray-600">Showing risks after mitigation controls</p>
         </div>
         
         {/* Enterprise Selector */}
