@@ -6725,23 +6725,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           });
         }
         
-        // Determine appetite zone based on the most common category in the cell
-        let appetiteZone = null;
-        if (cellRisks.length > 0) {
-          const categoryCount = {};
-          cellRisks.forEach(risk => {
-            categoryCount[risk.category] = (categoryCount[risk.category] || 0) + 1;
-          });
-          
-          const mostCommonCategory = Object.keys(categoryCount).reduce((a, b) => 
-            categoryCount[a] > categoryCount[b] ? a : b
-          );
-          
-          appetiteZone = getAppetiteZone(score, mostCommonCategory);
-        } else {
-          appetiteZone = getAppetiteZone(score, selectedAppetiteCategory);
-        }
-        
         grid.push({
           likelihood,
           likelihoodRange: `${formatNumber(likelihoodMin + 0.1, { decimals: 1, showDecimals: true })}%-${formatNumber(likelihoodMax, { decimals: 0 })}%`,
@@ -6750,8 +6733,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
           level: cellLevel,
           classification: cellClassification,
           risks: cellRisks,
-          count: cellRisks.length,
-          appetiteZone
+          count: cellRisks.length
         });
       }
     }
