@@ -7101,8 +7101,14 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
               {grid.map((cell, index) => (
                 <div
                   key={index}
-                  className={`${getRiskLevelColor(cell.level || 'low')} ${cell.level === 'high' ? 'bg-opacity-80' : cell.level === 'medium' ? 'bg-opacity-60' : 'bg-opacity-40'} 
-                            ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
+                  className={`${getRiskLevelColor(cell.level || 'very_low')} ${
+                    cell.level === 'critical' ? 'bg-opacity-100' : 
+                    cell.level === 'very_high' ? 'bg-opacity-90' : 
+                    cell.level === 'high' ? 'bg-opacity-80' : 
+                    cell.level === 'medium' ? 'bg-opacity-70' : 
+                    cell.level === 'low' ? 'bg-opacity-60' : 
+                    'bg-opacity-50'
+                  } ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
                             flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
                   title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
                   onClick={() => handleRiskCellClick(cell.risks)}
