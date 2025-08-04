@@ -3,7 +3,7 @@ import json
 import time
 from datetime import datetime, timedelta
 import logging
-from collections import defaultdict
+from collections import defaultdict, Counter
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
