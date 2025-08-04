@@ -3787,7 +3787,7 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
                 residual_entry = {
                     "id": f"{risk['id']}_residual",  # Unique ID for residual
                     "original_id": risk["id"],  # Reference to original risk
-                    "title": risk["title"],
+                    "title": f"{risk['title']} (Residual)",  # Add suffix for residual
                     "category": risk["category"],
                     "owner_name": risk.get("owner_name", ""),
                     "owner_email": risk.get("owner_email", ""),
