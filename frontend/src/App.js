@@ -6940,9 +6940,9 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
                     cell.level === 'medium' ? 'bg-opacity-70' : 
                     cell.level === 'low' ? 'bg-opacity-60' : 
                     'bg-opacity-50'
-                  } ${cell.appetiteZone ? getAppetiteZoneStyle(cell.appetiteZone) : 'border border-gray-300'}
+                  } border border-gray-300
                             flex items-center justify-center text-white font-bold text-sm relative group cursor-pointer`}
-                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)${cell.appetiteZone && showAppetiteOverlay ? ` - ${cell.appetiteZone.replace('_', ' ')}` : ''}`}
+                  title={`${cell.likelihoodRange} x I${cell.impact} (${cell.count} risks)`}
                   onClick={() => handleRiskCellClick(cell.risks)}
                 >
                   {cell.count > 0 && (
