@@ -3751,8 +3751,7 @@ async def get_dashboard_heatmap(current_user: dict = Depends(verify_token)):
             if has_inherent:
                 # Add inherent entry
                 inherent_entry = {
-                    "id": f"{risk['id']}_inherent",  # Unique ID for inherent
-                    "original_id": risk["id"],  # Reference to original risk
+                    "id": risk["id"],  # Use original ID for inherent
                     "title": risk["title"],
                     "category": risk["category"],
                     "owner_name": risk.get("owner_name", ""),
