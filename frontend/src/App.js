@@ -6610,20 +6610,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
     // Debug: Log heatmap data
     console.log('HeatMap received data:', heatmapData.length, 'risks');
     
-    // Fetch appetite thresholds
-    useEffect(() => {
-      const fetchAppetiteThresholds = async () => {
-        try {
-          const response = await axios.get(`${API}/risk-appetite/kri-thresholds`);
-          setAppetiteThresholds(response.data.kri_thresholds);
-        } catch (error) {
-          console.error('Error fetching appetite thresholds:', error);
-        }
-      };
-      fetchAppetiteThresholds();
-    }, []);
-    
-    // Fetch KRI options
     // Helper function to get 6-level risk color styling
     const getRisk6LevelColor = (risk) => {
       const appetiteStatus = risk.priority_appetite_status || risk.inherent_appetite_status;
