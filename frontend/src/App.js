@@ -6593,7 +6593,7 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
   };
 
   const HeatMap = ({ heatmapData = [] }) => {
-    const [viewMode, setViewMode] = useState('inherent'); // 'inherent', 'residual', 'both'
+    const [viewMode, setViewMode] = useState('residual'); // Only show residual mode
     const [showAppetiteOverlay, setShowAppetiteOverlay] = useState(false);
     const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
     const [appetiteThresholds, setAppetiteThresholds] = useState(null);
