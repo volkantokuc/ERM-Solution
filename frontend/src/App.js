@@ -6594,9 +6594,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
 
   const HeatMap = ({ heatmapData = [] }) => {
     const [viewMode, setViewMode] = useState('residual'); // Only show residual mode
-    const [showAppetiteOverlay, setShowAppetiteOverlay] = useState(false);
-    const [selectedAppetiteCategory, setSelectedAppetiteCategory] = useState('financial');
-    const [appetiteThresholds, setAppetiteThresholds] = useState(null);
     
     // Enterprise Support State
     const [enterprises, setEnterprises] = useState([
