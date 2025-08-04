@@ -6963,16 +6963,6 @@ const DashboardContent = ({ stats, heatmapData, departmentBreakdown, topAmountRi
                           <span>{cell.classification.label}</span>
                         </div>
                       )}
-                      {showAppetiteOverlay && cell.appetiteZone && (
-                        <div className="mt-1 text-blue-300">
-                          <span className="text-xs">🎯 </span>
-                          {cell.appetiteZone === 'on_target' && <span className="text-green-300">On Target</span>}
-                          {cell.appetiteZone === 'within_tolerance' && <span className="text-yellow-300">Within Tolerance</span>}
-                          {cell.appetiteZone === 'out_of_tolerance' && <span className="text-orange-300">Out of Tolerance</span>}
-                          {cell.appetiteZone === 'critical' && <span className="text-red-300">Critical</span>}
-                          <span className="text-gray-400"> ({selectedAppetiteCategory})</span>
-                        </div>
-                      )}
                       {viewMode === 'both' && cell.risks.length > 0 && (
                         <div className="mt-1 text-gray-300">
                           {formatNumber(cell.risks.filter(r => r.type === 'inherent').length)} inherent, {formatNumber(cell.risks.filter(r => r.type === 'residual').length)} residual
