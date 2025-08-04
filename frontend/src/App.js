@@ -751,8 +751,8 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     title: risk?.title || '',
     description: risk?.description || '',
     category: risk?.category || 'operational',
-    likelihood: risk?.likelihood || 50.0,
-    impact: risk?.impact || 1.0,
+    likelihood: risk?.likelihood !== undefined && risk?.likelihood !== null ? risk.likelihood : 50.0,
+    impact: risk?.impact !== undefined && risk?.impact !== null ? risk.impact : 1.0,
     impact_unit: risk?.impact_unit || 'score',
     residual_likelihood: risk?.residual_likelihood || '',
     residual_impact: risk?.residual_impact || '',
@@ -765,8 +765,8 @@ const RiskForm = ({ risk, onSave, onCancel }) => {
     strategic_goals: risk?.strategic_goals || '',
     control_description: risk?.control_description || '',
     opportunity_description: risk?.opportunity_description || '',
-    opportunity_impact: risk?.opportunity_impact || '',
-    opportunity_likelihood: risk?.opportunity_likelihood || '',
+    opportunity_impact: risk?.opportunity_impact !== undefined && risk?.opportunity_impact !== null ? risk.opportunity_impact : '',
+    opportunity_likelihood: risk?.opportunity_likelihood !== undefined && risk?.opportunity_likelihood !== null ? risk.opportunity_likelihood : '',
     // KRI Integration
     kri_id: risk?.kri_id || ''
   });
